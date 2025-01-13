@@ -1,0 +1,37 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(bitternline
+  VERSION 0.0.1
+  DESCRIPTION "Planning and running a solar saltworks"
+  LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+option(BITTERNLINE_BUILD_TESTS "Build the test suite" ${PROJECT_IS_TOP_LEVEL})
+option(BITTERNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
+
+include(cmake/Warnings.cmake)
+include(cmake/Coverage.cmake)
+include(cmake/Sanitizers.cmake)
+
+add_library(bitternline_core
+  src/brine.cpp
+  src/text.cpp)
+add_library(bitternline::core ALIAS bitternline_core)
+configure_file(cmake/templates/version.hpp.in
+  ${PROJECT_BINARY_DIR}/generated/bitternline/version.hpp @ONLY)
+target_include_directories(bitternline_core PUBLIC
+  $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/generated>)
+target_compile_features(bitternline_core PUBLIC cxx_std_20)
+bitternline_warnings(bitternline_core)
+bitternline_coverage(bitternline_core)
+bitternline_sanitize(bitternline_core)
+
+if(BITTERNLINE_BUILD_TESTS)
+  enable_testing()
+  add_subdirectory(tests)
+endif()
