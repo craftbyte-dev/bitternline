@@ -19,7 +19,8 @@ include(cmake/Sanitizers.cmake)
 
 add_library(bitternline_core
   src/brine.cpp
-  src/text.cpp)
+  src/text.cpp
+  src/units.cpp)
 add_library(bitternline::core ALIAS bitternline_core)
 configure_file(cmake/templates/version.hpp.in
   ${PROJECT_BINARY_DIR}/generated/bitternline/version.hpp @ONLY)

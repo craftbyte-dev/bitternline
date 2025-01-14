@@ -83,3 +83,25 @@ TEST_CASE("a hydrometer read in warm brine is corrected to its reference") {
     CHECK(br::correct(true20, 20, old).gravity > true20);
     CHECK_THROWS_AS(br::correct(1.2, 70, h), bl::DesignError);
 }
+
+TEST_CASE("a strength written any way a log writes it") {
+    double s = br::parse_strength("25.7Be");
+    CHECK_THAT(br::baume(br::gravity20(s)), WithinAbs(25.7, 1e-9));
+    CHECK_THAT(br::parse_strength("25.7"), WithinAbs(s, 1e-12));
+    CHECK_THAT(br::parse_strength(" 25.7 be "), WithinAbs(s, 1e-12));
+    CHECK_THAT(br::gravity20(br::parse_strength("1.215sg")), WithinAbs(1.215, 1e-9));
+    CHECK_THAT(br::parse_strength("272g/kg"), WithinAbs(272, 1e-12));
+    CHECK_THAT(br::parse_strength("35ppt"), WithinAbs(35, 1e-12));
+    CHECK_THAT(br::grams_per_litre(br::parse_strength("330g/L"), 20), WithinAbs(330, 1e-9));
+    CHECK_THAT(br::density(br::parse_strength("1213kg/m3"), 20), WithinAbs(1213, 1e-9));
+    CHECK_THROWS_WITH(br::parse_strength("strong"), ContainsSubstring("needs a number"));
+    CHECK_THROWS_WITH(br::parse_strength("25 brix"), ContainsSubstring("brix is not a measure"));
+    CHECK_THROWS_WITH(br::parse_strength("500g/kg"), ContainsSubstring("no brine holds"));
+    CHECK_THROWS_WITH(br::parse_strength("60Be"), ContainsSubstring("heavier than any brine"));
+    CHECK_THROWS_AS(br::parse_strength("2000g/L"), bl::InputError);
+}
+
+TEST_CASE("a strength shown the way a saltworks reads it") {
+    CHECK(br::show_strength(272) == "25.4 Be (1.2124 sg, 272.0 g/kg)");
+    CHECK(br::show_strength(0) == "0.0 Be (1.0000 sg, 0.0 g/kg)");
+}

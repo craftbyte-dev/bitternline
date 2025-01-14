@@ -89,4 +89,59 @@ Reading correct(double gravity, double celsius, const Hydrometer& h) {
     return Reading{s, rho, density(s, h.reference) / water_density(h.reference)};
 }
 
+double parse_strength(std::string_view input) {
+    std::string_view t = text::trim(input);
+    std::size_t split = 0;
+    for (std::size_t i = t.size(); i > 0; --i) {
+        if (text::number(t.substr(0, i))) {
+            split = i;
+            break;
+        }
+    }
+    if (split == 0) {
+        throw InputError("a brine's strength needs a number, not " + std::string(t));
+    }
+    double v = *text::number(t.substr(0, split));
+    std::string unit = text::lower(text::trim(t.substr(split)));
+    try {
+        if (unit.empty() || unit == "be" || unit == "baume") {
+            return salinity(gravity_from_baume(v) * water_density(20), 20);
+        }
+        if (unit == "sg") {
+            return salinity(v * water_density(20), 20);
+        }
+        if (unit == "g/kg" || unit == "ppt") {
+            if (!(v >= 0 && v <= most_salinity)) {
+                throw DesignError("no brine holds " + text::fixed(v, 1) + " g/kg");
+            }
+            return v;
+        }
+        if (unit == "g/l") {
+            // grams in a litre rise with salinity, so halving finds the salinity that gives them
+            double lo = 0;
+            double hi = most_salinity;
+            if (!(v >= 0 && v <= grams_per_litre(hi, 20))) {
+                throw DesignError("no brine holds " + text::fixed(v, 1) + " g/L");
+            }
+            for (int i = 0; i < 80; ++i) {
+                double mid = (lo + hi) / 2;
+                (grams_per_litre(mid, 20) < v ? lo : hi) = mid;
+            }
+            return (lo + hi) / 2;
+        }
+        if (unit == "kg/m3") {
+            return salinity(v, 20);
+        }
+    } catch (const DesignError& e) {
+        throw InputError(std::string(e.what()) + ", in " + std::string(t));
+    }
+    throw InputError(unit + " is not a measure of a brine's strength, in " + std::string(t));
+}
+
+std::string show_strength(double s) {
+    double g = gravity20(s);
+    return text::fixed(baume(g), 1) + " Be (" + text::fixed(g, 4) + " sg, " + text::fixed(s, 1) +
+           " g/kg)";
+}
+
 }  // namespace bl::brine

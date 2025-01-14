@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <string_view>
+
 namespace bl::brine {
 
 /// The absolute salinity of standard seawater, grams of dissolved salts in a kilogram.
@@ -66,5 +69,14 @@ struct Reading {
 /// read at the hydrometer's reference temperature. A warm brine is lighter and reads low, by about
 /// a twentieth of a degree Baume for each degree.
 Reading correct(double gravity, double celsius, const Hydrometer& h = {});
+
+/// A brine's strength as written in a saltworks' log, read into its salinity, g/kg: degrees Baume
+/// on the American scale ("25.7Be", or a bare number), specific gravity at 20 C ("1.215sg"),
+/// grams in a kilogram ("272g/kg" or "272ppt"), grams in a litre at 20 C ("330g/L") or a density
+/// ("1213kg/m3"). Throws InputError for anything else.
+double parse_strength(std::string_view text);
+
+/// A salinity as a saltworks reads it, as "25.4 Be (1.2123 sg, 271.9 g/kg)".
+std::string show_strength(double salinity);
 
 }  // namespace bl::brine
