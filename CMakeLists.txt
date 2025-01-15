@@ -19,6 +19,7 @@ include(cmake/Sanitizers.cmake)
 
 add_library(bitternline_core
   src/brine.cpp
+  src/seawater.cpp
   src/text.cpp
   src/units.cpp)
 add_library(bitternline::core ALIAS bitternline_core)

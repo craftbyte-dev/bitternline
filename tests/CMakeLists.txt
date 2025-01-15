@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(bitternline_tests
   brine_test.cpp
+  seawater_test.cpp
   text_test.cpp
   units_test.cpp)
 target_link_libraries(bitternline_tests PRIVATE bitternline::core Catch2::Catch2WithMain)
