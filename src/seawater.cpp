@@ -163,6 +163,13 @@ void Brine::take(Ion ion, double amount) {
     m = std::max(0.0, m - amount);
 }
 
+void Brine::give(Ion ion, double amount) {
+    if (!(amount >= 0)) {
+        throw DesignError("cannot give back a negative amount of " + std::string(symbol(ion)));
+    }
+    moles_[static_cast<std::size_t>(ion)] += amount;
+}
+
 Brine Brine::portion(double share) const {
     if (!(share > 0 && share <= 1)) {
         throw DesignError("a portion of a brine is more than none of it and at most all");

@@ -79,6 +79,9 @@ class Brine {
     /// than there is.
     void take(Ion ion, double moles);
 
+    /// Puts moles of an ion back, as a crystal does when it dissolves.
+    void give(Ion ion, double moles);
+
     /// A share of the brine, its water and ions alike.
     Brine portion(double share) const;
 

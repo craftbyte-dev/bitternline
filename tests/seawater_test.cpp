@@ -64,6 +64,9 @@ TEST_CASE("a mineral takes ions out, never more than there are") {
     b.take(Ion::Ca, ca / 2);
     CHECK(b.moles(Ion::Ca) == 0);
     CHECK_THROWS_WITH(b.take(Ion::Ca, 1e-3), ContainsSubstring("cannot take"));
+    b.give(Ion::Ca, ca);
+    CHECK_THAT(b.moles(Ion::Ca), WithinRel(ca, 1e-12));
+    CHECK_THROWS_AS(b.give(Ion::Ca, -1), bl::DesignError);
 }
 
 TEST_CASE("portions and mixtures keep their proportions") {

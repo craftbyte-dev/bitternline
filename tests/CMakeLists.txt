@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(bitternline_tests
   brine_test.cpp
+  minerals_test.cpp
   seawater_test.cpp
   text_test.cpp
   units_test.cpp)
