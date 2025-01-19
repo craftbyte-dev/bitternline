@@ -20,6 +20,7 @@ include(cmake/Sanitizers.cmake)
 add_library(bitternline_core
   src/brine.cpp
   src/minerals.cpp
+  src/path.cpp
   src/seawater.cpp
   src/text.cpp
   src/units.cpp)
