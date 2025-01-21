@@ -1,0 +1,160 @@
+#include "bitternline/cli.hpp"
+
+#include <algorithm>
+#include <array>
+#include <exception>
+#include <string>
+
+#include "bitternline/error.hpp"
+#include "bitternline/text.hpp"
+#include "bitternline/version.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+namespace {
+
+constexpr std::array<Command, 2> commands{{
+    {"convert", "a brine's strength in every measure a saltworks uses",
+     "STRENGTH [--at TEMP] [--scale american|rational]",
+     "Reads a strength as degrees Baume (25.7, or 25.7Be), a specific gravity (1.215sg), grams\n"
+     "in a kilogram (272g/kg or 272ppt), grams in a litre (330g/L) or a density (1213kg/m3), and\n"
+     "gives it in all of them. Grams in a litre and the density are at --at, 20 C unless given.\n"
+     "--scale rational shows degrees Baume on the continental scale, modulus 144.3.",
+     convert_command},
+    {"correct", "a hydrometer read in warm or cold brine, corrected to its reference",
+     "READING --at TEMP [--reference TEMP] [--glass PER_K]",
+     "Takes what the hydrometer showed, degrees Baume (25.2Be or 25.2) or a specific gravity\n"
+     "(1.208sg), in brine at --at, and gives what it would read at its --reference temperature,\n"
+     "20 C unless given. A warm brine is lighter and reads low, by about a twentieth of a degree\n"
+     "for each degree. --glass is the expansion of the hydrometer's glass, 0.000025 per kelvin\n"
+     "unless given.",
+     correct_command},
+}};
+
+const Command* find(std::string_view name) {
+    for (const Command& c : commands) {
+        if (c.name == name) {
+            return &c;
+        }
+    }
+    return nullptr;
+}
+
+// the commands as the overview lists them, by what a salt maker is doing
+struct Group {
+    std::string_view title;
+    std::array<std::string_view, 8> names;
+};
+
+constexpr std::array<Group, 1> groups{{
+    {"brine", {"convert", "correct", "", "", "", "", "", ""}},
+}};
+
+void overview(std::ostream& out) {
+    out << "usage: bitternline COMMAND [OPTIONS]\n\n"
+        << "Planning and running a solar saltworks.\n";
+    std::size_t width = 0;
+    for (const Command& c : commands) {
+        width = std::max(width, c.name.size());
+    }
+    for (const Group& g : groups) {
+        out << "\n" << g.title << ":\n";
+        for (std::string_view name : g.names) {
+            if (name.empty()) {
+                continue;
+            }
+            const Command* c = find(name);
+            out << "  " << name << std::string(width - name.size() + 2, ' ')
+                << (c ? c->summary : std::string_view("")) << "\n";
+        }
+    }
+    out << "\nbitternline help COMMAND shows what a command does.\n";
+}
+
+void help(const Command& c, std::ostream& out) {
+    out << "usage: bitternline " << c.name << " " << c.usage << "\n\n"
+        << c.summary << ".\n\n"
+        << c.details << "\n";
+}
+
+}  // namespace
+
+std::vector<std::string> listed_commands() {
+    std::vector<std::string> out;
+    for (const Group& g : groups) {
+        for (std::string_view name : g.names) {
+            if (!name.empty()) {
+                out.emplace_back(name);
+            }
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> all_commands() {
+    std::vector<std::string> out;
+    for (const Command& c : commands) {
+        out.emplace_back(c.name);
+    }
+    return out;
+}
+
+int run(const std::vector<std::string>& words, std::istream& in, std::ostream& out,
+        std::ostream& err) {
+    if (words.empty()) {
+        overview(err);
+        return usage;
+    }
+    const std::string& name = words.front();
+    if (name == "help" || name == "--help" || name == "-h") {
+        if (words.size() == 1) {
+            overview(out);
+            return ok;
+        }
+        const Command* c = find(words[1]);
+        if (!c) {
+            err << "bitternline: no command " << words[1] << "\n";
+            return usage;
+        }
+        help(*c, out);
+        return ok;
+    }
+    if (name == "--version" || name == "version") {
+        out << "bitternline " << version << "\n";
+        return ok;
+    }
+    const Command* c = find(name);
+    if (!c) {
+        err << "bitternline: no command " << name;
+        if (auto near = text::nearest(name, all_commands())) {
+            err << "; did you mean " << *near << "?";
+        }
+        err << "\n\n";
+        overview(err);
+        return usage;
+    }
+    Args args(std::vector<std::string>(words.begin() + 1, words.end()));
+    Streams io{in, out};
+    try {
+        if (args.flag("help")) {
+            help(*c, out);
+            return ok;
+        }
+        return c->run(args, io);
+    } catch (const UsageError& e) {
+        err << "bitternline " << c->name << ": " << e.what() << "\nusage: bitternline " << c->name
+            << " " << c->usage << "\n";
+        return usage;
+    } catch (const InputError& e) {
+        err << "bitternline " << c->name << ": " << e.what() << "\n";
+        return failed;
+    } catch (const DesignError& e) {
+        err << "bitternline " << c->name << ": " << e.what() << "\n";
+        return failed;
+    } catch (const std::exception& e) {
+        err << "bitternline " << c->name << ": internal fault: " << e.what() << "\n";
+        return fault;
+    }
+}
+
+}  // namespace bl::cli

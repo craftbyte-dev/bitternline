@@ -35,6 +35,23 @@ bitternline_warnings(bitternline_core)
 bitternline_coverage(bitternline_core)
 bitternline_sanitize(bitternline_core)
 
+add_library(bitternline_cli
+  src/cli/args.cpp
+  src/cli/brine_commands.cpp
+  src/cli/cli.cpp
+  src/cli/common.cpp)
+add_library(bitternline::cli ALIAS bitternline_cli)
+target_link_libraries(bitternline_cli PUBLIC bitternline::core)
+bitternline_warnings(bitternline_cli)
+bitternline_coverage(bitternline_cli)
+bitternline_sanitize(bitternline_cli)
+
+add_executable(bitternline src/cli/main.cpp)
+target_link_libraries(bitternline PRIVATE bitternline::cli)
+bitternline_warnings(bitternline)
+bitternline_coverage(bitternline)
+bitternline_sanitize(bitternline)
+
 if(BITTERNLINE_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)

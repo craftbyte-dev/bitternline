@@ -11,12 +11,14 @@ include(Catch)
 
 add_executable(bitternline_tests
   brine_test.cpp
+  cli_test.cpp
   minerals_test.cpp
   path_test.cpp
   seawater_test.cpp
   text_test.cpp
   units_test.cpp)
-target_link_libraries(bitternline_tests PRIVATE bitternline::core Catch2::Catch2WithMain)
+target_link_libraries(bitternline_tests PRIVATE bitternline::cli Catch2::Catch2WithMain)
+target_include_directories(bitternline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 bitternline_warnings(bitternline_tests)
 bitternline_coverage(bitternline_tests)
 bitternline_sanitize(bitternline_tests)
