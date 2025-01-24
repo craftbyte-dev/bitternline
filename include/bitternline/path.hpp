@@ -1,5 +1,6 @@
 #pragma once
 
+#include <optional>
 #include <vector>
 
 #include "bitternline/minerals.hpp"
@@ -41,8 +42,9 @@ struct Stage {
 /// can reach before the last bittern salt comes out.
 std::vector<Stage> evaporate(const std::vector<double>& marks, const Options& options = {});
 
-/// The strength, degrees Baume, at which a mineral starts to come out of the seawater.
-double onset(Mineral m, const Options& options = {});
+/// The strength, degrees Baume, at which a mineral starts to come out of the seawater, or nothing
+/// when it never does before the last bittern: warm brine holds its sylvite to the end.
+std::optional<double> onset(Mineral m, const Options& options = {});
 
 /// What a cubic metre of seawater lays down between two strengths, as in a crystallizer filled at
 /// the first and drained at the second.

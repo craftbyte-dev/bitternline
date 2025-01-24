@@ -19,6 +19,7 @@ include(cmake/Sanitizers.cmake)
 
 add_library(bitternline_core
   src/brine.cpp
+  src/json.cpp
   src/minerals.cpp
   src/path.cpp
   src/seawater.cpp
@@ -39,7 +40,8 @@ add_library(bitternline_cli
   src/cli/args.cpp
   src/cli/brine_commands.cpp
   src/cli/cli.cpp
-  src/cli/common.cpp)
+  src/cli/common.cpp
+  src/cli/evaporation_commands.cpp)
 add_library(bitternline::cli ALIAS bitternline_cli)
 target_link_libraries(bitternline_cli PUBLIC bitternline::core)
 bitternline_warnings(bitternline_cli)

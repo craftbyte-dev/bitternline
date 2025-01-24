@@ -10,8 +10,10 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(bitternline_tests
+  brine_commands_test.cpp
   brine_test.cpp
   cli_test.cpp
+  json_test.cpp
   minerals_test.cpp
   path_test.cpp
   seawater_test.cpp

@@ -8,6 +8,9 @@
 #include <vector>
 
 #include "args.hpp"
+#include "bitternline/json.hpp"
+#include "bitternline/minerals.hpp"
+#include "bitternline/seawater.hpp"
 
 namespace bl::cli {
 
@@ -34,7 +37,26 @@ void facts(std::ostream& out, const std::vector<std::pair<std::string, std::stri
 /// option's name goes into the message when it cannot be read.
 double strength_word(const std::string& word, std::string_view what);
 
+/// A JSON object that says what wrote it, for every document a command prints. Quantities in
+/// documents are SI with temperatures in degrees Celsius, and each key names its unit.
+json::Value document(const std::string& kind);
+
+/// A deposit as a JSON object of mineral and kilograms, each mineral that is in it.
+json::Value deposit_json(const Deposit& d, double scale = 1);
+
+/// A brine's ions as a JSON object of symbol and grams in a kilogram of the brine.
+json::Value ions_json(const Brine& b);
+
+/// The kilograms of a mineral in a deposit.
+double kg(const Deposit& d, Mineral m);
+
+/// The kilograms of the bittern salts in a deposit: epsomite, sylvite, carnallite, bischofite.
+double bittern_kg(const Deposit& d);
+
+int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int correct_command(Args& args, Streams& io);
+int evaporate_command(Args& args, Streams& io);
+int minerals_command(Args& args, Streams& io);
 
 }  // namespace bl::cli

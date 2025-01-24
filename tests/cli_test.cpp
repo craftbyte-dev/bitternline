@@ -1,33 +1,18 @@
 #include "bitternline/cli.hpp"
 
 #include <algorithm>
-#include <sstream>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "bitternline/version.hpp"
+#include "run.hpp"
 
 using Catch::Matchers::ContainsSubstring;
 using Catch::Matchers::StartsWith;
 
-namespace {
-
-struct Ran {
-    int code;
-    std::string out;
-    std::string err;
-};
-
-Ran run(std::vector<std::string> words, const std::string& input = "") {
-    std::istringstream in(input);
-    std::ostringstream out;
-    std::ostringstream err;
-    int code = bl::cli::run(words, in, out, err);
-    return {code, out.str(), err.str()};
-}
-
-}  // namespace
+using testing::Ran;
+using testing::run;
 
 TEST_CASE("no words shows the overview and is a usage error") {
     Ran r = run({});

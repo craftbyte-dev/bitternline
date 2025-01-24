@@ -13,7 +13,16 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 2> commands{{
+constexpr std::array<Command, 5> commands{{
+    {"composition", "the ions of seawater, or of the brine it leaves at a strength",
+     "[STRENGTH] [--at TEMP] [--json]",
+     "Gives each ion's grams in a kilogram, its moles in a kilogram of water and its share of the\n"
+     "salts. With no strength it is standard seawater; a weaker strength is seawater thinned, and "
+     "a\n"
+     "stronger one the brine seawater leaves when evaporated to it at --at, 25 C unless given, "
+     "its\n"
+     "carbonate, gypsum and salt left behind.",
+     composition_command},
     {"convert", "a brine's strength in every measure a saltworks uses",
      "STRENGTH [--at TEMP] [--scale american|rational]",
      "Reads a strength as degrees Baume (25.7, or 25.7Be), a specific gravity (1.215sg), grams\n"
@@ -29,6 +38,21 @@ constexpr std::array<Command, 2> commands{{
      "for each degree. --glass is the expansion of the hydrometer's glass, 0.000025 per kelvin\n"
      "unless given.",
      correct_command},
+    {"evaporate", "a cubic metre of seawater taken through the strengths of a pond train",
+     "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--csv] [--json]",
+     "Evaporates seawater at --at, 25 C unless given, and stops at each of --marks, degrees Baume\n"
+     "rising, from 5 to 33 unless given. At each it gives the brine's gravity, salinity and how\n"
+     "many times stronger than seawater it is, the brine left and the water gone, and the "
+     "carbonate,\n"
+     "gypsum, salt and bittern salts laid down since the strength before. --per scales it to a\n"
+     "volume of seawater taken in; --intake is the strength of that seawater.",
+     evaporate_command},
+    {"minerals", "where each mineral starts to come out of evaporating seawater",
+     "[--at TEMP] [--intake STRENGTH] [--json]",
+     "Lists calcite, gypsum, halite and the bittern salts in the order they come out, each with "
+     "the\n"
+     "strength at which it starts at --at, 25 C unless given.",
+     minerals_command},
 }};
 
 const Command* find(std::string_view name) {
@@ -47,7 +71,7 @@ struct Group {
 };
 
 constexpr std::array<Group, 1> groups{{
-    {"brine", {"convert", "correct", "", "", "", "", "", ""}},
+    {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

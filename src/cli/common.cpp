@@ -3,6 +3,7 @@
 
 #include "bitternline/brine.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/version.hpp"
 #include "commands.hpp"
 
 namespace bl::cli {
@@ -15,6 +16,42 @@ void facts(std::ostream& out, const std::vector<std::pair<std::string, std::stri
     for (const auto& r : rows) {
         out << r.first << std::string(width - r.first.size() + 2, ' ') << r.second << "\n";
     }
+}
+
+json::Value document(const std::string& kind) {
+    json::Value v = json::Value::object();
+    v.put("generator", std::string("bitternline ") + version).put("kind", kind);
+    return v;
+}
+
+double kg(const Deposit& d, Mineral m) {
+    return d[static_cast<std::size_t>(m)] * molar_mass(m) / 1000;
+}
+
+double bittern_kg(const Deposit& d) {
+    return kg(d, Mineral::epsomite) + kg(d, Mineral::sylvite) + kg(d, Mineral::carnallite) +
+           kg(d, Mineral::bischofite);
+}
+
+json::Value deposit_json(const Deposit& d, double scale) {
+    json::Value v = json::Value::object();
+    for (std::size_t i = 0; i < mineral_count; ++i) {
+        auto m = static_cast<Mineral>(i);
+        if (d[i] > 0) {
+            v.put(std::string(name(m)) + "_kg", kg(d, m) * scale);
+        }
+    }
+    return v;
+}
+
+json::Value ions_json(const Brine& b) {
+    json::Value v = json::Value::object();
+    for (std::size_t i = 0; i < ion_count; ++i) {
+        auto ion = static_cast<Ion>(i);
+        v.put(std::string(symbol(ion)) + "_g_per_kg",
+              1000 * b.moles(ion) * molar_mass(ion) / 1000 / b.mass());
+    }
+    return v;
 }
 
 double strength_word(const std::string& word, std::string_view what) {

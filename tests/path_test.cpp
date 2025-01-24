@@ -57,14 +57,17 @@ TEST_CASE("the minerals come out in their order along the path") {
 }
 
 TEST_CASE("where each mineral starts") {
-    CHECK_THAT(pa::onset(Mineral::calcite), WithinAbs(6.2, 0.2));
-    CHECK_THAT(pa::onset(Mineral::gypsum), WithinAbs(11.8, 0.2));
-    CHECK_THAT(pa::onset(Mineral::halite), WithinAbs(25.4, 0.1));
-    double epsomite = pa::onset(Mineral::epsomite);
+    CHECK_THAT(*pa::onset(Mineral::calcite), WithinAbs(6.2, 0.2));
+    CHECK_THAT(*pa::onset(Mineral::gypsum), WithinAbs(11.8, 0.2));
+    CHECK_THAT(*pa::onset(Mineral::halite), WithinAbs(25.4, 0.1));
+    double epsomite = pa::onset(Mineral::epsomite).value();
     CHECK(epsomite > 34);
     CHECK(epsomite < 37);
     // warm brine holds more salt before it gives it up
-    CHECK(pa::onset(Mineral::halite, {40, 35.16504}) > pa::onset(Mineral::halite));
+    CHECK(*pa::onset(Mineral::halite, {40, 35.16504}) > *pa::onset(Mineral::halite));
+    // and keeps its sylvite to the end
+    CHECK(pa::onset(Mineral::sylvite).has_value());
+    CHECK_FALSE(pa::onset(Mineral::sylvite, {40, 35.16504}).has_value());
 }
 
 TEST_CASE("the salt a crystallizer gets between 25.7 and 29 Be") {

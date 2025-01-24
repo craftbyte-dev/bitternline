@@ -1,0 +1,137 @@
+#include <cmath>
+#include <optional>
+#include <string>
+
+#include "bitternline/brine.hpp"
+#include "bitternline/cli.hpp"
+#include "bitternline/path.hpp"
+#include "bitternline/text.hpp"
+#include "bitternline/units.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+namespace {
+
+std::vector<double> marks_option(Args& args, double intake) {
+    std::vector<double> marks{5, 7, 10, 13, 16, 20, 23, 25.7, 27, 29, 31, 33};
+    if (auto list = args.option("marks")) {
+        marks.clear();
+        for (const std::string& w : text::split(*list, ',')) {
+            auto v = text::number(w);
+            if (!v) {
+                throw UsageError("--marks is a list of degrees Baume, as 10,16,25.7, not " + *list);
+            }
+            marks.push_back(*v);
+        }
+        if (marks.empty()) {
+            throw UsageError("--marks needs at least one strength");
+        }
+        return marks;
+    }
+    // the default marks start above the intake
+    std::vector<double> above;
+    for (double m : marks) {
+        if (m > intake + 0.05) {
+            above.push_back(m);
+        }
+    }
+    return above;
+}
+
+}  // namespace
+
+int evaporate_command(Args& args, Streams& io) {
+    path::Options o;
+    o.celsius = args.quantity("at", units::Kind::temperature).value_or(25);
+    if (auto intake = args.option("intake")) {
+        o.salinity = strength_word(*intake, "--intake");
+    }
+    double per = args.quantity("per", units::Kind::volume).value_or(1);
+    if (!(per > 0)) {
+        throw UsageError("--per is a volume of seawater more than nothing");
+    }
+    bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
+    double intake_be = brine::baume(brine::gravity20(o.salinity));
+    std::vector<double> marks = marks_option(args, intake_be);
+    args.finish(0, 0);
+    std::vector<path::Stage> stages = path::evaporate(marks, o);
+
+    if (as_json) {
+        json::Value v = document("evaporation");
+        v.put("temperature_c", o.celsius)
+            .put("intake_salinity_g_per_kg", o.salinity)
+            .put("seawater_m3", per);
+        json::Value rows = json::Value::array();
+        for (const path::Stage& s : stages) {
+            json::Value r = json::Value::object();
+            r.put("baume", s.baume)
+                .put("gravity_20c", s.gravity)
+                .put("salinity_g_per_kg", s.salinity)
+                .put("concentration", s.concentration)
+                .put("brine_m3", s.volume * per)
+                .put("evaporated_m3", s.evaporated / 1000 * per)
+                .put("laid", deposit_json(s.laid, per));
+            rows.add(r);
+        }
+        v.put("stages", rows);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"Be", "sg", "g/kg", "times", "brine m3", "water off m3", "carbonate kg",
+                   "gypsum kg", "salt kg", "bittern kg"});
+    for (const path::Stage& s : stages) {
+        t.row({text::fixed(s.baume, 1), text::fixed(s.gravity, 4), text::fixed(s.salinity, 1),
+               text::fixed(s.concentration, 2), text::fixed(s.volume * per, 3),
+               text::fixed(s.evaporated / 1000 * per, 3),
+               text::fixed(kg(s.laid, Mineral::calcite) * per, 3),
+               text::fixed(kg(s.laid, Mineral::gypsum) * per, 3),
+               text::fixed(kg(s.laid, Mineral::halite) * per, 2),
+               text::fixed(bittern_kg(s.laid) * per, 2)});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    io.out << units::figure(per, units::Kind::volume) << " m3 of seawater at "
+           << text::fixed(intake_be, 1) << " Be evaporated at " << text::fixed(o.celsius, 0)
+           << " C; what each strength lays down since the one before\n\n"
+           << t.str();
+    return ok;
+}
+
+int minerals_command(Args& args, Streams& io) {
+    path::Options o;
+    o.celsius = args.quantity("at", units::Kind::temperature).value_or(25);
+    if (auto intake = args.option("intake")) {
+        o.salinity = strength_word(*intake, "--intake");
+    }
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    json::Value list = json::Value::array();
+    text::Table t({"mineral", "formula", "starts at Be", "crystal kg/m3"});
+    for (std::size_t i = 0; i < mineral_count; ++i) {
+        auto m = static_cast<Mineral>(i);
+        std::optional<double> be = path::onset(m, o);
+        t.row({std::string(name(m)), std::string(formula(m)), be ? text::fixed(*be, 1) : "never",
+               text::fixed(crystal_density(m), 0)});
+        json::Value r = json::Value::object();
+        r.put("mineral", std::string(name(m)))
+            .put("formula", std::string(formula(m)))
+            .put("starts_baume", be ? json::Value(*be) : json::Value(std::nan("")))
+            .put("crystal_density_kg_per_m3", crystal_density(m));
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("minerals");
+        v.put("temperature_c", o.celsius).put("minerals", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "the minerals seawater lays down at " << text::fixed(o.celsius, 0)
+           << " C, in the order they start\n\n"
+           << t.str();
+    return ok;
+}
+
+}  // namespace bl::cli

@@ -120,7 +120,7 @@ std::vector<Stage> evaporate(const std::vector<double>& marks, const Options& op
     return out;
 }
 
-double onset(Mineral m, const Options& options) {
+std::optional<double> onset(Mineral m, const Options& options) {
     // walks in small steps until the mineral is first laid down, then halves back to its start
     auto k = static_cast<std::size_t>(m);
     Brine b = Brine::seawater(options.salinity);
@@ -137,7 +137,7 @@ double onset(Mineral m, const Options& options) {
         }
         b = next.brine;
     }
-    throw DesignError(std::string(name(m)) + " never comes out of this seawater");
+    return std::nullopt;
 }
 
 Between between(double from, double to, const Options& options) {
