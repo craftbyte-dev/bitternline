@@ -13,7 +13,17 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 5> commands{{
+constexpr std::array<Command, 6> commands{{
+    {"activity", "how hard a brine holds its water, and when the air stops drying it",
+     "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
+     "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
+     "25 C unless given, beside pure water's. The water activity is the relative humidity at "
+     "which\n"
+     "the brine neither dries nor takes water from the air. With --humidity, the air's relative\n"
+     "humidity in per cent, says how fast the brine dries against fresh water. With no strength it "
+     "is\n"
+     "seawater; a stronger one is the brine seawater leaves at it.",
+     activity_command},
     {"composition", "the ions of seawater, or of the brine it leaves at a strength",
      "[STRENGTH] [--at TEMP] [--json]",
      "Gives each ion's grams in a kilogram, its moles in a kilogram of water and its share of the\n"
@@ -71,7 +81,7 @@ struct Group {
 };
 
 constexpr std::array<Group, 1> groups{{
-    {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "", "", ""}},
+    {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
 }};
 
 void overview(std::ostream& out) {

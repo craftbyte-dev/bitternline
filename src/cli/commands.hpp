@@ -47,12 +47,17 @@ json::Value deposit_json(const Deposit& d, double scale = 1);
 /// A brine's ions as a JSON object of symbol and grams in a kilogram of the brine.
 json::Value ions_json(const Brine& b);
 
+/// The brine at a strength: seawater thinned when it is weaker than seawater, the brine seawater
+/// leaves when evaporated to it at a temperature when stronger.
+Brine brine_at(double salinity, double celsius);
+
 /// The kilograms of a mineral in a deposit.
 double kg(const Deposit& d, Mineral m);
 
 /// The kilograms of the bittern salts in a deposit: epsomite, sylvite, carnallite, bischofite.
 double bittern_kg(const Deposit& d);
 
+int activity_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int correct_command(Args& args, Streams& io);

@@ -101,3 +101,30 @@ TEST_CASE("minerals lists where each starts") {
     CHECK_THAT(j.out, ContainsSubstring("\"mineral\": \"bischofite\""));
     CHECK(run({"minerals", "--at", "80"}).code == bl::cli::failed);
 }
+
+TEST_CASE("activity of seawater and of a brine saturated with salt") {
+    Ran r = run({"activity"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "strength             3.5 Be (1.0248 sg, 35.2 g/kg)\n"
+          "water activity       0.981\n"
+          "osmotic coefficient  0.925\n"
+          "vapour pressure      3.107 kPa at 25 C, fresh water 3.168\n"
+          "stops drying         in air at 98 per cent humidity\n");
+    r = run({"activity", "25.7", "--humidity", "60"});
+    CHECK_THAT(r.out, ContainsSubstring("water activity       0.726\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "in that air          dries at 32 per cent of fresh water's rate\n"));
+}
+
+TEST_CASE("activity of a bittern in damp air") {
+    Ran r = run({"activity", "30", "--humidity", "70"});
+    CHECK_THAT(r.out, ContainsSubstring("stops drying         in air at 62 per cent humidity\n"));
+    CHECK_THAT(r.out, ContainsSubstring("in that air          takes water from the air\n"));
+    Ran j = run({"activity", "33", "--json", "--humidity", "50"});
+    CHECK_THAT(j.out, ContainsSubstring("\"water_activity\": 0.5310508153"));
+    CHECK_THAT(j.out, ContainsSubstring("\"evaporation_ratio\": 0.06210163069"));
+    CHECK_THAT(run({"activity", "--json"}).out, Catch::Matchers::EndsWith("3.167777718\n}\n"));
+    CHECK(run({"activity", "--humidity", "100"}).code == bl::cli::usage);
+    CHECK(run({"activity", "--at", "150"}).code == bl::cli::failed);
+}

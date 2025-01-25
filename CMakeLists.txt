@@ -18,6 +18,7 @@ include(cmake/Coverage.cmake)
 include(cmake/Sanitizers.cmake)
 
 add_library(bitternline_core
+  src/activity.cpp
   src/brine.cpp
   src/json.cpp
   src/minerals.cpp

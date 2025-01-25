@@ -1,8 +1,8 @@
 #include <string>
 
+#include "bitternline/activity.hpp"
 #include "bitternline/brine.hpp"
 #include "bitternline/cli.hpp"
-#include "bitternline/path.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "commands.hpp"
@@ -54,18 +54,57 @@ int convert_command(Args& args, Streams& io) {
     return ok;
 }
 
+int activity_command(Args& args, Streams& io) {
+    double at = args.quantity("at", units::Kind::temperature).value_or(25);
+    auto humidity = args.number("humidity");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    if (humidity && !(*humidity >= 0 && *humidity < 100)) {
+        throw UsageError("--humidity is a relative humidity in per cent, from 0 up to 100");
+    }
+    double s = words.empty() ? brine::seawater_salinity : strength_word(words[0], "the strength");
+    Brine b = brine_at(s, at);
+    double aw = activity::water_activity(b);
+    double fresh = activity::saturation_pressure(at);
+    if (as_json) {
+        json::Value v = document("activity");
+        v.put("baume", brine::baume(brine::gravity20(b.salinity())))
+            .put("temperature_c", at)
+            .put("water_activity", aw)
+            .put("osmotic_coefficient", activity::osmotic_coefficient(b))
+            .put("vapour_pressure_kpa", activity::vapour_pressure(b, at))
+            .put("fresh_water_vapour_pressure_kpa", fresh);
+        if (humidity) {
+            v.put("humidity_percent", *humidity)
+                .put("evaporation_ratio", activity::evaporation_ratio(b, *humidity / 100));
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"strength", brine::show_strength(b.salinity())},
+        {"water activity", text::fixed(aw, 3)},
+        {"osmotic coefficient", text::fixed(activity::osmotic_coefficient(b), 3)},
+        {"vapour pressure", text::fixed(activity::vapour_pressure(b, at), 3) + " kPa at " +
+                                text::fixed(at, 0) + " C, fresh water " + text::fixed(fresh, 3)},
+        {"stops drying", "in air at " + text::fixed(100 * aw, 0) + " per cent humidity"},
+    };
+    if (humidity) {
+        double r = activity::evaporation_ratio(b, *humidity / 100);
+        rows.emplace_back("in that air", r > 0 ? "dries at " + text::fixed(100 * r, 0) +
+                                                     " per cent of fresh water's rate"
+                                               : "takes water from the air");
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
 int composition_command(Args& args, Streams& io) {
     double at = args.quantity("at", units::Kind::temperature).value_or(25);
     bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(0, 1);
     double s = words.empty() ? brine::seawater_salinity : strength_word(words[0], "the strength");
-    // weaker than seawater is seawater thinned; stronger is seawater evaporated, its crystals gone
-    Brine b = Brine::seawater(std::min(s, brine::seawater_salinity));
-    if (s > brine::seawater_salinity) {
-        b = path::evaporate({brine::baume(brine::gravity20(s))}, {at, brine::seawater_salinity})
-                .back()
-                .brine;
-    }
+    Brine b = brine_at(s, at);
     double g = brine::gravity20(b.salinity());
     if (as_json) {
         json::Value v = document("composition");

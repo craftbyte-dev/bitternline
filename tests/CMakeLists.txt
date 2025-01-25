@@ -10,6 +10,7 @@ list(APPEND CMAKE_MODULE_PATH ${catch2_SOURCE_DIR}/extras)
 include(Catch)
 
 add_executable(bitternline_tests
+  activity_test.cpp
   brine_commands_test.cpp
   brine_test.cpp
   cli_test.cpp
