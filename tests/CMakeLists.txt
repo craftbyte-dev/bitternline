@@ -14,6 +14,8 @@ add_executable(bitternline_tests
   brine_commands_test.cpp
   brine_test.cpp
   cli_test.cpp
+  climate_test.cpp
+  csv_test.cpp
   json_test.cpp
   minerals_test.cpp
   path_test.cpp

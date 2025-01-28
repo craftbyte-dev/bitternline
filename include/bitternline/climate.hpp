@@ -1,0 +1,62 @@
+#pragma once
+
+#include <array>
+#include <string>
+#include <string_view>
+
+namespace bl::climate {
+
+/// The mean weather of one month at a saltworks.
+struct Month {
+    /// The air's mean temperature, C.
+    double temperature;
+    /// Its mean relative humidity, from 0 to 1.
+    double humidity;
+    /// The mean wind speed, m/s, at the height the site's file gives.
+    double wind;
+    /// Hours of bright sunshine a day, or not a number when the file gives radiation instead.
+    double sunshine;
+    /// Solar radiation reaching the ground, MJ/m2 a day, or not a number when the file gives
+    /// sunshine instead.
+    double radiation;
+    /// Rain over the month, metres.
+    double rain;
+    /// What a class A pan lost over the month, metres, or not a number when not measured.
+    double pan;
+};
+
+/// A site's climate, month by month, January first.
+struct Climate {
+    std::string site;
+    /// Degrees north of the equator, negative to the south.
+    double latitude = 0;
+    /// Metres above the sea.
+    double elevation = 0;
+    /// The height the wind was measured at, metres.
+    double wind_height = 2;
+    std::array<Month, 12> months{};
+
+    /// The year's rain, metres.
+    double annual_rain() const;
+    /// The year's pan evaporation, metres, or not a number when any month lacks it.
+    double annual_pan() const;
+    /// The mean of the monthly temperatures, C.
+    double mean_temperature() const;
+};
+
+/// Days in a month of a common year, the first month numbered 1.
+int days_in(int month);
+
+/// The month's three letter name, as "Jan".
+std::string_view month_name(int month);
+
+/// Reads a climate table. Lines like "# latitude: 38.7" before or among the rows give the site,
+/// latitude, elevation and wind height. The columns are month (1 to 12, or Jan to Dec),
+/// temperature c, humidity %, wind m/s, sunshine h or radiation mj/m2, rain mm, and optionally
+/// pan mm. Every month comes once. Throws InputError naming the line of anything amiss.
+Climate parse(std::string_view text);
+
+/// Reads a climate file; an InputError names the file.
+Climate load(const std::string& path);
+
+}  // namespace bl::climate
