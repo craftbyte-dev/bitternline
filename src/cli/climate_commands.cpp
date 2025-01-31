@@ -1,0 +1,163 @@
+#include <cmath>
+#include <string>
+
+#include "bitternline/activity.hpp"
+#include "bitternline/cli.hpp"
+#include "bitternline/climate.hpp"
+#include "bitternline/evaporation.hpp"
+#include "bitternline/text.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+namespace {
+
+std::string mm(double metres, int places = 0) {
+    return std::isnan(metres) ? "" : text::fixed(1000 * metres, places);
+}
+
+}  // namespace
+
+int climate_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    climate::Climate c = climate::load(words[0]);
+    bool sun = std::isnan(c.months[0].radiation);
+    if (as_json) {
+        json::Value v = document("climate");
+        v.put("site", c.site)
+            .put("latitude", c.latitude)
+            .put("elevation_m", c.elevation)
+            .put("wind_height_m", c.wind_height)
+            .put("annual_rain_mm", 1000 * c.annual_rain())
+            .put("annual_pan_mm", 1000 * c.annual_pan());
+        json::Value months = json::Value::array();
+        for (int m = 1; m <= 12; ++m) {
+            const climate::Month& mo = c.months[static_cast<std::size_t>(m - 1)];
+            json::Value r = json::Value::object();
+            r.put("month", m)
+                .put("temperature_c", mo.temperature)
+                .put("humidity_percent", 100 * mo.humidity)
+                .put("wind_m_per_s", mo.wind)
+                .put(sun ? "sunshine_h" : "radiation_mj_per_m2", sun ? mo.sunshine : mo.radiation)
+                .put("rain_mm", 1000 * mo.rain)
+                .put("pan_mm", 1000 * mo.pan);
+            months.add(r);
+        }
+        v.put("months", months);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"month", "air C", "humidity %", "wind m/s", sun ? "sun h" : "solar MJ/m2",
+                   "rain mm", "pan mm"});
+    for (int m = 1; m <= 12; ++m) {
+        const climate::Month& mo = c.months[static_cast<std::size_t>(m - 1)];
+        t.row({std::string(climate::month_name(m)), text::fixed(mo.temperature, 1),
+               text::fixed(100 * mo.humidity, 0), text::fixed(mo.wind, 1),
+               text::fixed(sun ? mo.sunshine : mo.radiation, 1), mm(mo.rain), mm(mo.pan)});
+    }
+    t.row({"year", text::fixed(c.mean_temperature(), 1), "", "", "", mm(c.annual_rain()),
+           mm(c.annual_pan())});
+    io.out << (c.site.empty() ? words[0] : c.site) << ", latitude " << text::fixed(c.latitude, 1)
+           << ", wind measured at " << text::fixed(c.wind_height, 0) << " m\n\n"
+           << t.str();
+    return ok;
+}
+
+int penman_command(Args& args, Streams& io) {
+    auto strength = args.option("strength");
+    double albedo = args.number("albedo").value_or(0.08);
+    bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!(albedo >= 0 && albedo < 1)) {
+        throw UsageError("--albedo is a share from 0 up to 1");
+    }
+    climate::Climate c = climate::load(words[0]);
+    double aw = 1;
+    if (strength) {
+        aw = activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25));
+    }
+    bool pan = !std::isnan(c.annual_pan());
+    std::vector<std::string> heading{"month", "solar MJ/m2", "net MJ/m2", "fresh mm/d", "fresh mm"};
+    if (strength) {
+        heading.emplace_back("brine mm");
+    }
+    if (pan) {
+        heading.emplace_back("pan x0.7 mm");
+    }
+    heading.emplace_back("rain mm");
+    heading.emplace_back("net mm");
+    text::Table t(heading);
+    json::Value months = json::Value::array();
+    double fresh_year = 0;
+    double brine_year = 0;
+    double net_year = 0;
+    for (int m = 1; m <= 12; ++m) {
+        const climate::Month& mo = c.months[static_cast<std::size_t>(m - 1)];
+        int days = climate::days_in(m);
+        evaporation::Day fresh = evaporation::penman(c, m, 1, albedo);
+        evaporation::Day brine = evaporation::penman(c, m, aw, albedo);
+        double fresh_month = std::max(0.0, fresh.total) * days;
+        double brine_month = std::max(0.0, brine.total) * days;
+        double net = (strength ? brine_month : fresh_month) - mo.rain;
+        fresh_year += fresh_month;
+        brine_year += brine_month;
+        net_year += net;
+        std::vector<std::string> row{std::string(climate::month_name(m)),
+                                     text::fixed(fresh.solar, 1), text::fixed(fresh.net, 1),
+                                     mm(fresh.total, 1), mm(fresh_month)};
+        if (strength) {
+            row.push_back(mm(brine_month));
+        }
+        if (pan) {
+            row.push_back(mm(mo.pan * evaporation::pan_coefficient));
+        }
+        row.push_back(mm(mo.rain));
+        row.push_back(mm(net));
+        t.row(row);
+        json::Value r = json::Value::object();
+        r.put("month", m)
+            .put("solar_mj_per_m2", fresh.solar)
+            .put("net_radiation_mj_per_m2", fresh.net)
+            .put("fresh_mm", 1000 * fresh_month)
+            .put("brine_mm", 1000 * brine_month)
+            .put("rain_mm", 1000 * mo.rain)
+            .put("net_mm", 1000 * net);
+        months.add(r);
+    }
+    std::vector<std::string> total{"year", "", "", "", mm(fresh_year)};
+    if (strength) {
+        total.push_back(mm(brine_year));
+    }
+    if (pan) {
+        total.push_back(mm(c.annual_pan() * evaporation::pan_coefficient));
+    }
+    total.push_back(mm(c.annual_rain()));
+    total.push_back(mm(net_year));
+    t.row(total);
+    if (as_json) {
+        json::Value v = document("penman");
+        v.put("site", c.site)
+            .put("water_activity", aw)
+            .put("albedo", albedo)
+            .put("fresh_mm", 1000 * fresh_year)
+            .put("brine_mm", 1000 * brine_year)
+            .put("rain_mm", 1000 * c.annual_rain())
+            .put("net_mm", 1000 * net_year)
+            .put("months", months);
+        io.out << v.str();
+        return ok;
+    }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    io.out << "evaporation at " << (c.site.empty() ? words[0] : c.site);
+    if (strength) {
+        io.out << "; the brine's water activity is " << text::fixed(aw, 3);
+    }
+    io.out << "\n\n" << t.str();
+    return ok;
+}
+
+}  // namespace bl::cli

@@ -14,8 +14,10 @@ add_executable(bitternline_tests
   brine_commands_test.cpp
   brine_test.cpp
   cli_test.cpp
+  climate_commands_test.cpp
   climate_test.cpp
   csv_test.cpp
+  evaporation_test.cpp
   json_test.cpp
   minerals_test.cpp
   path_test.cpp
@@ -24,6 +26,8 @@ add_executable(bitternline_tests
   units_test.cpp)
 target_link_libraries(bitternline_tests PRIVATE bitternline::cli Catch2::Catch2WithMain)
 target_include_directories(bitternline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+target_compile_definitions(bitternline_tests PRIVATE
+  BITTERNLINE_EXAMPLES="${PROJECT_SOURCE_DIR}/examples")
 bitternline_warnings(bitternline_tests)
 bitternline_coverage(bitternline_tests)
 bitternline_sanitize(bitternline_tests)

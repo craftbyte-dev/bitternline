@@ -24,4 +24,9 @@ inline Ran run(std::vector<std::string> words, const std::string& input = "") {
     return {code, out.str(), err.str()};
 }
 
+/// The path of a file in the examples folder.
+inline std::string example(const std::string& name) {
+    return std::string(BITTERNLINE_EXAMPLES) + "/" + name;
+}
+
 }  // namespace testing

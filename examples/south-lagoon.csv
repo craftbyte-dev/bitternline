@@ -1,0 +1,18 @@
+# A dry Mediterranean lagoon coast: mean weather by month, rounded from a long record.
+# site: south lagoon
+# latitude: 37.5
+# elevation: 2
+# wind height: 10
+month,temperature c,humidity %,wind m/s,sunshine h,rain mm,pan mm
+Jan,11.5,77,4.6,5.1,62,68
+Feb,12.2,75,4.8,6.0,48,87
+Mar,14.1,73,4.9,7.0,40,138
+Apr,16.4,71,4.7,8.1,35,182
+May,20.0,69,4.3,9.6,20,255
+Jun,24.2,66,4.4,11.0,7,321
+Jul,27.1,64,4.6,11.9,1,377
+Aug,27.5,65,4.4,11.1,4,342
+Sep,24.6,69,4.2,8.9,22,240
+Oct,20.4,73,4.1,7.1,55,160
+Nov,16.0,76,4.4,5.8,70,93
+Dec,12.8,78,4.6,4.9,74,66

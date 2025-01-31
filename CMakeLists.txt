@@ -22,6 +22,7 @@ add_library(bitternline_core
   src/brine.cpp
   src/climate.cpp
   src/csv.cpp
+  src/evaporation.cpp
   src/json.cpp
   src/minerals.cpp
   src/path.cpp
@@ -43,6 +44,7 @@ add_library(bitternline_cli
   src/cli/args.cpp
   src/cli/brine_commands.cpp
   src/cli/cli.cpp
+  src/cli/climate_commands.cpp
   src/cli/common.cpp
   src/cli/evaporation_commands.cpp)
 add_library(bitternline::cli ALIAS bitternline_cli)

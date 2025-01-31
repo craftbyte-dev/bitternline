@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 6> commands{{
+constexpr std::array<Command, 8> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -24,6 +24,13 @@ constexpr std::array<Command, 6> commands{{
      "is\n"
      "seawater; a stronger one is the brine seawater leaves at it.",
      activity_command},
+    {"climate", "a site's climate month by month", "FILE [--json]",
+     "Reads a climate table and shows each month's temperature, humidity, wind, sunshine or\n"
+     "radiation, rain and pan evaporation, with the year's rain and pan evaporation. The table's\n"
+     "columns are month, temperature c, humidity %, wind m/s, sunshine h or radiation mj/m2, rain "
+     "mm\n"
+     "and, if measured, pan mm; lines like # latitude: 37.5 give the site.",
+     climate_command},
     {"composition", "the ions of seawater, or of the brine it leaves at a strength",
      "[STRENGTH] [--at TEMP] [--json]",
      "Gives each ion's grams in a kilogram, its moles in a kilogram of water and its share of the\n"
@@ -63,6 +70,17 @@ constexpr std::array<Command, 6> commands{{
      "the\n"
      "strength at which it starts at --at, 25 C unless given.",
      minerals_command},
+    {"penman", "a pond's evaporation month by month by Penman's equation",
+     "FILE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json]",
+     "Works out each month's evaporation from fresh water on the site's climate by Penman's\n"
+     "equation, and, with --strength, from a brine of that strength, which holds its water "
+     "harder.\n"
+     "Gives the solar and net radiation, the evaporation a day and over the month, the pan's\n"
+     "evaporation times 0.7 when the table has it, the rain, and what is left when the rain is "
+     "taken\n"
+     "from the evaporation. --albedo is the share of sunlight the pond reflects, 0.08 unless "
+     "given.",
+     penman_command},
 }};
 
 const Command* find(std::string_view name) {
@@ -80,8 +98,9 @@ struct Group {
     std::array<std::string_view, 8> names;
 };
 
-constexpr std::array<Group, 1> groups{{
+constexpr std::array<Group, 2> groups{{
     {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
+    {"weather", {"climate", "penman", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

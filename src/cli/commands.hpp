@@ -58,10 +58,12 @@ double kg(const Deposit& d, Mineral m);
 double bittern_kg(const Deposit& d);
 
 int activity_command(Args& args, Streams& io);
+int climate_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int correct_command(Args& args, Streams& io);
 int evaporate_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
+int penman_command(Args& args, Streams& io);
 
 }  // namespace bl::cli
