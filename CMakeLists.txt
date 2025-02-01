@@ -23,12 +23,14 @@ add_library(bitternline_core
   src/climate.cpp
   src/csv.cpp
   src/evaporation.cpp
+  src/ini.cpp
   src/json.cpp
   src/minerals.cpp
   src/path.cpp
   src/seawater.cpp
   src/text.cpp
-  src/units.cpp)
+  src/units.cpp
+  src/works.cpp)
 add_library(bitternline::core ALIAS bitternline_core)
 configure_file(cmake/templates/version.hpp.in
   ${PROJECT_BINARY_DIR}/generated/bitternline/version.hpp @ONLY)

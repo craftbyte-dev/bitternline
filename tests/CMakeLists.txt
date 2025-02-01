@@ -18,12 +18,14 @@ add_executable(bitternline_tests
   climate_test.cpp
   csv_test.cpp
   evaporation_test.cpp
+  ini_test.cpp
   json_test.cpp
   minerals_test.cpp
   path_test.cpp
   seawater_test.cpp
   text_test.cpp
-  units_test.cpp)
+  units_test.cpp
+  works_test.cpp)
 target_link_libraries(bitternline_tests PRIVATE bitternline::cli Catch2::Catch2WithMain)
 target_include_directories(bitternline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
 target_compile_definitions(bitternline_tests PRIVATE
