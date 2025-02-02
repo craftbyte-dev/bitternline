@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 8> commands{{
+constexpr std::array<Command, 9> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -55,6 +55,21 @@ constexpr std::array<Command, 8> commands{{
      "for each degree. --glass is the expansion of the hydrometer's glass, 0.000025 per kelvin\n"
      "unless given.",
      correct_command},
+    {"design", "the ponds a year's salt needs on a site's climate",
+     "CLIMATE --production MASS [--intake STRENGTH] [--marks BE,BE,...] [--crystallize BE-BE] "
+     "[--albedo SHARE] [--csv] [--json]",
+     "Lays out a train of ponds that makes --production of salt a year, in tonnes unless given, "
+     "on\n"
+     "the climate table's weather. The concentrators hand brine on at each of --marks, 7, 12 and "
+     "18\n"
+     "Be unless given; the crystallizers take it in and let it out at --crystallize, 25.7-29 "
+     "unless\n"
+     "given. Each stage's area is the water it must take off over the year divided by what the "
+     "sun\n"
+     "takes from its brine less the rain. Gives the seawater to take in, the salt a cubic metre "
+     "and a\n"
+     "hectare give, the gypsum laid down with the salt and the bittern let out.",
+     design_command},
     {"evaporate", "a cubic metre of seawater taken through the strengths of a pond train",
      "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--csv] [--json]",
      "Evaporates seawater at --at, 25 C unless given, and stops at each of --marks, degrees Baume\n"
@@ -98,9 +113,10 @@ struct Group {
     std::array<std::string_view, 8> names;
 };
 
-constexpr std::array<Group, 2> groups{{
+constexpr std::array<Group, 3> groups{{
     {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
     {"weather", {"climate", "penman", "", "", "", "", "", ""}},
+    {"the works", {"design", "", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

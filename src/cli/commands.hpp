@@ -62,6 +62,7 @@ int climate_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int correct_command(Args& args, Streams& io);
+int design_command(Args& args, Streams& io);
 int evaporate_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
 int penman_command(Args& args, Streams& io);

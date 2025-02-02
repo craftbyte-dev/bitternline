@@ -1,0 +1,127 @@
+#include <string>
+
+#include "bitternline/brine.hpp"
+#include "bitternline/cli.hpp"
+#include "bitternline/climate.hpp"
+#include "bitternline/design.hpp"
+#include "bitternline/text.hpp"
+#include "bitternline/units.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+namespace {
+
+std::vector<double> list_of_baume(const std::string& list, const char* option) {
+    std::vector<double> out;
+    for (const std::string& w : text::split(list, ',')) {
+        auto v = text::number(w);
+        if (!v) {
+            throw UsageError(std::string(option) + " is a list of degrees Baume, not " + list);
+        }
+        out.push_back(*v);
+    }
+    return out;
+}
+
+std::pair<double, double> window(const std::string& word) {
+    auto parts = text::split(word, '-');
+    if (parts.size() == 2) {
+        auto a = text::number(parts[0]);
+        auto b = text::number(parts[1]);
+        if (a && b) {
+            return {*a, *b};
+        }
+    }
+    throw UsageError("--crystallize is two strengths in degrees Baume, as 25.7-29, not " + word);
+}
+
+}  // namespace
+
+int design_command(Args& args, Streams& io) {
+    auto production = args.quantity("production", units::Kind::mass);
+    design::Options o;
+    if (auto intake = args.option("intake")) {
+        o.intake = strength_word(*intake, "--intake");
+    }
+    if (auto marks = args.option("marks")) {
+        o.marks = marks->empty() || *marks == "none" ? std::vector<double>{}
+                                                     : list_of_baume(*marks, "--marks");
+    }
+    if (auto w = args.option("crystallize")) {
+        std::tie(o.crystallize_in, o.crystallize_out) = window(*w);
+    }
+    if (auto albedo = args.number("albedo")) {
+        if (!(*albedo >= 0 && *albedo < 1)) {
+            throw UsageError("--albedo is a share from 0 up to 1");
+        }
+        o.albedo = *albedo;
+    }
+    bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!production) {
+        throw UsageError("give the salt to make a year with --production");
+    }
+    climate::Climate c = climate::load(words[0]);
+    design::Plan p = design::plan(c, *production, o);
+    double gypsum = kg(p.with_salt, Mineral::gypsum);
+    double salt_per_ha = *production / (p.total_area() / 1e4);
+
+    if (as_json) {
+        json::Value v = document("design");
+        v.put("site", c.site)
+            .put("production_t", *production / 1000)
+            .put("salt_kg_per_m3", p.salt_per_m3)
+            .put("seawater_m3", p.seawater)
+            .put("total_area_ha", p.total_area() / 1e4)
+            .put("crystallizer_area_ha", p.crystallizer_area() / 1e4)
+            .put("salt_t_per_ha", salt_per_ha / 1000)
+            .put("bittern_m3", p.bittern)
+            .put("with_salt", deposit_json(p.with_salt));
+        json::Value stages = json::Value::array();
+        for (const design::Stage& s : p.stages) {
+            json::Value r = json::Value::object();
+            r.put("stage", s.crystallizer ? "crystallizer" : "concentrator")
+                .put("from_baume", s.from)
+                .put("to_baume", s.to)
+                .put("water_m3_per_m3", s.water)
+                .put("water_activity", s.activity)
+                .put("net_evaporation_mm", 1000 * s.evaporation)
+                .put("area_ha", s.area / 1e4);
+            stages.add(r);
+        }
+        v.put("stages", stages);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"stage", "from Be", "to Be", "water off m3/m3", "water activity",
+                   "net evaporation mm", "area ha", "share %"});
+    for (const design::Stage& s : p.stages) {
+        t.row({s.crystallizer ? "crystallizer" : "concentrator", text::fixed(s.from, 1),
+               text::fixed(s.to, 1), text::fixed(s.water, 3), text::fixed(s.activity, 3),
+               text::fixed(1000 * s.evaporation, 0), text::fixed(s.area / 1e4, 1),
+               text::fixed(100 * s.area / p.total_area(), 1)});
+    }
+    t.row({"total", "", "", "", "", "", text::fixed(p.total_area() / 1e4, 1), "100.0"});
+    if (csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    io.out << text::fixed(*production / 1000, 0) << " t of salt a year at "
+           << (c.site.empty() ? words[0] : c.site) << "\n\n"
+           << t.str() << "\n";
+    facts(io.out, {
+                      {"seawater", text::fixed(p.seawater / 1e6, 2) + " million m3 a year"},
+                      {"salt", text::fixed(p.salt_per_m3, 2) + " kg a m3 of seawater, " +
+                                   text::fixed(salt_per_ha / 1000, 1) + " t a hectare of ponds"},
+                      {"gypsum with it", text::fixed(gypsum / 1000, 1) + " t, " +
+                                             text::fixed(100 * gypsum / *production, 2) +
+                                             " per cent of the salt"},
+                      {"bittern let out", text::fixed(p.bittern, 0) + " m3 a year"},
+                  });
+    io.out << "\nThe areas are water surface, before dikes and channels, and allow for no seepage\n"
+              "and no salt lost at harvest.\n";
+    return ok;
+}
+
+}  // namespace bl::cli

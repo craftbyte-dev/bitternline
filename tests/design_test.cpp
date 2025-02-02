@@ -1,0 +1,104 @@
+#include "bitternline/design.hpp"
+
+#include <cmath>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "bitternline/error.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::WithinAbs;
+using Catch::Matchers::WithinRel;
+namespace ds = bl::design;
+namespace cl = bl::climate;
+
+namespace {
+
+cl::Climate steady(double temperature, double humidity, double wind, double sunshine,
+                   double rain_mm) {
+    cl::Climate c;
+    c.latitude = 30;
+    for (cl::Month& m : c.months) {
+        m = cl::Month{temperature,  humidity,       wind,        sunshine,
+                      std::nan(""), rain_mm / 1000, std::nan("")};
+    }
+    return c;
+}
+
+}  // namespace
+
+TEST_CASE("a brine pond dries less than a fresh one over the year") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    double fresh = ds::net_evaporation(c, 1);
+    double salt = ds::net_evaporation(c, 0.75);
+    CHECK(fresh > salt);
+    CHECK(salt > 0);
+    CHECK_THAT(fresh + c.annual_rain(), WithinRel(fresh + 0.36, 1e-12));
+}
+
+TEST_CASE("a works laid out for a year's salt") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    ds::Plan p = ds::plan(c, 1e7);
+    REQUIRE(p.stages.size() == 5);
+    CHECK(p.stages.front().from < 3.6);
+    CHECK_THAT(p.stages.back().from, WithinAbs(25.7, 1e-9));
+    CHECK(p.stages.back().crystallizer);
+    CHECK_FALSE(p.stages.front().crystallizer);
+    // the salt between 25.7 and 29 Be from a cubic metre, and the seawater to make 10000 t of it
+    CHECK(p.salt_per_m3 > 14);
+    CHECK(p.salt_per_m3 < 17);
+    CHECK_THAT(p.seawater, WithinRel(1e7 / p.salt_per_m3, 1e-12));
+    // the first stage takes off most of the water, so it is the largest
+    for (std::size_t i = 1; i < p.stages.size(); ++i) {
+        CHECK(p.stages[i].area < p.stages[0].area);
+        CHECK(p.stages[i].activity < p.stages[i - 1].activity);
+    }
+    // crystallizers are a small part of a works, about a tenth
+    double share = p.crystallizer_area() / p.total_area();
+    CHECK(share > 0.04);
+    CHECK(share < 0.15);
+    CHECK(p.bittern > 0);
+    CHECK(p.with_salt[static_cast<std::size_t>(bl::Mineral::halite)] == 0);
+    CHECK(p.with_salt[static_cast<std::size_t>(bl::Mineral::gypsum)] > 0);
+    // the water each stage takes off adds up to the water gone by 29 Be
+    double water = 0;
+    for (const ds::Stage& s : p.stages) {
+        water += s.water;
+        CHECK_THAT(s.area, WithinRel(s.water * p.seawater / s.evaporation, 1e-12));
+    }
+    CHECK(water > 0.9);
+    CHECK(water < 1);
+}
+
+TEST_CASE("twice the salt wants twice the ponds, and a wet site more of them") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    ds::Plan one = ds::plan(c, 1e7);
+    ds::Plan two = ds::plan(c, 2e7);
+    CHECK_THAT(two.total_area(), WithinRel(2 * one.total_area(), 1e-9));
+    ds::Plan wet = ds::plan(steady(24, 0.65, 3.5, 9, 80), 1e7);
+    CHECK(wet.total_area() > one.total_area());
+}
+
+TEST_CASE("a crystallizer run further gives more salt from the same seawater") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    ds::Options far;
+    far.crystallize_out = 30.5;
+    CHECK(ds::plan(c, 1e7, far).salt_per_m3 > ds::plan(c, 1e7).salt_per_m3);
+}
+
+TEST_CASE("what cannot be laid out") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    CHECK_THROWS_WITH(ds::plan(c, 0), ContainsSubstring("more than no salt"));
+    ds::Options backwards;
+    backwards.marks = {12, 7};
+    CHECK_THROWS_WITH(ds::plan(c, 1e7, backwards), ContainsSubstring("7.0 comes after 12.0"));
+    ds::Options early;
+    early.marks = {};
+    early.crystallize_in = 18;
+    early.crystallize_out = 22;
+    CHECK_THROWS_WITH(ds::plan(c, 1e7, early), ContainsSubstring("no salt comes out between 18.0"));
+    CHECK_THROWS_WITH(ds::plan(steady(14, 0.85, 1, 3, 200), 1e7),
+                      ContainsSubstring("outweighs what the sun takes"));
+}

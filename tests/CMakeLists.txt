@@ -17,6 +17,8 @@ add_executable(bitternline_tests
   climate_commands_test.cpp
   climate_test.cpp
   csv_test.cpp
+  design_commands_test.cpp
+  design_test.cpp
   evaporation_test.cpp
   ini_test.cpp
   json_test.cpp
