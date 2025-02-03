@@ -1,0 +1,94 @@
+#include <filesystem>
+#include <fstream>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "run.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
+using testing::example;
+using testing::Ran;
+using testing::run;
+
+namespace {
+
+// a copy of the example works asking for more salt than it can make
+std::string greedy_works() {
+    std::ifstream in(example("south-lagoon.ini"));
+    std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    auto at = text.find("production = 30000t");
+    text.replace(at, 19, "production = 50000t");
+    at = text.find("climate = south-lagoon.csv");
+    text.replace(at, 26, "climate = " + example("south-lagoon.csv"));
+    auto path = std::filesystem::temp_directory_path() / "bitternline-greedy.ini";
+    std::ofstream(path, std::ios::binary) << text;
+    return path.string();
+}
+
+}  // namespace
+
+TEST_CASE("ponds lists the works in the order its brine runs") {
+    Ran r = run({"ponds", example("south-lagoon.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks: 9 ponds, 227.0 ha of water\n\n"
+                                 "pond  stage         area ha  depth m  in Be  out Be  brine m3  "
+                                 "feeds\n"
+                                 "I1    intake           60.0     0.80    3.5     5.0    480000  "
+                                 "P1\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("P4    concentrator     17.0     0.40   20.0    25.5     68000  "
+                                 "C1, C2, C3\n"));
+    CHECK_THAT(r.out, ContainsSubstring("B1    bittern           4.0     0.60   29.0    32.0     "
+                                        "24000\n"));
+    CHECK_THAT(r.out, ContainsSubstring("crystallizer     16.0      7.0\n"));
+    Ran j = run({"ponds", example("south-lagoon.ini"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"feeds\": [\n        \"C1\",\n        \"C2\","));
+    CHECK_THAT(j.out, ContainsSubstring("\"seepage_mm_per_day\": 1.0"));
+}
+
+TEST_CASE("capacity finds the crystallizers hold the example back") {
+    Ran r = run({"capacity", example("south-lagoon.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks on the weather of south lagoon\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "C1    crystallizer      5.5           0.690                 609         "
+                          "   0.055     611271     100\n"));
+    CHECK_THAT(r.out,
+               ContainsSubstring("B1    bittern           4.0           0.605                 "
+                                 "344            0.012    1148319     155\n"));
+    CHECK_THAT(r.out, ContainsSubstring("salt       31426 t a year, 17.67 kg a m3\n"
+                                        "held back  between 25.5 and 27.2 Be\n"
+                                        "asked for  30000 t, of which it makes 105 per cent\n"));
+}
+
+TEST_CASE("capacity reports a works short of its production") {
+    std::string path = greedy_works();
+    Ran r = run({"capacity", path});
+    CHECK(r.code == bl::cli::findings);
+    CHECK_THAT(r.out, ContainsSubstring("asked for  50000 t, of which it makes 63 per cent\n"));
+    Ran j = run({"capacity", path, "--json"});
+    CHECK(j.code == bl::cli::findings);
+    CHECK_THAT(j.out, ContainsSubstring("\"short\": true"));
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("capacity on another climate, and what it refuses") {
+    Ran r = run({"capacity", example("south-lagoon.ini"), "--climate", example("south-lagoon.csv"),
+                 "--json"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\"short\": false"));
+    CHECK(run({"capacity"}).code == bl::cli::usage);
+    // a works file that names no climate needs one on the command line
+    auto bare = std::filesystem::temp_directory_path() / "bitternline-bare.ini";
+    std::ofstream(bare, std::ios::binary)
+        << "[pond A]\nstage = concentrator\narea = 10\ndepth = 0.5\nin = 3.5\nout = 9\n";
+    Ran none = run({"capacity", bare.string()});
+    CHECK(none.code == bl::cli::usage);
+    CHECK_THAT(none.err, ContainsSubstring("names no climate"));
+    std::filesystem::remove(bare);
+    CHECK(run({"ponds", "no-such-works.ini"}).code == bl::cli::failed);
+    CHECK(run({"capacity", example("south-lagoon.ini"), "--climate", "none.csv"}).code ==
+          bl::cli::failed);
+}

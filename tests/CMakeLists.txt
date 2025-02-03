@@ -13,6 +13,7 @@ add_executable(bitternline_tests
   activity_test.cpp
   brine_commands_test.cpp
   brine_test.cpp
+  capacity_test.cpp
   cli_test.cpp
   climate_commands_test.cpp
   climate_test.cpp
@@ -27,6 +28,7 @@ add_executable(bitternline_tests
   seawater_test.cpp
   text_test.cpp
   units_test.cpp
+  works_commands_test.cpp
   works_test.cpp)
 target_link_libraries(bitternline_tests PRIVATE bitternline::cli Catch2::Catch2WithMain)
 target_include_directories(bitternline_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)

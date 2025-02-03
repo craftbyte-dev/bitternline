@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 9> commands{{
+constexpr std::array<Command, 11> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -24,6 +24,18 @@ constexpr std::array<Command, 9> commands{{
      "is\n"
      "seawater; a stronger one is the brine seawater leaves at it.",
      activity_command},
+    {"capacity", "the salt a works can make, and the ponds that hold it back",
+     "WORKS [--climate FILE] [--json]",
+     "Works out, on the climate named in the works file or given with --climate, the seawater "
+     "each\n"
+     "pond could serve in a year from the water it must take off each cubic metre and what the "
+     "sun\n"
+     "takes from its brine less the rain. The band of strengths with the least room across its "
+     "ponds\n"
+     "limits the works; gives that band, the seawater and salt a year, and the share of its room "
+     "each\n"
+     "pond works at. Exits 3 when the works makes less than the production its file asks for.",
+     capacity_command},
     {"climate", "a site's climate month by month", "FILE [--json]",
      "Reads a climate table and shows each month's temperature, humidity, wind, sunshine or\n"
      "radiation, rain and pan evaporation, with the year's rain and pan evaporation. The table's\n"
@@ -96,6 +108,13 @@ constexpr std::array<Command, 9> commands{{
      "from the evaporation. --albedo is the share of sunlight the pond reflects, 0.08 unless "
      "given.",
      penman_command},
+    {"ponds", "the ponds of a works file in the order brine runs through them", "WORKS [--json]",
+     "Reads a works file and lists its ponds in the order brine flows through them, each with its\n"
+     "stage, water surface, working depth, the strengths it takes brine in and lets it out at, "
+     "the\n"
+     "brine it holds and the ponds it feeds, then the area of each stage and its share of the "
+     "works.",
+     ponds_command},
 }};
 
 const Command* find(std::string_view name) {
@@ -116,7 +135,7 @@ struct Group {
 constexpr std::array<Group, 3> groups{{
     {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
     {"weather", {"climate", "penman", "", "", "", "", "", ""}},
-    {"the works", {"design", "", "", "", "", "", "", ""}},
+    {"the works", {"design", "ponds", "capacity", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

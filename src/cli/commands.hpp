@@ -1,6 +1,7 @@
 #pragma once
 
 #include <istream>
+#include <optional>
 #include <ostream>
 #include <string>
 #include <string_view>
@@ -8,9 +9,11 @@
 #include <vector>
 
 #include "args.hpp"
+#include "bitternline/climate.hpp"
 #include "bitternline/json.hpp"
 #include "bitternline/minerals.hpp"
 #include "bitternline/seawater.hpp"
+#include "bitternline/works.hpp"
 
 namespace bl::cli {
 
@@ -51,6 +54,10 @@ json::Value ions_json(const Brine& b);
 /// leaves when evaporated to it at a temperature when stronger.
 Brine brine_at(double salinity, double celsius);
 
+/// The climate a works runs under: the file given on the command line, or else the one its works
+/// file names. A UsageError when neither gives one.
+climate::Climate works_climate(const works::Works& w, const std::optional<std::string>& path);
+
 /// The kilograms of a mineral in a deposit.
 double kg(const Deposit& d, Mineral m);
 
@@ -58,6 +65,7 @@ double kg(const Deposit& d, Mineral m);
 double bittern_kg(const Deposit& d);
 
 int activity_command(Args& args, Streams& io);
+int capacity_command(Args& args, Streams& io);
 int climate_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
@@ -66,5 +74,6 @@ int design_command(Args& args, Streams& io);
 int evaporate_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
 int penman_command(Args& args, Streams& io);
+int ponds_command(Args& args, Streams& io);
 
 }  // namespace bl::cli

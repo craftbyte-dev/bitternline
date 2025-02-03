@@ -1,0 +1,148 @@
+#include <string>
+
+#include "bitternline/capacity.hpp"
+#include "bitternline/cli.hpp"
+#include "bitternline/climate.hpp"
+#include "bitternline/error.hpp"
+#include "bitternline/text.hpp"
+#include "bitternline/works.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+namespace {
+
+std::string joined(const std::vector<std::string>& names) {
+    std::string out;
+    for (const std::string& n : names) {
+        out += (out.empty() ? "" : ", ") + n;
+    }
+    return out;
+}
+
+constexpr std::array<works::Stage, 4> stages{works::Stage::intake, works::Stage::concentrator,
+                                             works::Stage::crystallizer, works::Stage::bittern};
+
+}  // namespace
+
+climate::Climate works_climate(const works::Works& w, const std::optional<std::string>& path) {
+    if (path) {
+        return climate::load(*path);
+    }
+    if (w.climate.empty()) {
+        throw UsageError("the works file names no climate; give one with --climate");
+    }
+    return climate::load(w.climate);
+}
+
+int ponds_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    std::vector<const works::Pond*> train = w.train();
+    if (as_json) {
+        json::Value v = document("ponds");
+        v.put("works", w.name).put("total_area_ha", w.total_area() / 1e4);
+        json::Value list = json::Value::array();
+        for (const works::Pond* p : train) {
+            json::Value feeds = json::Value::array();
+            for (const std::string& f : p->feeds) {
+                feeds.add(f);
+            }
+            json::Value r = json::Value::object();
+            r.put("pond", p->name)
+                .put("stage", std::string(works::stage_name(p->stage)))
+                .put("area_ha", p->area / 1e4)
+                .put("depth_m", p->depth)
+                .put("in_baume", p->in)
+                .put("out_baume", p->out)
+                .put("brine_m3", p->area * p->depth)
+                .put("seepage_mm_per_day", 1000 * p->seepage)
+                .put("feeds", feeds);
+            list.add(r);
+        }
+        v.put("ponds", list);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"pond", "stage", "area ha", "depth m", "in Be", "out Be", "brine m3", "feeds"});
+    for (const works::Pond* p : train) {
+        t.row({p->name, std::string(works::stage_name(p->stage)), text::fixed(p->area / 1e4, 1),
+               text::fixed(p->depth, 2), text::fixed(p->in, 1), text::fixed(p->out, 1),
+               text::fixed(p->area * p->depth, 0), joined(p->feeds)});
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << ": " << w.ponds.size() << " ponds, "
+           << text::fixed(w.total_area() / 1e4, 1) << " ha of water\n\n"
+           << t.str() << "\n";
+    text::Table s({"stage", "area ha", "share %"});
+    for (works::Stage st : stages) {
+        if (w.area(st) > 0) {
+            s.row({std::string(works::stage_name(st)), text::fixed(w.area(st) / 1e4, 1),
+                   text::fixed(100 * w.area(st) / w.total_area(), 1)});
+        }
+    }
+    io.out << s.str();
+    return ok;
+}
+
+int capacity_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    auto climate_path = args.option("climate");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    climate::Climate c = works_climate(w, climate_path);
+    capacity::Capacity cap = capacity::of(w, c);
+    bool short_of = w.production > 0 && cap.salt < w.production;
+    if (as_json) {
+        json::Value v = document("capacity");
+        v.put("works", w.name)
+            .put("site", c.site)
+            .put("seawater_m3", cap.seawater)
+            .put("salt_t", cap.salt / 1000)
+            .put("salt_kg_per_m3", cap.salt_per_m3)
+            .put("narrow_from_baume", cap.narrow_from)
+            .put("narrow_to_baume", cap.narrow_to)
+            .put("production_t", w.production / 1000)
+            .put("short", short_of);
+        json::Value list = json::Value::array();
+        for (const capacity::PondLoad& l : cap.ponds) {
+            json::Value r = json::Value::object();
+            r.put("pond", l.pond->name)
+                .put("water_activity", l.activity)
+                .put("net_evaporation_mm", 1000 * l.evaporation)
+                .put("water_m3_per_m3", l.water)
+                .put("serves_m3", l.seawater)
+                .put("used", l.used);
+            list.add(r);
+        }
+        v.put("ponds", list);
+        io.out << v.str();
+        return short_of ? findings : ok;
+    }
+    text::Table t({"pond", "stage", "area ha", "water activity", "net evaporation mm",
+                   "water off m3/m3", "serves m3", "used %"});
+    for (const capacity::PondLoad& l : cap.ponds) {
+        t.row({l.pond->name, std::string(works::stage_name(l.pond->stage)),
+               text::fixed(l.pond->area / 1e4, 1), text::fixed(l.activity, 3),
+               text::fixed(1000 * l.evaporation, 0), text::fixed(l.water, 3),
+               text::fixed(l.seawater, 0), text::fixed(100 * l.used, 0)});
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << " on the weather of "
+           << (c.site.empty() ? "its climate" : c.site) << "\n\n"
+           << t.str() << "\n";
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"seawater", text::fixed(cap.seawater / 1e6, 2) + " million m3 a year"},
+        {"salt", text::fixed(cap.salt / 1000, 0) + " t a year, " + text::fixed(cap.salt_per_m3, 2) +
+                     " kg a m3"},
+        {"held back", "between " + text::fixed(cap.narrow_from, 1) + " and " +
+                          text::fixed(cap.narrow_to, 1) + " Be"},
+    };
+    if (w.production > 0) {
+        rows.emplace_back("asked for",
+                          text::fixed(w.production / 1000, 0) + " t, of which it makes " +
+                              text::fixed(100 * cap.salt / w.production, 0) + " per cent");
+    }
+    facts(io.out, rows);
+    return short_of ? findings : ok;
+}
+
+}  // namespace bl::cli
