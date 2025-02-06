@@ -1,0 +1,81 @@
+#include "bitternline/harvest.hpp"
+
+#include <cmath>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "bitternline/error.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::WithinAbs;
+using Catch::Matchers::WithinRel;
+namespace hv = bl::harvest;
+
+TEST_CASE("a season's crust on a crystallizer") {
+    // 2000 t on 16 ha with 30 per cent brine between the crystals
+    double t = hv::crust(2e6, 160000, 0.3);
+    CHECK_THAT(t, WithinRel(2e6 / (2165 * 0.7 * 160000), 1e-12));
+    CHECK_THAT(t, WithinAbs(0.00825, 0.0001));
+    // a solid crust is thinner
+    CHECK(hv::crust(2e6, 160000, 0) < t);
+    CHECK_THROWS_AS(hv::crust(1, 0), bl::DesignError);
+    CHECK_THROWS_AS(hv::crust(1, 1, 1), bl::DesignError);
+}
+
+TEST_CASE("from what is laid down to what is stacked") {
+    hv::Harvest h = hv::season(3.1e7, 160000);
+    CHECK(h.into_floor == 0);
+    CHECK_THAT(h.lifted, WithinRel(3.1e7, 1e-12));
+    CHECK_THAT(h.lost, WithinRel(0.12 * 3.1e7, 1e-12));
+    CHECK_THAT(h.washed_away, WithinRel(0.06 * 0.88 * 3.1e7, 1e-12));
+    CHECK_THAT(h.dry, WithinRel(0.88 * 0.94 * 3.1e7, 1e-12));
+    CHECK_THAT(h.wet, WithinRel(h.dry / 0.97, 1e-12));
+    CHECK_THAT(h.lifted, WithinRel(h.lost + h.washed_away + h.dry, 1e-12));
+    // some 13 cm of crust in a season
+    CHECK_THAT(h.crust, WithinAbs(0.128, 0.001));
+}
+
+TEST_CASE("the first season lays the floor first") {
+    hv::Options first;
+    first.first = true;
+    hv::Harvest h = hv::season(3.1e7, 160000, first);
+    double floor = 0.08 * 160000 * 2165 * 0.7;
+    CHECK_THAT(h.into_floor, WithinRel(floor, 1e-12));
+    CHECK_THAT(h.lifted, WithinRel(3.1e7 - floor, 1e-12));
+    // a thin season goes all into the floor
+    hv::Harvest thin = hv::season(1e6, 160000, first);
+    CHECK_THAT(thin.into_floor, WithinRel(1e6, 1e-12));
+    CHECK(thin.dry == 0);
+}
+
+TEST_CASE("what a harvest cannot be") {
+    CHECK_THROWS_WITH(hv::season(0, 1), ContainsSubstring("more than no salt"));
+    hv::Options bad;
+    bad.loss = 1;
+    CHECK_THROWS_WITH(hv::season(1, 1, bad), ContainsSubstring("harvest loss is a share"));
+    bad = {};
+    bad.floor = 0.6;
+    CHECK_THROWS_WITH(hv::season(1, 1, bad), ContainsSubstring("salt floor"));
+}
+
+TEST_CASE("a stockpile as a long ridge with cone ends") {
+    hv::Stockpile s = hv::stack(2.5e7, 1250, 37, 20);
+    CHECK_THAT(s.volume, WithinRel(20000, 1e-12));
+    CHECK_THAT(s.height, WithinRel(10 * std::tan(37 * 3.14159265358979323846 / 180), 1e-12));
+    // the ridge and the cone it ends in hold the volume between them
+    double t = std::tan(37 * 3.14159265358979323846 / 180);
+    double cone = 3.14159265358979323846 * 100 * s.height / 3;
+    CHECK_THAT(s.length * 400 * t / 4 + cone, WithinRel(s.volume, 1e-12));
+    // a small heap is a cone lower than the base allows
+    // a full cone on a 20 m base holds 789 m3, so 400 m3 stands as a lower cone
+    hv::Stockpile small = hv::stack(5e5, 1250, 37, 20);
+    CHECK(small.length == 0);
+    CHECK(small.height < s.height);
+    CHECK_THAT(3.14159265358979323846 * std::pow(small.height / t, 2) * small.height / 3,
+               WithinRel(small.volume, 1e-9));
+    CHECK_THROWS_AS(hv::stack(1, 3000), bl::DesignError);
+    CHECK_THROWS_AS(hv::stack(1, 1250, 60), bl::DesignError);
+    CHECK_THROWS_AS(hv::stack(1, 1250, 37, 0.5), bl::DesignError);
+}

@@ -25,6 +25,7 @@ add_library(bitternline_core
   src/csv.cpp
   src/design.cpp
   src/evaporation.cpp
+  src/harvest.cpp
   src/ini.cpp
   src/json.cpp
   src/minerals.cpp

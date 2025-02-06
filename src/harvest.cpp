@@ -1,0 +1,84 @@
+#include "bitternline/harvest.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <string>
+
+#include "bitternline/error.hpp"
+#include "bitternline/minerals.hpp"
+#include "bitternline/text.hpp"
+#include "bitternline/units.hpp"
+
+namespace bl::harvest {
+namespace {
+
+void share(double v, const char* what) {
+    if (!(v >= 0 && v < 1)) {
+        throw DesignError(std::string(what) + " is a share from 0 up to 1, not " +
+                          text::fixed(v, 2));
+    }
+}
+
+}  // namespace
+
+double crust(double kilograms, double area, double porosity) {
+    if (!(area > 0)) {
+        throw DesignError("a crystallizer's area is more than nothing");
+    }
+    share(porosity, "the crust's porosity");
+    return kilograms / (crystal_density(Mineral::halite) * (1 - porosity) * area);
+}
+
+Harvest season(double kilograms, double area, const Options& o) {
+    if (!(kilograms > 0)) {
+        throw DesignError("a season lays down more than no salt");
+    }
+    share(o.loss, "the harvest loss");
+    share(o.wash, "the washing loss");
+    share(o.moisture, "the moisture");
+    if (!(o.floor >= 0 && o.floor < 0.5)) {
+        throw DesignError("a salt floor is from nothing to half a metre thick");
+    }
+    Harvest h{};
+    h.laid = kilograms;
+    h.crust = crust(kilograms, area, o.porosity);
+    // the first season lays the floor before any salt is lifted
+    double floor_salt =
+        o.first ? o.floor * area * crystal_density(Mineral::halite) * (1 - o.porosity) : 0;
+    h.into_floor = std::min(kilograms, floor_salt);
+    h.lifted = kilograms - h.into_floor;
+    h.lost = h.lifted * o.loss;
+    h.washed_away = (h.lifted - h.lost) * o.wash;
+    h.dry = h.lifted - h.lost - h.washed_away;
+    h.wet = h.dry / (1 - o.moisture);
+    return h;
+}
+
+Stockpile stack(double kilograms, double bulk, double repose, double width) {
+    if (!(bulk > 500 && bulk < 2165)) {
+        throw DesignError("stacked salt weighs between 500 and 2165 kg a cubic metre");
+    }
+    if (!(repose > 20 && repose < 50)) {
+        throw DesignError("salt stands at between 20 and 50 degrees");
+    }
+    if (!(width > 1)) {
+        throw DesignError("a stockpile is more than a metre wide");
+    }
+    Stockpile s{};
+    s.volume = std::max(0.0, kilograms) / bulk;
+    double t = std::tan(repose * units::pi / 180);
+    s.height = width / 2 * t;
+    // the two cone ends together make one cone; the ridge between them holds the rest
+    double cone = units::pi * (width / 2) * (width / 2) * s.height / 3;
+    double ridge = width * width * t / 4;
+    if (s.volume <= cone) {
+        // a small heap is a cone of its own, lower than the width allows
+        s.height = std::cbrt(3 * s.volume * t * t / units::pi);
+        s.length = 0;
+        return s;
+    }
+    s.length = (s.volume - cone) / ridge;
+    return s;
+}
+
+}  // namespace bl::harvest

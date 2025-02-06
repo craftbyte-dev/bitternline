@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 11> commands{{
+constexpr std::array<Command, 12> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -91,6 +91,20 @@ constexpr std::array<Command, 11> commands{{
      "gypsum, salt and bittern salts laid down since the strength before. --per scales it to a\n"
      "volume of seawater taken in; --intake is the strength of that seawater.",
      evaporate_command},
+    {"harvest", "a season's salt from the crystallizer floor to the stockpile",
+     "(WORKS [--climate FILE] | --salt MASS --area AREA) [--floor LEN] [--loss PCT] [--wash PCT] "
+     "[--moisture PCT] [--first] [--bulk KG/M3] [--width LEN] [--json]",
+     "Takes the salt a season lays down, from a works file's capacity on its climate or as --salt "
+     "on\n"
+     "--area of crystallizer, and gives the crust it makes, the salt lifted, what is left behind,\n"
+     "--loss per cent (12 unless given), what the washer dissolves, --wash per cent (6), and the "
+     "dry\n"
+     "and wet salt stacked with --moisture per cent (3). --first lays the --floor, 8 cm unless "
+     "given,\n"
+     "before anything is lifted. The stockpile is a ridge on a base --width wide, 20 m unless "
+     "given,\n"
+     "of salt at --bulk, 1250 kg/m3 unless given.",
+     harvest_command},
     {"minerals", "where each mineral starts to come out of evaporating seawater",
      "[--at TEMP] [--intake STRENGTH] [--json]",
      "Lists calcite, gypsum, halite and the bittern salts in the order they come out, each with "
@@ -132,10 +146,11 @@ struct Group {
     std::array<std::string_view, 8> names;
 };
 
-constexpr std::array<Group, 3> groups{{
+constexpr std::array<Group, 4> groups{{
     {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
     {"weather", {"climate", "penman", "", "", "", "", "", ""}},
     {"the works", {"design", "ponds", "capacity", "", "", "", "", ""}},
+    {"salt", {"harvest", "", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

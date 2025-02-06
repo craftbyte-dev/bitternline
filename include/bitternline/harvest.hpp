@@ -1,0 +1,57 @@
+#pragma once
+
+namespace bl::harvest {
+
+/// How a season's salt is lifted, washed and stacked.
+struct Options {
+    /// The salt floor left on the crystallizer bed under the machines, metres.
+    double floor = 0.08;
+    /// The share of a fresh crust that is brine between the crystals.
+    double porosity = 0.3;
+    /// The share of the salt lifted that is left behind, crushed into the floor or spilt.
+    double loss = 0.12;
+    /// The share the washer dissolves as it rinses the bittern off the crystals.
+    double wash = 0.06;
+    /// The water the washed salt still holds, a share of its wet weight.
+    double moisture = 0.03;
+    /// Whether this is the first season, which lays the floor before any salt is lifted.
+    bool first = false;
+};
+
+/// The thickness of crust a weight of salt lays on an area, metres.
+double crust(double kilograms, double area, double porosity = 0.3);
+
+/// What a season's crystallization gives at harvest.
+struct Harvest {
+    /// The crust laid over the season, metres.
+    double crust;
+    /// The salt laid down, and what goes to build the floor, kilograms.
+    double laid;
+    double into_floor;
+    /// The salt lifted, left behind, dissolved in washing, and stacked dry.
+    double lifted;
+    double lost;
+    double washed_away;
+    double dry;
+    /// The stacked salt with its moisture, kilograms.
+    double wet;
+};
+
+/// A season's harvest of `kilograms` of salt laid on `area` square metres of crystallizer. Throws
+/// DesignError for an area or a weight that is not more than nothing, or shares out of range.
+Harvest season(double kilograms, double area, const Options& options = {});
+
+/// A stockpile of salt laid as a long ridge with cone ends at its angle of repose.
+struct Stockpile {
+    /// Cubic metres of salt.
+    double volume;
+    /// Its height and the length of its ridge, metres.
+    double height;
+    double length;
+};
+
+/// The stockpile of so many kilograms of salt at a bulk density, kg/m3, and an angle of repose,
+/// degrees, on a base so many metres wide.
+Stockpile stack(double kilograms, double bulk = 1250, double repose = 37, double width = 20);
+
+}  // namespace bl::harvest

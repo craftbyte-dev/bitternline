@@ -4,7 +4,9 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/harvest.hpp"
 #include "bitternline/text.hpp"
+#include "bitternline/units.hpp"
 #include "bitternline/works.hpp"
 #include "commands.hpp"
 
@@ -143,6 +145,99 @@ int capacity_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return short_of ? findings : ok;
+}
+
+namespace {
+
+double percent(Args& args, std::string_view name, double fallback) {
+    auto v = args.number(name);
+    if (!v) {
+        return fallback;
+    }
+    if (!(*v >= 0 && *v < 100)) {
+        throw UsageError("--" + std::string(name) + " is a percentage from 0 up to 100");
+    }
+    return *v / 100;
+}
+
+}  // namespace
+
+int harvest_command(Args& args, Streams& io) {
+    harvest::Options o;
+    o.loss = percent(args, "loss", o.loss);
+    o.wash = percent(args, "wash", o.wash);
+    o.moisture = percent(args, "moisture", o.moisture);
+    o.first = args.flag("first");
+    if (auto f = args.quantity("floor", units::Kind::length)) {
+        o.floor = *f;
+    }
+    double bulk = args.number("bulk").value_or(1250);
+    double width = args.quantity("width", units::Kind::length).value_or(20);
+    auto salt = args.quantity("salt", units::Kind::mass);
+    auto area = args.quantity("area", units::Kind::area);
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    std::string source;
+    if (!words.empty()) {
+        if (salt || area) {
+            throw UsageError("give a works file or --salt and --area, not both");
+        }
+        works::Works w = works::load(words[0]);
+        capacity::Capacity cap = capacity::of(w, works_climate(w, climate_path));
+        salt = cap.salt;
+        area = w.area(works::Stage::crystallizer);
+        source = w.name.empty() ? words[0] : w.name;
+        if (!(*area > 0)) {
+            throw UsageError("the works has no crystallizers to harvest");
+        }
+    } else if (!salt || !area) {
+        throw UsageError("give a works file, or the season's --salt and the --area it lies on");
+    }
+    harvest::Harvest h = harvest::season(*salt, *area, o);
+    harvest::Stockpile st = harvest::stack(h.wet, bulk, 37, width);
+    if (as_json) {
+        json::Value v = document("harvest");
+        v.put("laid_t", h.laid / 1000)
+            .put("area_ha", *area / 1e4)
+            .put("crust_mm", 1000 * h.crust)
+            .put("into_floor_t", h.into_floor / 1000)
+            .put("lifted_t", h.lifted / 1000)
+            .put("lost_t", h.lost / 1000)
+            .put("washed_away_t", h.washed_away / 1000)
+            .put("dry_t", h.dry / 1000)
+            .put("wet_t", h.wet / 1000)
+            .put("stockpile_m3", st.volume)
+            .put("stockpile_height_m", st.height)
+            .put("stockpile_length_m", st.length);
+        io.out << v.str();
+        return ok;
+    }
+    if (!source.empty()) {
+        io.out << "a season at " << source << "\n\n";
+    }
+    auto t = [](double kg) { return text::fixed(kg / 1000, 0) + " t"; };
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"laid down", t(h.laid) + " on " + text::fixed(*area / 1e4, 1) + " ha"},
+        {"crust", text::fixed(100 * h.crust, 1) + " cm"},
+    };
+    if (o.first) {
+        rows.emplace_back("into the floor",
+                          t(h.into_floor) + ", " + text::fixed(100 * o.floor, 0) + " cm thick");
+    }
+    rows.insert(rows.end(),
+                {
+                    {"lifted", t(h.lifted)},
+                    {"left behind", t(h.lost)},
+                    {"washed away", t(h.washed_away)},
+                    {"stacked dry", t(h.dry)},
+                    {"stacked wet",
+                     t(h.wet) + " at " + text::fixed(100 * o.moisture, 0) + " per cent moisture"},
+                    {"stockpile", text::fixed(st.volume, 0) + " m3, " + text::fixed(st.height, 1) +
+                                      " m high, " + text::fixed(st.length, 0) + " m of ridge"},
+                });
+    facts(io.out, rows);
+    return ok;
 }
 
 }  // namespace bl::cli

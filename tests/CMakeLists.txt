@@ -21,10 +21,12 @@ add_executable(bitternline_tests
   design_commands_test.cpp
   design_test.cpp
   evaporation_test.cpp
+  harvest_test.cpp
   ini_test.cpp
   json_test.cpp
   minerals_test.cpp
   path_test.cpp
+  salt_commands_test.cpp
   seawater_test.cpp
   text_test.cpp
   units_test.cpp
