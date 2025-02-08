@@ -3,6 +3,7 @@
 #include "bitternline/activity.hpp"
 #include "bitternline/brine.hpp"
 #include "bitternline/cli.hpp"
+#include "bitternline/seepage.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "commands.hpp"
@@ -182,6 +183,54 @@ int correct_command(Args& args, Streams& io) {
               {"salinity", text::fixed(r.salinity, 1) + " g/kg"},
               {"density", text::fixed(r.density, 1) + " kg/m3 where read"},
           });
+    return ok;
+}
+
+int seepage_command(Args& args, Streams& io) {
+    auto k = args.number("conductivity");
+    auto liner = args.quantity("liner", units::Kind::length);
+    double depth = args.quantity("depth", units::Kind::length).value_or(0.4);
+    auto strength = args.option("strength");
+    auto area = args.quantity("area", units::Kind::area);
+    double at = args.quantity("at", units::Kind::temperature).value_or(25);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!k || !liner) {
+        throw UsageError("give the clay's --conductivity in m/s and the --liner's thickness");
+    }
+    double s = strength ? strength_word(*strength, "--strength") : brine::seawater_salinity;
+    double r = seepage::rate({*k, *liner}, depth, s, at);
+    constexpr double year = 365.25;
+    if (as_json) {
+        json::Value v = document("seepage");
+        v.put("conductivity_m_per_s", *k)
+            .put("liner_m", *liner)
+            .put("depth_m", depth)
+            .put("salinity_g_per_kg", s)
+            .put("temperature_c", at)
+            .put("mm_per_day", 1000 * r)
+            .put("mm_per_year", 1000 * r * year);
+        if (area) {
+            v.put("area_ha", *area / 1e4)
+                .put("brine_m3_per_year", r * *area * year)
+                .put("salt_t_per_year", seepage::salt_lost(r, *area, s, at) * year / 1000);
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"brine", brine::show_strength(s) + " at " + text::fixed(at, 0) + " C"},
+        {"viscosity", text::fixed(seepage::relative_viscosity(s), 2) + " times fresh water's"},
+        {"leak",
+         text::fixed(1000 * r, 2) + " mm a day, " + text::fixed(1000 * r * year, 0) + " mm a year"},
+    };
+    if (area) {
+        rows.emplace_back("from " + text::fixed(*area / 1e4, 1) + " ha",
+                          text::fixed(r * *area * year, 0) + " m3 of brine and " +
+                              text::fixed(seepage::salt_lost(r, *area, s, at) * year / 1000, 0) +
+                              " t of salts a year");
+    }
+    facts(io.out, rows);
     return ok;
 }
 

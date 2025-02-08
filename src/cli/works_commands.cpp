@@ -99,6 +99,7 @@ int capacity_command(Args& args, Streams& io) {
         v.put("works", w.name)
             .put("site", c.site)
             .put("seawater_m3", cap.seawater)
+            .put("lost_m3", cap.lost)
             .put("salt_t", cap.salt / 1000)
             .put("salt_kg_per_m3", cap.salt_per_m3)
             .put("narrow_from_baume", cap.narrow_from)
@@ -113,6 +114,7 @@ int capacity_command(Args& args, Streams& io) {
                 .put("net_evaporation_mm", 1000 * l.evaporation)
                 .put("water_m3_per_m3", l.water)
                 .put("serves_m3", l.seawater)
+                .put("lost_m3", l.lost)
                 .put("used", l.used);
             list.add(r);
         }
@@ -138,6 +140,12 @@ int capacity_command(Args& args, Streams& io) {
         {"held back", "between " + text::fixed(cap.narrow_from, 1) + " and " +
                           text::fixed(cap.narrow_to, 1) + " Be"},
     };
+    if (cap.lost > 0) {
+        rows.emplace_back("seeps away", "the salts of " + text::fixed(cap.lost / 1e6, 2) +
+                                            " million m3 of seawater, " +
+                                            text::fixed(100 * cap.lost / cap.seawater, 0) +
+                                            " per cent of the intake");
+    }
     if (w.production > 0) {
         rows.emplace_back("asked for",
                           text::fixed(w.production / 1000, 0) + " t, of which it makes " +

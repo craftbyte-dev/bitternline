@@ -76,5 +76,6 @@ int harvest_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
 int penman_command(Args& args, Streams& io);
 int ponds_command(Args& args, Streams& io);
+int seepage_command(Args& args, Streams& io);
 
 }  // namespace bl::cli

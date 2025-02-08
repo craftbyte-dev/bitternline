@@ -14,14 +14,14 @@ TEST_CASE("harvest a season of the example works") {
     CHECK(r.code == bl::cli::ok);
     CHECK(r.out ==
           "a season at south lagoon saltworks\n\n"
-          "laid down    31426 t on 16.0 ha\n"
-          "crust        13.0 cm\n"
-          "lifted       31426 t\n"
-          "left behind  3771 t\n"
-          "washed away  1659 t\n"
-          "stacked dry  25996 t\n"
-          "stacked wet  26800 t at 3 per cent moisture\n"
-          "stockpile    21440 m3, 7.5 m high, 274 m of ridge\n");
+          "laid down    30850 t on 16.0 ha\n"
+          "crust        12.7 cm\n"
+          "lifted       30850 t\n"
+          "left behind  3702 t\n"
+          "washed away  1629 t\n"
+          "stacked dry  25519 t\n"
+          "stacked wet  26308 t at 3 per cent moisture\n"
+          "stockpile    21046 m3, 7.5 m high, 269 m of ridge\n");
 }
 
 TEST_CASE("harvest a weight of salt on an area, with its own losses") {

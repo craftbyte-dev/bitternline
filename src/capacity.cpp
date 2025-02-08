@@ -12,6 +12,12 @@
 #include "bitternline/text.hpp"
 
 namespace bl::capacity {
+namespace {
+
+// days in a year, for a seepage given by the day
+constexpr double year = 365.25;
+
+}  // namespace
 
 Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
     path::Options po{celsius, w.intake};
@@ -41,12 +47,19 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
     for (const works::Pond& p : w.ponds) {
         PondLoad l{};
         l.pond = &p;
-        l.activity = activity::water_activity(at((p.in + p.out) / 2).brine);
+        const path::Stage& mid = at((p.in + p.out) / 2);
+        l.activity = activity::water_activity(mid.brine);
         l.evaporation = design::net_evaporation(c, l.activity);
         l.water = (at(p.out).evaporated - at(p.in).evaporated) / 1000;
         l.seawater = l.evaporation > 0 && l.water > 0 ? p.area * l.evaporation / l.water : 0;
+        // brine seeping out halfway through the pond carries the ions of so much seawater
+        l.lost = p.seepage * p.area * year / mid.volume;
         cap.ponds.push_back(l);
     }
+    auto covers = [](const PondLoad& l, double be) {
+        return l.pond->stage != works::Stage::bittern && l.pond->in - 1e-9 <= be &&
+               be <= l.pond->out + 1e-9;
+    };
     // the works passes no more seawater than the band of strengths with the least room; bittern
     // that its ponds cannot hold goes back to the sea, so they hold back no salt
     double top = 0;
@@ -55,7 +68,13 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
             top = std::max(top, p.out);
         }
     }
-    cap.seawater = std::numeric_limits<double>::infinity();
+    struct Band {
+        double from;
+        double to;
+        double room;
+        double lost;
+    };
+    std::vector<Band> bands;
     double from = intake_be;
     for (double b : bounds) {
         if (b <= from + 1e-9) {
@@ -64,13 +83,13 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
         if (b > top + 1e-9) {
             break;
         }
-        double mid = (from + b) / 2;
-        double room = 0;
+        Band band{from, b, 0, 0};
         bool covered = false;
         for (const PondLoad& l : cap.ponds) {
-            if (l.pond->stage != works::Stage::bittern && l.pond->in - 1e-9 <= mid &&
-                mid <= l.pond->out + 1e-9) {
-                room += l.seawater;
+            if (covers(l, (from + b) / 2)) {
+                band.room += l.seawater;
+                // spread over the part of the pond's range above the intake's strength
+                band.lost += l.lost * (b - from) / (l.pond->out - std::max(l.pond->in, intake_be));
                 covered = true;
             }
         }
@@ -78,19 +97,35 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
             throw DesignError("no pond takes brine from " + text::fixed(from, 1) + " to " +
                               text::fixed(b, 1) + " Be");
         }
-        if (room < cap.seawater) {
-            cap.seawater = room;
-            cap.narrow_from = from;
-            cap.narrow_to = b;
-        }
+        bands.push_back(band);
         from = b;
     }
-    if (!std::isfinite(cap.seawater)) {
+    if (bands.empty()) {
         throw DesignError("the works takes brine no stronger than its intake");
     }
-    for (PondLoad& l : cap.ponds) {
-        l.used = l.seawater > 0 ? cap.seawater / l.seawater : 0;
+    // each band sees the intake less what seeped away before it, and must have room for that
+    cap.seawater = std::numeric_limits<double>::infinity();
+    double before = 0;
+    for (const Band& band : bands) {
+        if (band.room + before < cap.seawater) {
+            cap.seawater = band.room + before;
+            cap.narrow_from = band.from;
+            cap.narrow_to = band.to;
+        }
+        before += band.lost;
     }
+    cap.lost = before;
+    auto flow_at = [&](double be) {
+        double q = cap.seawater;
+        for (const Band& band : bands) {
+            if (band.to <= be + 1e-9) {
+                q -= band.lost;
+            } else if (band.from < be) {
+                q -= band.lost * (be - band.from) / (band.to - band.from);
+            }
+        }
+        return q;
+    };
     // shared ponds work at the share of the band's room each one gives
     for (PondLoad& l : cap.ponds) {
         double mid = (l.pond->in + l.pond->out) / 2;
@@ -101,7 +136,7 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
             }
         }
         // a bittern pond may be asked for more than it can take; the rest goes to the sea
-        l.used = room > 0 ? cap.seawater / room : 0;
+        l.used = room > 0 ? std::max(0.0, flow_at(std::min(mid, top))) / room : 0;
     }
     double c_in = 0;
     double c_out = 0;
@@ -116,7 +151,10 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
         cap.salt_per_m3 =
             b.laid[static_cast<std::size_t>(Mineral::halite)] * molar_mass(Mineral::halite) / 1000;
     }
-    cap.salt = cap.salt_per_m3 * cap.seawater;
+    // brine lost from a crystallizer has laid about half its salt before it goes
+    double reaching = flow_at(c_in);
+    double in_window = reaching - flow_at(c_out);
+    cap.salt = cap.salt_per_m3 * std::max(0.0, reaching - in_window / 2);
     return cap;
 }
 

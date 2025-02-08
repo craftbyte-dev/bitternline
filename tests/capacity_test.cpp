@@ -89,6 +89,28 @@ TEST_CASE("a small bittern pond holds back no salt") {
     CHECK(with.ponds[2].used > 1);
 }
 
+TEST_CASE("brine seeping out of a pond is lost to the ponds after it") {
+    cl::Climate c = steady();
+    // the concentrator has room to spare, so the crystallizers hold the works back
+    std::string tight =
+        pond("A", "concentrator", 200, 3.5, 25.7, "K") + pond("K", "crystallizer", 8, 25.7, 29, "");
+    cp::Capacity sealed = cp::of(wk::parse(tight), c);
+    CHECK(sealed.lost == 0);
+    std::string leaky = tight;
+    leaky.insert(leaky.find("feeds = K"), "seepage = 0.2mm\n");
+    cp::Capacity wet = cp::of(wk::parse(leaky), c);
+    CHECK(wet.lost > 0);
+    CHECK_THAT(wet.ponds[0].lost, WithinRel(wet.lost, 1e-12));
+    // the crystallizers still hold the works back, so it takes in what they need and what leaks
+    CHECK_THAT(wet.seawater, WithinRel(sealed.seawater + wet.lost, 1e-9));
+    CHECK_THAT(wet.salt, WithinRel(sealed.salt, 1e-9));
+    // a leaking crystallizer loses salt the concentrators cannot make up
+    std::string drip = tight;
+    drip.insert(drip.rfind("\n") + 1, "seepage = 2mm\n");
+    cp::Capacity dripping = cp::of(wk::parse(drip), c);
+    CHECK(dripping.salt < sealed.salt);
+}
+
 TEST_CASE("a works with a gap in its strengths") {
     wk::Works w = wk::parse(pond("A", "concentrator", 100, 3.5, 12, "") +
                             pond("K", "crystallizer", 5, 25.7, 29, ""));

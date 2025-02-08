@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 12> commands{{
+constexpr std::array<Command, 13> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -129,6 +129,17 @@ constexpr std::array<Command, 12> commands{{
      "brine it holds and the ponds it feeds, then the area of each stage and its share of the "
      "works.",
      ponds_command},
+    {"seepage", "what leaks through a pond's clay floor, and the salt it takes",
+     "--conductivity M/S --liner LEN [--depth LEN] [--strength STRENGTH] [--area AREA] [--at TEMP] "
+     "[--json]",
+     "Works out by Darcy's law the brine that leaks through a clay floor --liner thick, of\n"
+     "hydraulic --conductivity to fresh water, under brine --depth deep, 0.4 m unless given, of a\n"
+     "--strength, seawater unless given, at --at, 25 C unless given. The brine's weight drives it "
+     "and\n"
+     "its viscosity slows it. Gives the leak in millimetres a day and over a year, and with --area "
+     "the\n"
+     "brine and salt lost from the pond in a year.",
+     seepage_command},
 }};
 
 const Command* find(std::string_view name) {
@@ -149,7 +160,7 @@ struct Group {
 constexpr std::array<Group, 4> groups{{
     {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
     {"weather", {"climate", "penman", "", "", "", "", "", ""}},
-    {"the works", {"design", "ponds", "capacity", "", "", "", "", ""}},
+    {"the works", {"design", "ponds", "capacity", "seepage", "", "", "", ""}},
     {"salt", {"harvest", "", "", "", "", "", "", ""}},
 }};
 

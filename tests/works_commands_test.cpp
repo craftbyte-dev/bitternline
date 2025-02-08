@@ -48,26 +48,33 @@ TEST_CASE("ponds lists the works in the order its brine runs") {
     CHECK_THAT(j.out, ContainsSubstring("\"seepage_mm_per_day\": 1.0"));
 }
 
-TEST_CASE("capacity finds the crystallizers hold the example back") {
+TEST_CASE("capacity finds the leaking intake holds the example back") {
     Ran r = run({"capacity", example("south-lagoon.ini")});
     CHECK(r.code == bl::cli::ok);
     CHECK_THAT(r.out, StartsWith("south lagoon saltworks on the weather of south lagoon\n\n"));
     CHECK_THAT(r.out, ContainsSubstring(
                           "C1    crystallizer      5.5           0.690                 609         "
-                          "   0.055     611271     100\n"));
+                          "   0.055     611271      98\n"));
     CHECK_THAT(r.out,
                ContainsSubstring("B1    bittern           4.0           0.605                 "
-                                 "344            0.012    1148319     155\n"));
-    CHECK_THAT(r.out, ContainsSubstring("salt       31426 t a year, 17.67 kg a m3\n"
-                                        "held back  between 25.5 and 27.2 Be\n"
-                                        "asked for  30000 t, of which it makes 105 per cent\n"));
+                                 "344            0.012    1148319     152\n"));
+    // the intake and the first concentrator leak a millimetre a day, so the intake must take in
+    // the seawater that seeps away as well as what the crystallizers need
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "salt        30850 t a year, 17.67 kg a m3\n"
+                          "held back   between 3.5 and 4.2 Be\n"
+                          "seeps away  the salts of 0.80 million m3 of seawater, 31 per cent of "
+                          "the intake\n"
+                          "asked for   30000 t, of which it makes 103 per cent\n"));
+    Ran j = run({"capacity", example("south-lagoon.ini"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"lost_m3\": 7"));
 }
 
 TEST_CASE("capacity reports a works short of its production") {
     std::string path = greedy_works();
     Ran r = run({"capacity", path});
     CHECK(r.code == bl::cli::findings);
-    CHECK_THAT(r.out, ContainsSubstring("asked for  50000 t, of which it makes 63 per cent\n"));
+    CHECK_THAT(r.out, ContainsSubstring("asked for   50000 t, of which it makes 62 per cent\n"));
     Ran j = run({"capacity", path, "--json"});
     CHECK(j.code == bl::cli::findings);
     CHECK_THAT(j.out, ContainsSubstring("\"short\": true"));
@@ -91,4 +98,27 @@ TEST_CASE("capacity on another climate, and what it refuses") {
     CHECK(run({"ponds", "no-such-works.ini"}).code == bl::cli::failed);
     CHECK(run({"capacity", example("south-lagoon.ini"), "--climate", "none.csv"}).code ==
           bl::cli::failed);
+}
+
+TEST_CASE("seepage through a clay floor under strong brine") {
+    Ran r = run({"seepage", "--conductivity", "1e-8", "--liner", "0.5", "--strength", "25",
+                 "--area", "16ha"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "brine         25.0 Be (1.2083 sg, 267.3 g/kg) at 25 C\n"
+          "viscosity     1.89 times fresh water's\n"
+          "leak          1.12 mm a day, 408 mm a year\n"
+          "from 16.0 ha  65221 m3 of brine and 20981 t of salts a year\n");
+    Ran j = run({"seepage", "--conductivity", "2e-9", "--liner", "30cm", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"mm_per_day\": 0.4300909649"));
+    CHECK_THAT(
+        run({"seepage", "--conductivity", "2e-9", "--liner", "30cm", "--area", "1", "--json"}).out,
+        ContainsSubstring("\"salt_t_per_year\": "));
+}
+
+TEST_CASE("seepage refuses a floor it cannot work out") {
+    CHECK(run({"seepage", "--liner", "0.5"}).code == bl::cli::usage);
+    CHECK(run({"seepage", "--conductivity", "1e-8"}).code == bl::cli::usage);
+    CHECK(run({"seepage", "--conductivity", "x", "--liner", "0.5"}).code == bl::cli::usage);
+    CHECK(run({"seepage", "--conductivity", "0", "--liner", "0.5"}).code == bl::cli::failed);
 }
