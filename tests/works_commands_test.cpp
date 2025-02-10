@@ -32,17 +32,17 @@ std::string greedy_works() {
 TEST_CASE("ponds lists the works in the order its brine runs") {
     Ran r = run({"ponds", example("south-lagoon.ini")});
     CHECK(r.code == bl::cli::ok);
-    CHECK_THAT(r.out, StartsWith("south lagoon saltworks: 9 ponds, 227.0 ha of water\n\n"
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks: 9 ponds, 238.0 ha of water\n\n"
                                  "pond  stage         area ha  depth m  in Be  out Be  brine m3  "
                                  "feeds\n"
                                  "I1    intake           60.0     0.80    3.5     5.0    480000  "
                                  "P1\n"));
     CHECK_THAT(r.out,
-               ContainsSubstring("P4    concentrator     17.0     0.40   20.0    25.5     68000  "
+               ContainsSubstring("P4    concentrator     17.0     0.40   20.0    25.0     68000  "
                                  "C1, C2, C3\n"));
     CHECK_THAT(r.out, ContainsSubstring("B1    bittern           4.0     0.60   29.0    32.0     "
                                         "24000\n"));
-    CHECK_THAT(r.out, ContainsSubstring("crystallizer     16.0      7.0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("crystallizer     27.0     11.3\n"));
     Ran j = run({"ponds", example("south-lagoon.ini"), "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"feeds\": [\n        \"C1\",\n        \"C2\","));
     CHECK_THAT(j.out, ContainsSubstring("\"seepage_mm_per_day\": 1.0"));
@@ -53,19 +53,19 @@ TEST_CASE("capacity finds the leaking intake holds the example back") {
     CHECK(r.code == bl::cli::ok);
     CHECK_THAT(r.out, StartsWith("south lagoon saltworks on the weather of south lagoon\n\n"));
     CHECK_THAT(r.out, ContainsSubstring(
-                          "C1    crystallizer      5.5           0.690                 609         "
-                          "   0.055     611271      98\n"));
+                          "C1    crystallizer      9.0           0.696                 627         "
+                          "   0.062     911522      64\n"));
     CHECK_THAT(r.out,
                ContainsSubstring("B1    bittern           4.0           0.605                 "
-                                 "344            0.012    1148319     152\n"));
+                                 "344            0.012    1148317     152\n"));
     // the intake and the first concentrator leak a millimetre a day, so the intake must take in
     // the seawater that seeps away as well as what the crystallizers need
     CHECK_THAT(r.out, ContainsSubstring(
-                          "salt        30850 t a year, 17.67 kg a m3\n"
+                          "salt        33665 t a year, 19.29 kg a m3\n"
                           "held back   between 3.5 and 4.2 Be\n"
                           "seeps away  the salts of 0.80 million m3 of seawater, 31 per cent of "
                           "the intake\n"
-                          "asked for   30000 t, of which it makes 103 per cent\n"));
+                          "asked for   30000 t, of which it makes 112 per cent\n"));
     Ran j = run({"capacity", example("south-lagoon.ini"), "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"lost_m3\": 7"));
 }
@@ -74,7 +74,7 @@ TEST_CASE("capacity reports a works short of its production") {
     std::string path = greedy_works();
     Ran r = run({"capacity", path});
     CHECK(r.code == bl::cli::findings);
-    CHECK_THAT(r.out, ContainsSubstring("asked for   50000 t, of which it makes 62 per cent\n"));
+    CHECK_THAT(r.out, ContainsSubstring("asked for   50000 t, of which it makes 67 per cent\n"));
     Ran j = run({"capacity", path, "--json"});
     CHECK(j.code == bl::cli::findings);
     CHECK_THAT(j.out, ContainsSubstring("\"short\": true"));

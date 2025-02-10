@@ -1,0 +1,131 @@
+#include "bitternline/simulate.hpp"
+
+#include <cmath>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_floating_point.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "bitternline/error.hpp"
+#include "run.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::WithinAbs;
+using Catch::Matchers::WithinRel;
+namespace sm = bl::simulate;
+namespace cl = bl::climate;
+namespace wk = bl::works;
+
+namespace {
+
+cl::Climate summer_and_winter() {
+    cl::Climate c;
+    c.latitude = 36;
+    for (int m = 1; m <= 12; ++m) {
+        double warm = std::cos((m - 7) * 3.14159265358979323846 / 6);
+        c.months[static_cast<std::size_t>(m - 1)] =
+            cl::Month{19 + 8 * warm, 0.68 - 0.06 * warm,      4,           8 + 3 * warm,
+                      std::nan(""),  (40 - 35 * warm) / 1000, std::nan("")};
+    }
+    return c;
+}
+
+const char* small =
+    "[works]\nintake = 3.5\n"
+    "[pond A]\nstage = concentrator\narea = 30\ndepth = 0.5\nin = 3.5\nout = 12\nfeeds = B\n"
+    "seepage = 0.5mm\n"
+    "[pond B]\nstage = concentrator\narea = 10\ndepth = 0.4\nin = 12\nout = 25\nfeeds = K\n"
+    "[pond K]\nstage = crystallizer\narea = 3\ndepth = 0.25\nin = 25\nout = 29\n";
+
+// moles of each ion in the ponds' brine and in what lies on their floors
+std::array<double, bl::ion_count> held(const std::vector<sm::Pond>& ponds) {
+    std::array<double, bl::ion_count> out{};
+    for (const sm::Pond& p : ponds) {
+        for (std::size_t i = 0; i < bl::ion_count; ++i) {
+            out[i] += p.brine.moles(static_cast<bl::Ion>(i));
+        }
+        for (std::size_t k = 0; k < bl::mineral_count; ++k) {
+            auto r = bl::recipe(static_cast<bl::Mineral>(k));
+            for (std::size_t i = 0; i < bl::ion_count; ++i) {
+                out[i] += p.floor[k] * r[i];
+            }
+        }
+    }
+    return out;
+}
+
+}  // namespace
+
+TEST_CASE("every ion taken in is in the ponds, on their floors, or let out") {
+    wk::Works w = wk::parse(small);
+    sm::Options o;
+    o.years = 1;
+    o.warm = false;
+    sm::Result r = sm::run(w, summer_and_winter(), o);
+    auto before = held(r.start);
+    auto after = held(r.ponds);
+    for (std::size_t i = 0; i < bl::ion_count; ++i) {
+        auto ion = static_cast<bl::Ion>(i);
+        INFO(bl::symbol(ion));
+        // calcite's second bicarbonate leaves as carbon dioxide, so carbonate is not kept
+        if (ion == bl::Ion::HCO3) {
+            continue;
+        }
+        CHECK_THAT(after[i], WithinRel(before[i] + r.taken_in[i] - r.let_out[i], 1e-9));
+    }
+    CHECK(r.taken_in[0] > 0);
+    CHECK(r.let_out[0] > 0);
+}
+
+TEST_CASE("a year of the example works") {
+    wk::Works w = wk::load(testing::example("south-lagoon.ini"));
+    cl::Climate c = cl::load(w.climate);
+    sm::Options o;
+    o.years = 1;
+    sm::Result r = sm::run(w, c, o);
+    REQUIRE(r.months.size() == 12);
+    REQUIRE(r.train.size() == 9);
+    // salt comes in the summer, and the winter rain takes some of it back
+    CHECK(r.months[6].salt > 0);
+    CHECK(r.months[11].salt < 0);
+    sm::Month y = r.year();
+    CHECK(y.salt > 2e7);
+    CHECK(y.intake > 1e6);
+    CHECK_THAT(y.intake, WithinRel(
+                             [&] {
+                                 double sum = 0;
+                                 for (const sm::Month& m : r.months) {
+                                     sum += m.intake;
+                                 }
+                                 return sum;
+                             }(),
+                             1e-12));
+    // the brine strengthens along the train
+    CHECK(y.baume[0] < y.baume[2]);
+    CHECK(y.baume[2] < y.baume[4]);
+    CHECK(y.baume[4] < y.baume[5]);
+    // the intake and the first concentrator leak a millimetre a day
+    CHECK_THAT(y.seeped, WithinRel((60 + 70) * 1e4 * 0.001 * 365, 1e-9));
+    for (double d : y.depth) {
+        CHECK(d > 0);
+    }
+}
+
+TEST_CASE("a works started full of seawater makes less salt in its first year") {
+    wk::Works w = wk::parse(small);
+    sm::Options cold;
+    cold.years = 1;
+    cold.warm = false;
+    sm::Options warm;
+    warm.years = 1;
+    double from_cold = sm::run(w, summer_and_winter(), cold).year().salt;
+    double from_warm = sm::run(w, summer_and_winter(), warm).year().salt;
+    CHECK(from_cold < from_warm);
+}
+
+TEST_CASE("runs that cannot be made") {
+    wk::Works w = wk::parse(small);
+    sm::Options o;
+    o.years = 0;
+    CHECK_THROWS_WITH(sm::run(w, summer_and_winter(), o), ContainsSubstring("from 1 to 50 years"));
+}

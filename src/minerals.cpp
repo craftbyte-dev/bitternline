@@ -66,8 +66,10 @@ double ion_product(const std::array<double, ion_count>& moles, double water,
                    const std::array<double, ion_count>& recipe) {
     double p = 1;
     for (std::size_t i = 0; i < ion_count; ++i) {
-        if (recipe[i] > 0) {
-            p *= std::pow(moles[i] / water, recipe[i]);
+        // the counts are small whole numbers, so multiplying is quicker than a power
+        double m = moles[i] / water;
+        for (double k = 0; k < recipe[i]; ++k) {
+            p *= m;
         }
     }
     return p;
@@ -115,7 +117,8 @@ double shift(const Brine& b, const MineralData& d, double product, double back) 
         return 0;
     }
     // the product falls as the mineral comes out, so halving finds where it meets saturation
-    for (int i = 0; i < 200 && hi - lo > 1e-15 * std::max(1.0, std::abs(hi)); ++i) {
+    const double width = hi - lo;
+    for (int i = 0; i < 200 && hi - lo > 1e-13 * width; ++i) {
         double mid = (lo + hi) / 2;
         (at(mid) > product ? lo : hi) = mid;
     }
@@ -152,9 +155,16 @@ void balance(Brine& b, Deposit& floor, double celsius, bool redissolve) {
             if (x == 0) {
                 continue;
             }
+            // a move counts when it is more than a whisker of the ions it works on
+            double scale = std::numeric_limits<double>::max();
+            for (std::size_t i = 0; i < ion_count; ++i) {
+                if (d.recipe[i] > 0) {
+                    scale = std::min(scale, b.moles(static_cast<Ion>(i)) / d.recipe[i]);
+                }
+            }
             move(b, d, x);
             floor[k] = std::max(0.0, floor[k] + x);
-            if (std::abs(x) > 1e-14) {
+            if (std::abs(x) > 1e-10 * scale) {
                 moved = true;
             }
         }

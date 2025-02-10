@@ -29,6 +29,7 @@ add_executable(bitternline_tests
   salt_commands_test.cpp
   seawater_test.cpp
   seepage_test.cpp
+  simulate_test.cpp
   text_test.cpp
   units_test.cpp
   works_commands_test.cpp

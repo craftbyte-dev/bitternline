@@ -32,6 +32,7 @@ add_library(bitternline_core
   src/path.cpp
   src/seawater.cpp
   src/seepage.cpp
+  src/simulate.cpp
   src/text.cpp
   src/units.cpp
   src/works.cpp)
