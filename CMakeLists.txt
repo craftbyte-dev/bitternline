@@ -55,6 +55,7 @@ add_library(bitternline_cli
   src/cli/common.cpp
   src/cli/design_commands.cpp
   src/cli/evaporation_commands.cpp
+  src/cli/simulate_commands.cpp
   src/cli/works_commands.cpp)
 add_library(bitternline::cli ALIAS bitternline_cli)
 target_link_libraries(bitternline_cli PUBLIC bitternline::core)

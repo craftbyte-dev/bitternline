@@ -1,0 +1,80 @@
+#include <filesystem>
+#include <fstream>
+
+#include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+
+#include "run.hpp"
+
+using Catch::Matchers::ContainsSubstring;
+using Catch::Matchers::StartsWith;
+using testing::example;
+using testing::Ran;
+using testing::run;
+
+namespace {
+
+// a works whose concentrators make more brine than its two small crystallizers take
+std::string crowded_works() {
+    auto path = std::filesystem::temp_directory_path() / "bitternline-crowded.ini";
+    std::ofstream(path, std::ios::binary)
+        << "[works]\nclimate = " << example("south-lagoon.csv") << "\nintake = 3.5\n"
+        << "[pond A]\nstage = concentrator\narea = 40\ndepth = 0.5\nin = 3.5\nout = 12\n"
+           "feeds = B\n"
+        << "[pond B]\nstage = concentrator\narea = 12\ndepth = 0.4\nin = 12\nout = 25.8\n"
+           "feeds = K\n"
+        << "[pond K]\nstage = crystallizer\narea = 1\ndepth = 0.25\nin = 25.8\nout = 29\n";
+    return path.string();
+}
+
+}  // namespace
+
+TEST_CASE("simulate a year of the example works") {
+    Ran r = run({"simulate", example("south-lagoon.ini"), "--years", "1"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks on the weather of south lagoon, year 1 "
+                                 "of 1\n\n"
+                                 "month  intake m3  rain m3  evaporated m3  seeped m3  bittern m3  "
+                                 "salt t  stray salt t\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "Jul       627811     2380         583566      40300       30223   "
+                          "14507             0\n"));
+    CHECK_THAT(r.out, ContainsSubstring(
+                          "year     3328694  1042440        3715516     474500       85130   "
+                          "42907             0\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nmonth   I1   P1    P2    P3    P4    C1    C2    C3    "
+                                        "B1\n"));
+    CHECK_THAT(r.out, Catch::Matchers::EndsWith("\n"));
+    CHECK(r.out.find("finding:") == std::string::npos);
+}
+
+TEST_CASE("simulate as a spreadsheet and a document") {
+    Ran c = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--csv"});
+    CHECK_THAT(c.out, StartsWith("month,intake m3,rain m3,evaporated m3,seeped m3,bittern m3,"
+                                 "salt t,stray salt t\nJan,37042,"));
+    CHECK_THAT(c.out, ContainsSubstring("\nyear,3328694,1042440,3715516,474500,85130,42907,0\n"));
+    Ran j = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"simulation\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"findings\": []"));
+    CHECK_THAT(j.out, ContainsSubstring("\"baume\": {\n        \"I1\": "));
+}
+
+TEST_CASE("simulate finds salt coming down before the crystallizers") {
+    std::string path = crowded_works();
+    Ran r = run({"simulate", path, "--years", "1"});
+    CHECK(r.code == bl::cli::findings);
+    CHECK_THAT(r.out, ContainsSubstring("finding: "));
+    CHECK_THAT(r.out, ContainsSubstring("came down before the crystallizers"));
+    Ran j = run({"simulate", path, "--years", "1", "--json"});
+    CHECK(j.code == bl::cli::findings);
+    CHECK_THAT(j.out, ContainsSubstring("the concentrators make more brine than the crystallizers "
+                                        "take"));
+    std::filesystem::remove(path);
+}
+
+TEST_CASE("simulate refuses runs it cannot make") {
+    CHECK(run({"simulate"}).code == bl::cli::usage);
+    CHECK(run({"simulate", example("south-lagoon.ini"), "--years", "0"}).code == bl::cli::usage);
+    CHECK(run({"simulate", example("south-lagoon.ini"), "--years", "1.5"}).code == bl::cli::usage);
+    CHECK(run({"simulate", "nowhere.ini"}).code == bl::cli::failed);
+}

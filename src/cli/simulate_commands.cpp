@@ -1,0 +1,119 @@
+#include <string>
+
+#include "bitternline/cli.hpp"
+#include "bitternline/simulate.hpp"
+#include "bitternline/text.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+
+int simulate_command(Args& args, Streams& io) {
+    simulate::Options o;
+    if (auto years = args.whole("years", 1, 50)) {
+        o.years = *years;
+    }
+    o.warm = !args.flag("cold");
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    climate::Climate c = works_climate(w, climate_path);
+    simulate::Result r = simulate::run(w, c, o);
+    simulate::Month y = r.year();
+
+    std::vector<std::string> found;
+    if (y.salt > 0 && y.stray_salt >= 0.05 * y.salt) {
+        found.push_back(text::fixed(y.stray_salt / 1000, 0) +
+                        " t of salt came down before the crystallizers, " +
+                        text::fixed(100 * y.stray_salt / y.salt, 0) +
+                        " per cent of the crop: the concentrators make more brine than the "
+                        "crystallizers take");
+    }
+    for (const simulate::Month& m : r.months) {
+        for (std::size_t i = 0; i < r.train.size(); ++i) {
+            if (m.depth[i] < 0.01) {
+                found.push_back("pond " + r.train[i]->name + " ran dry by the end of " +
+                                std::string(climate::month_name(m.month)));
+            }
+        }
+    }
+
+    if (as_json) {
+        json::Value v = document("simulation");
+        v.put("works", w.name)
+            .put("site", c.site)
+            .put("years", o.years)
+            .put("intake_m3", y.intake)
+            .put("rain_m3", y.rain)
+            .put("evaporated_m3", y.evaporated)
+            .put("seeped_m3", y.seeped)
+            .put("bittern_m3", y.bittern)
+            .put("salt_t", y.salt / 1000)
+            .put("stray_salt_t", y.stray_salt / 1000);
+        json::Value months = json::Value::array();
+        for (const simulate::Month& m : r.months) {
+            json::Value row = json::Value::object();
+            json::Value strengths = json::Value::object();
+            for (std::size_t i = 0; i < r.train.size(); ++i) {
+                strengths.put(r.train[i]->name, m.baume[i]);
+            }
+            row.put("month", m.month)
+                .put("intake_m3", m.intake)
+                .put("salt_t", m.salt / 1000)
+                .put("stray_salt_t", m.stray_salt / 1000)
+                .put("baume", strengths);
+            months.add(row);
+        }
+        v.put("months", months);
+        json::Value list = json::Value::array();
+        for (const std::string& f : found) {
+            list.add(f);
+        }
+        v.put("findings", list);
+        io.out << v.str();
+        return found.empty() ? ok : findings;
+    }
+    text::Table t({"month", "intake m3", "rain m3", "evaporated m3", "seeped m3", "bittern m3",
+                   "salt t", "stray salt t"});
+    auto row = [&](const std::string& name, const simulate::Month& m) {
+        t.row({name, text::fixed(m.intake, 0), text::fixed(m.rain, 0), text::fixed(m.evaporated, 0),
+               text::fixed(m.seeped, 0), text::fixed(m.bittern, 0), text::fixed(m.salt / 1000, 0),
+               text::fixed(m.stray_salt / 1000, 0)});
+    };
+    for (const simulate::Month& m : r.months) {
+        row(std::string(climate::month_name(m.month)), m);
+    }
+    row("year", y);
+    if (csv) {
+        io.out << t.csv();
+        return found.empty() ? ok : findings;
+    }
+    std::vector<std::string> heading{"month"};
+    for (const works::Pond* p : r.train) {
+        heading.push_back(p->name);
+    }
+    text::Table s(heading);
+    for (const simulate::Month& m : r.months) {
+        std::vector<std::string> cells{std::string(climate::month_name(m.month))};
+        for (double b : m.baume) {
+            cells.push_back(text::fixed(b, 1));
+        }
+        s.row(cells);
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << " on the weather of "
+           << (c.site.empty() ? "its climate" : c.site) << ", year " << o.years << " of " << o.years
+           << "\n\n"
+           << t.str() << "\nstrength at each month's end, Be\n\n"
+           << s.str();
+    if (!found.empty()) {
+        io.out << "\n";
+        for (const std::string& f : found) {
+            io.out << "finding: " << f << "\n";
+        }
+        return findings;
+    }
+    return ok;
+}
+
+}  // namespace bl::cli

@@ -34,10 +34,13 @@ Brine draw(Pond& p, double volume, double celsius) {
     return out;
 }
 
-double halite_on(const std::vector<Pond>& ponds, works::Stage stage, bool equal) {
+// the salt on the floors of the crystallizers, or of the ponds before them
+double halite_on(const std::vector<Pond>& ponds, bool crystallizers) {
     double kg = 0;
     for (const Pond& p : ponds) {
-        if ((p.pond->stage == stage) == equal) {
+        works::Stage s = p.pond->stage;
+        bool before = s == works::Stage::intake || s == works::Stage::concentrator;
+        if (crystallizers ? s == works::Stage::crystallizer : before) {
             kg += p.floor[halite] * molar_mass(Mineral::halite) / 1000;
         }
     }
@@ -81,13 +84,13 @@ class Runner {
             for (int m = 1; m <= 12; ++m) {
                 Month month{};
                 month.month = m;
-                double crystallized = halite_on(ponds_, works::Stage::crystallizer, true);
-                double stray = halite_on(ponds_, works::Stage::crystallizer, false);
+                double crystallized = halite_on(ponds_, true);
+                double stray = halite_on(ponds_, false);
                 for (int d = 0; d < climate::days_in(m); ++d) {
                     day(m, month);
                 }
-                month.salt = halite_on(ponds_, works::Stage::crystallizer, true) - crystallized;
-                month.stray_salt = halite_on(ponds_, works::Stage::crystallizer, false) - stray;
+                month.salt = halite_on(ponds_, true) - crystallized;
+                month.stray_salt = halite_on(ponds_, false) - stray;
                 double t = temperature(m);
                 for (const Pond& p : ponds_) {
                     month.baume.push_back(p.baume());

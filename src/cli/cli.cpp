@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 13> commands{{
+constexpr std::array<Command, 14> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -140,6 +140,23 @@ constexpr std::array<Command, 13> commands{{
      "the\n"
      "brine and salt lost from the pond in a year.",
      seepage_command},
+    {"simulate", "a works run day by day through a year of its weather",
+     "WORKS [--climate FILE] [--years N] [--cold] [--csv] [--json]",
+     "Runs the works day by day on each month's mean weather: the sun dries every pond at its "
+     "brine's\n"
+     "water activity, rain falls on it, brine seeps through its floor and minerals come out or go "
+     "back.\n"
+     "Crystallizers let their bittern out at their outlet strength, and each pond tops itself up "
+     "from\n"
+     "the ponds feeding it, a crystallizer only with brine at strength. Runs --years, 2 unless "
+     "given,\n"
+     "and shows the last month by month: seawater taken in, rain, water evaporated and seeped, "
+     "bittern\n"
+     "let out and salt laid down, then each pond's strength at each month's end. --cold starts "
+     "every\n"
+     "pond full of seawater. Exits 3 when salt comes down in ponds before the crystallizers, a\n"
+     "twentieth or more of the crop, or when a pond runs dry.",
+     simulate_command},
 }};
 
 const Command* find(std::string_view name) {
@@ -160,7 +177,7 @@ struct Group {
 constexpr std::array<Group, 4> groups{{
     {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
     {"weather", {"climate", "penman", "", "", "", "", "", ""}},
-    {"the works", {"design", "ponds", "capacity", "seepage", "", "", "", ""}},
+    {"the works", {"design", "ponds", "capacity", "seepage", "simulate", "", "", ""}},
     {"salt", {"harvest", "", "", "", "", "", "", ""}},
 }};
 
