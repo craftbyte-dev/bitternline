@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(bitternline
-  VERSION 0.0.1
+  VERSION 0.1.0
   DESCRIPTION "Planning and running a solar saltworks"
   LANGUAGES CXX)
 
@@ -16,6 +16,7 @@ option(BITTERNLINE_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" OFF)
 include(cmake/Warnings.cmake)
 include(cmake/Coverage.cmake)
 include(cmake/Sanitizers.cmake)
+include(GNUInstallDirs)
 
 add_library(bitternline_core
   src/activity.cpp
@@ -41,7 +42,8 @@ configure_file(cmake/templates/version.hpp.in
   ${PROJECT_BINARY_DIR}/generated/bitternline/version.hpp @ONLY)
 target_include_directories(bitternline_core PUBLIC
   $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>
-  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/generated>)
+  $<BUILD_INTERFACE:${PROJECT_BINARY_DIR}/generated>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_features(bitternline_core PUBLIC cxx_std_20)
 bitternline_warnings(bitternline_core)
 bitternline_coverage(bitternline_core)
@@ -68,6 +70,18 @@ target_link_libraries(bitternline PRIVATE bitternline::cli)
 bitternline_warnings(bitternline)
 bitternline_coverage(bitternline)
 bitternline_sanitize(bitternline)
+
+install(TARGETS bitternline RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS bitternline_core EXPORT bitternlineTargets
+  ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/bitternline DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES ${PROJECT_BINARY_DIR}/generated/bitternline/version.hpp
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/bitternline)
+install(EXPORT bitternlineTargets NAMESPACE bitternline::
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/bitternline)
+install(FILES cmake/bitternlineConfig.cmake
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/bitternline)
 
 if(BITTERNLINE_BUILD_TESTS)
   enable_testing()

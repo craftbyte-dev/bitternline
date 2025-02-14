@@ -1,0 +1,190 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    name: format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install clang-format==19.1.7
+      - name: check formatting
+        run: git ls-files '*.cpp' '*.hpp' | xargs clang-format --dry-run --Werror
+
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: gcc 14 on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Debug
+            werror: "ON"
+          - name: gcc 14 release on ubuntu
+            os: ubuntu-24.04
+            cxx: g++-14
+            type: Release
+            werror: "ON"
+          - name: clang 18 on ubuntu
+            os: ubuntu-24.04
+            cxx: clang++-18
+            type: Release
+            werror: "ON"
+          - name: msvc on windows
+            os: windows-2022
+            type: Release
+            werror: "OFF"
+          - name: apple clang on macos
+            os: macos-latest
+            type: Release
+            werror: "ON"
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        shell: bash
+        run: |
+          args=(-DCMAKE_BUILD_TYPE=${{ matrix.type }} -DBITTERNLINE_WARNINGS_AS_ERRORS=${{ matrix.werror }})
+          if [[ -n "${{ matrix.cxx }}" ]]; then args+=(-DCMAKE_CXX_COMPILER=${{ matrix.cxx }}); fi
+          cmake -S . -B build "${args[@]}"
+      - name: build
+        run: cmake --build build --config ${{ matrix.type }} --parallel 4
+      - name: test
+        run: ctest --test-dir build -C ${{ matrix.type }} --output-on-failure --parallel 4
+
+  sanitizers:
+    name: address and undefined behaviour sanitizers
+    runs-on: ubuntu-24.04
+    env:
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1
+    steps:
+      - uses: actions/checkout@v4
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DBITTERNLINE_WARNINGS_AS_ERRORS=ON -DBITTERNLINE_SANITIZE=ON
+          -DCMAKE_CXX_FLAGS=-fsanitize=float-cast-overflow
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: every example through the sanitized program
+        run: |
+          for works in examples/*.ini; do
+            build/bitternline capacity $works --json > /dev/null || [ $? -eq 3 ]
+            build/bitternline simulate $works --years 1 --json > /dev/null || [ $? -eq 3 ]
+          done
+
+  examples:
+    name: examples
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DBITTERNLINE_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+      - name: run every command over the examples
+        run: |
+          set -e
+          expect() { want=$1; shift; set +e; "$@" > /dev/null; got=$?; set -e; [ $got -eq $want ] || { echo "$* exited $got, not $want"; exit 1; }; }
+          bin=build/bitternline
+          mkdir -p out
+          $bin --version
+          $bin help
+          $bin convert 25.7
+          $bin convert 1.2sg --json > out/convert.json
+          $bin convert 330g/L --at 30 --scale rational
+          $bin correct 25.2 --at 32
+          $bin correct 1.21sg --at 12 --reference 15.56
+          $bin composition
+          $bin composition 25.7 --json > out/composition.json
+          $bin evaporate
+          $bin evaporate --marks 25.7,29 --per 1000 --csv > out/evaporate.csv
+          $bin evaporate --intake 6 --at 35 --json > out/evaporate.json
+          $bin minerals
+          $bin minerals --at 40 --json > out/minerals.json
+          $bin activity 25.7 --humidity 60
+          $bin activity 30 --humidity 70 --json > out/activity.json
+          $bin climate examples/south-lagoon.csv
+          $bin climate examples/south-lagoon.csv --json > out/climate.json
+          $bin penman examples/south-lagoon.csv --strength 25.7
+          $bin penman examples/south-lagoon.csv --csv > out/penman.csv
+          $bin design examples/south-lagoon.csv --production 40000
+          $bin design examples/south-lagoon.csv --production 40kt --marks 10,20 --crystallize 26-30 --json > out/design.json
+          $bin ponds examples/south-lagoon.ini
+          $bin ponds examples/south-lagoon.ini --json > out/ponds.json
+          $bin capacity examples/south-lagoon.ini
+          $bin capacity examples/south-lagoon.ini --json > out/capacity.json
+          $bin seepage --conductivity 1e-8 --liner 0.5 --strength 25 --area 16ha
+          $bin harvest examples/south-lagoon.ini
+          $bin harvest --salt 5000 --area 4ha --first --json > out/harvest.json
+          $bin simulate examples/south-lagoon.ini
+          $bin simulate examples/south-lagoon.ini --years 1 --json > out/simulate.json
+          expect 2 $bin
+          expect 2 $bin convert
+          expect 2 $bin convrt 25
+          expect 2 $bin design examples/south-lagoon.csv
+          expect 2 $bin correct 25.2
+          expect 1 $bin ponds examples/no-such-works.ini
+          expect 1 $bin composition 38
+          expect 1 $bin correct 25.2 --at 75
+      - uses: actions/upload-artifact@v4
+        with:
+          name: documents
+          path: |
+            out/*.json
+            out/*.csv
+
+  package:
+    name: install and use the package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: build and install
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++-14 -DBITTERNLINE_BUILD_TESTS=OFF
+          cmake --build build --parallel 4
+          cmake --install build --prefix "$RUNNER_TEMP/bitternline"
+      - name: build a project against it
+        run: |
+          cmake -S tests/package -B build/package -DCMAKE_CXX_COMPILER=g++-14 -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/bitternline"
+          cmake --build build/package
+          build/package/consumer
+          "$RUNNER_TEMP/bitternline/bin/bitternline" --version
+
+  coverage:
+    name: coverage
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install gcovr==8.3
+      - name: configure
+        run: >
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=g++-14
+          -DBITTERNLINE_ENABLE_COVERAGE=ON
+      - name: build
+        run: cmake --build build --parallel 4
+      - name: test
+        run: ctest --test-dir build --output-on-failure --parallel 4
+      - name: report
+        run: >
+          gcovr --gcov-executable gcov-14 --root . --filter src/ --filter include/
+          --exclude src/cli/main.cpp --exclude-throw-branches --fail-under-line 90
+          --print-summary build
