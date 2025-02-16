@@ -5,6 +5,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/evaporation.hpp"
+#include "bitternline/season.hpp"
 #include "bitternline/text.hpp"
 #include "commands.hpp"
 
@@ -157,6 +158,67 @@ int penman_command(Args& args, Streams& io) {
         io.out << "; the brine's water activity is " << text::fixed(aw, 3);
     }
     io.out << "\n\n" << t.str();
+    return ok;
+}
+
+int season_command(Args& args, Streams& io) {
+    auto strength = args.option("strength");
+    double albedo = args.number("albedo").value_or(0.08);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!(albedo >= 0 && albedo < 1)) {
+        throw UsageError("--albedo is a share from 0 up to 1");
+    }
+    climate::Climate c = climate::load(words[0]);
+    double aw = strength
+                    ? activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25))
+                    : 1;
+    season::Season s = season::of(c, aw, albedo);
+    if (as_json) {
+        json::Value v = document("season");
+        v.put("site", c.site)
+            .put("water_activity", aw)
+            .put("first_month", s.first)
+            .put("last_month", s.last)
+            .put("months", s.months)
+            .put("season_net_mm", 1000 * s.net)
+            .put("year_net_mm", 1000 * s.year);
+        json::Value months = json::Value::array();
+        for (int m = 1; m <= 12; ++m) {
+            auto i = static_cast<std::size_t>(m - 1);
+            json::Value r = json::Value::object();
+            r.put("month", m)
+                .put("evaporation_mm", 1000 * s.evaporation[i])
+                .put("rain_mm", 1000 * s.rain[i])
+                .put("in_season", season::within(s, m));
+            months.add(r);
+        }
+        v.put("months", months);
+        io.out << v.str();
+        return s.months == 0 ? findings : ok;
+    }
+    text::Table t({"month", "evaporation mm", "rain mm", "net mm", "season"});
+    for (int m = 1; m <= 12; ++m) {
+        auto i = static_cast<std::size_t>(m - 1);
+        t.row({std::string(climate::month_name(m)), mm(s.evaporation[i]), mm(s.rain[i]),
+               mm(s.evaporation[i] - s.rain[i]), season::within(s, m) ? "drying" : ""});
+    }
+    io.out << "the drying season at " << (c.site.empty() ? words[0] : c.site);
+    if (strength) {
+        io.out << " for brine of water activity " << text::fixed(aw, 3);
+    }
+    io.out << "\n\n" << t.str() << "\n";
+    if (s.months == 0) {
+        io.out << "no month dries the pond: the rain gives more than the sun takes all year\n";
+        return findings;
+    }
+    facts(io.out, {
+                      {"season", std::string(climate::month_name(s.first)) + " to " +
+                                     std::string(climate::month_name(s.last)) + ", " +
+                                     std::to_string(s.months) + " months"},
+                      {"net over it", mm(s.net) + " mm"},
+                      {"net over the year", mm(s.year) + " mm"},
+                  });
     return ok;
 }
 

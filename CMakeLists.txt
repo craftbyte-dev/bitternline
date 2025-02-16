@@ -31,6 +31,7 @@ add_library(bitternline_core
   src/json.cpp
   src/minerals.cpp
   src/path.cpp
+  src/season.cpp
   src/seawater.cpp
   src/seepage.cpp
   src/simulate.cpp

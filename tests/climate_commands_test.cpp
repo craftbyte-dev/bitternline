@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -60,4 +63,35 @@ TEST_CASE("weather commands refuse what they cannot use") {
     CHECK_THAT(r.err, ContainsSubstring("cannot read no-such-site.csv"));
     CHECK(run({"penman", example("south-lagoon.csv"), "--albedo", "1.5"}).code == bl::cli::usage);
     CHECK(run({"penman", example("south-lagoon.csv"), "--strength", "x"}).code == bl::cli::usage);
+}
+
+TEST_CASE("season of a monsoon coast for a salt brine") {
+    Ran r = run({"season", example("monsoon-flats.csv"), "--strength", "25"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("the drying season at monsoon flats for brine of water activity "
+                                 "0.740\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("Jul                74      520    -446\n"));
+    CHECK_THAT(r.out, ContainsSubstring("Oct               143       38     105  drying\n"));
+    CHECK_THAT(r.out, ContainsSubstring("season             Oct to May, 8 months\n"
+                                        "net over it        1112 mm\n"
+                                        "net over the year  95 mm\n"));
+    Ran j = run({"season", example("south-lagoon.csv"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"first_month\": 2,\n  \"last_month\": 11,"));
+    CHECK_THAT(j.out, ContainsSubstring("\"in_season\": false"));
+}
+
+TEST_CASE("season of a site that never dries") {
+    auto path = std::filesystem::temp_directory_path() / "bitternline-fog.csv";
+    std::ofstream out(path, std::ios::binary);
+    out << "# site: fog coast\nmonth,temperature c,humidity %,wind m/s,sunshine h,rain mm\n";
+    for (int m = 1; m <= 12; ++m) {
+        out << m << ",11,92,1.5,2.5,240\n";
+    }
+    out.close();
+    Ran r = run({"season", path.string()});
+    CHECK(r.code == bl::cli::findings);
+    CHECK_THAT(r.out, ContainsSubstring("no month dries the pond"));
+    CHECK(run({"season", path.string(), "--json"}).code == bl::cli::findings);
+    CHECK(run({"season", path.string(), "--albedo", "-1"}).code == bl::cli::usage);
+    std::filesystem::remove(path);
 }

@@ -1,0 +1,18 @@
+# A tropical coast under the monsoon: a long dry season of strong sun, then four months of rain.
+# site: monsoon flats
+# latitude: 21.2
+# elevation: 4
+# wind height: 10
+month,temperature c,humidity %,wind m/s,sunshine h,rain mm
+Jan,22.8,62,3.1,9.6,2
+Feb,24.6,61,3.3,10.1,1
+Mar,27.6,64,3.6,9.8,1
+Apr,29.8,68,4.4,10.2,2
+May,30.9,72,5.6,10.4,12
+Jun,29.9,79,6.8,5.9,280
+Jul,28.6,84,6.9,2.8,520
+Aug,28.2,84,6.1,3.4,390
+Sep,28.6,80,4.8,5.9,210
+Oct,28.4,70,3.3,9.0,38
+Nov,26.4,63,3.0,9.5,8
+Dec,23.9,62,2.9,9.4,2

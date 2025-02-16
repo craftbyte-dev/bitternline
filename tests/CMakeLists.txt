@@ -28,6 +28,7 @@ add_executable(bitternline_tests
   minerals_test.cpp
   path_test.cpp
   salt_commands_test.cpp
+  season_test.cpp
   seawater_test.cpp
   seepage_test.cpp
   simulate_commands_test.cpp
