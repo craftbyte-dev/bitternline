@@ -26,11 +26,7 @@ json::Value document(const std::string& kind) {
 }
 
 Brine brine_at(double s, double celsius) {
-    if (s <= brine::seawater_salinity) {
-        return Brine::seawater(s);
-    }
-    double be = brine::baume(brine::gravity20(s));
-    return path::evaporate({be}, {celsius, brine::seawater_salinity}).back().brine;
+    return path::brine_at(s, {celsius, brine::seawater_salinity});
 }
 
 double kg(const Deposit& d, Mineral m) {

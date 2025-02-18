@@ -128,3 +128,46 @@ TEST_CASE("activity of a bittern in damp air") {
     CHECK(run({"activity", "--humidity", "100"}).code == bl::cli::usage);
     CHECK(run({"activity", "--at", "150"}).code == bl::cli::failed);
 }
+
+TEST_CASE("mix a bittern into a saturated brine") {
+    Ran r = run({"mix", "26:100", "33:100"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "parcel  strength Be  volume m3\n"
+          "     1         26.0      100.0\n"
+          "     2         33.0      100.0\n"
+          "\n"
+          "mixture  29.5 Be (1.2558 sg, 321.1 g/kg)\n"
+          "volume   199.7 m3 from 200.0 m3 poured\n"
+          "calcite  6.1 kg laid down\n"
+          "gypsum   80.5 kg laid down\n"
+          "halite   504.8 kg laid down\n");
+    CHECK_THAT(run({"mix", "5:1000", "3.5:500L"}).out, ContainsSubstring("laid down  nothing\n"));
+    Ran j = run({"mix", "26:100", "33:100", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"halite_kg\": 504."));
+}
+
+TEST_CASE("mix refuses parcels it cannot read") {
+    CHECK(run({"mix"}).code == bl::cli::usage);
+    CHECK(run({"mix", "26"}).code == bl::cli::usage);
+    CHECK(run({"mix", "x:100"}).code == bl::cli::usage);
+    CHECK(run({"mix", "26:lots"}).code == bl::cli::usage);
+    CHECK(run({"mix", "26:0"}).code == bl::cli::failed);
+}
+
+TEST_CASE("rain on a crystallizer with a crust") {
+    Ran r = run({"rain", "28", "--depth", "0.25", "--rain", "20", "--crust", "5cm"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "before           28.00 Be, 25.0 cm deep\n"
+          "rain             20.0 mm\n"
+          "after            27.60 Be, 27.2 cm deep\n"
+          "salt taken back  6.4 kg a square metre\n"
+          "crust left       4.58 cm of 5.00\n");
+    Ran bare = run({"rain", "28", "--depth", "0.25", "--rain", "20"});
+    CHECK(bare.out.find("crust") == std::string::npos);
+    Ran j = run({"rain", "28", "--depth", "0.25", "--rain", "20", "--crust", "5cm", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"dissolved_kg_per_m2\": 6.4"));
+    CHECK(run({"rain", "28", "--rain", "20"}).code == bl::cli::usage);
+    CHECK(run({"rain", "28", "--depth", "0", "--rain", "20"}).code == bl::cli::failed);
+}

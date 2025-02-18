@@ -93,6 +93,21 @@ TEST_CASE("a weaker intake makes the same brine later") {
     CHECK_THAT(lagoon[1].baume, WithinAbs(25.7, 1e-6));
 }
 
+TEST_CASE("a kilogram of brine at any strength") {
+    bl::Brine sea = pa::brine_at(35.16504);
+    CHECK_THAT(sea.mass(), WithinAbs(1, 1e-12));
+    CHECK_THAT(sea.salinity(), WithinAbs(35.16504, 1e-9));
+    bl::Brine thin = pa::brine_at(20);
+    CHECK_THAT(thin.salinity(), WithinAbs(20, 1e-9));
+    CHECK_THAT(thin.concentration(), WithinRel(20 * (1 - 0.03516504) / 35.16504 / 0.98, 0.001));
+    bl::Brine strong = pa::brine_at(bl::brine::parse_strength("27"));
+    CHECK_THAT(strong.mass(), WithinAbs(1, 1e-12));
+    CHECK_THAT(bl::brine::baume(bl::brine::gravity20(strong.salinity())), WithinAbs(27, 1e-6));
+    // past the salt's start, the brine has lost most of its calcium to gypsum
+    CHECK(strong.molality(bl::Ion::Ca) < 0.3 * sea.molality(bl::Ion::Ca) * strong.concentration());
+    CHECK_THROWS_AS(pa::brine_at(0), bl::DesignError);
+}
+
 TEST_CASE("strengths a path cannot take") {
     CHECK_THROWS_WITH(pa::evaporate({10, 7}), ContainsSubstring("7.0 comes after 10.0"));
     CHECK_THROWS_WITH(pa::evaporate({2}), ContainsSubstring("rise from the seawater"));

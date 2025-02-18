@@ -26,6 +26,7 @@ add_executable(bitternline_tests
   ini_test.cpp
   json_test.cpp
   minerals_test.cpp
+  mixing_test.cpp
   path_test.cpp
   salt_commands_test.cpp
   season_test.cpp

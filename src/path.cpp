@@ -17,6 +17,10 @@ double baume_of(const Brine& b) {
     return brine::baume(brine::gravity20(b.salinity()));
 }
 
+double baume_of_salinity(double s) {
+    return brine::baume(brine::gravity20(s));
+}
+
 void add_to(Deposit& into, const Deposit& d) {
     for (std::size_t i = 0; i < mineral_count; ++i) {
         into[i] += d[i];
@@ -138,6 +142,22 @@ std::optional<double> onset(Mineral m, const Options& options) {
         b = next.brine;
     }
     return std::nullopt;
+}
+
+Brine brine_at(double salinity, const Options& options) {
+    if (salinity <= options.salinity) {
+        Brine b = Brine::seawater(options.salinity);
+        // thinned with fresh water, its ions in the same proportions
+        if (salinity < options.salinity) {
+            if (!(salinity > 0)) {
+                throw DesignError("a brine holds more than no salts");
+            }
+            b.dilute(b.salts() * 1000 / salinity - b.mass());
+        }
+        return b.portion(1 / b.mass());
+    }
+    Brine b = evaporate({baume_of_salinity(salinity)}, options).back().brine;
+    return b.portion(1 / b.mass());
 }
 
 Between between(double from, double to, const Options& options) {

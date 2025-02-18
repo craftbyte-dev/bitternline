@@ -30,6 +30,7 @@ add_library(bitternline_core
   src/ini.cpp
   src/json.cpp
   src/minerals.cpp
+  src/mixing.cpp
   src/path.cpp
   src/season.cpp
   src/seawater.cpp

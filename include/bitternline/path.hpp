@@ -42,6 +42,10 @@ struct Stage {
 /// can reach before the last bittern salt comes out.
 std::vector<Stage> evaporate(const std::vector<double>& marks, const Options& options = {});
 
+/// A kilogram of the brine of a salinity: seawater thinned when it is weaker than the intake,
+/// the brine the intake leaves when evaporated to it, its crystals left behind, when stronger.
+Brine brine_at(double salinity, const Options& options = {});
+
 /// The strength, degrees Baume, at which a mineral starts to come out of the seawater, or nothing
 /// when it never does before the last bittern: warm brine holds its sylvite to the end.
 std::optional<double> onset(Mineral m, const Options& options = {});

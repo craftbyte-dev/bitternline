@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 15> commands{{
+constexpr std::array<Command, 17> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -111,6 +111,16 @@ constexpr std::array<Command, 15> commands{{
      "the\n"
      "strength at which it starts at --at, 25 C unless given.",
      minerals_command},
+    {"mix", "brines from several ponds poured together, and what they lay down",
+     "STRENGTH:VOLUME STRENGTH:VOLUME [...] [--at TEMP] [--json]",
+     "Pours together parcels of brine, each written as its strength and its volume, as 26:100 for "
+     "a\n"
+     "hundred cubic metres at 26 Be (cubic metres unless a unit is given), each the brine "
+     "evaporating\n"
+     "seawater leaves at its strength. Gives the mixture's strength and volume and anything it "
+     "lays\n"
+     "down: a magnesium bittern run into a brine near saturation salts it out.",
+     mix_command},
     {"penman", "a pond's evaporation month by month by Penman's equation",
      "FILE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json]",
      "Works out each month's evaporation from fresh water on the site's climate by Penman's\n"
@@ -129,6 +139,16 @@ constexpr std::array<Command, 15> commands{{
      "brine it holds and the ponds it feeds, then the area of each stage and its share of the "
      "works.",
      ponds_command},
+    {"rain", "what rain does to a pond's brine, and to the salt on its floor",
+     "STRENGTH --depth LEN --rain LEN [--crust LEN] [--at TEMP] [--json]",
+     "Rains --rain, millimetres unless a unit is given, on brine of a strength --depth deep, "
+     "metres\n"
+     "unless given, and gives its strength and depth after. With --crust, the thickness of salt on "
+     "the\n"
+     "floor, the thinned brine takes salt back from it until it is saturated again or the crust "
+     "is\n"
+     "gone; gives the salt dissolved from each square metre and the crust left.",
+     rain_command},
     {"season", "the months that dry a pond, and the longest run of them",
      "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
      "Works out each month's evaporation from a pond of fresh water, or of brine at --strength, "
@@ -184,7 +204,8 @@ struct Group {
 };
 
 constexpr std::array<Group, 4> groups{{
-    {"brine", {"convert", "correct", "composition", "evaporate", "minerals", "activity", "", ""}},
+    {"brine",
+     {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather", {"climate", "penman", "season", "", "", "", "", ""}},
     {"the works", {"design", "ponds", "capacity", "seepage", "simulate", "", "", ""}},
     {"salt", {"harvest", "", "", "", "", "", "", ""}},
