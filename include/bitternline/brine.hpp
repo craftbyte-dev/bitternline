@@ -76,6 +76,10 @@ Reading correct(double gravity, double celsius, const Hydrometer& h = {});
 /// ("1213kg/m3"). Throws InputError for anything else.
 double parse_strength(std::string_view text);
 
+/// What a hydrometer showed, read as the specific gravity on its scale: degrees Baume ("25.2Be",
+/// or a bare number) or a specific gravity ("1.208sg"). Throws InputError for anything else.
+double parse_reading(std::string_view text);
+
 /// A salinity as a saltworks reads it, as "25.4 Be (1.2123 sg, 271.9 g/kg)".
 std::string show_strength(double salinity);
 

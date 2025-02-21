@@ -105,3 +105,13 @@ TEST_CASE("a strength shown the way a saltworks reads it") {
     CHECK(br::show_strength(272) == "25.4 Be (1.2124 sg, 272.0 g/kg)");
     CHECK(br::show_strength(0) == "0.0 Be (1.0000 sg, 0.0 g/kg)");
 }
+
+TEST_CASE("what a hydrometer showed") {
+    CHECK_THAT(br::parse_reading("25.2"), WithinRel(145.0 / 119.8, 1e-12));
+    CHECK_THAT(br::parse_reading("25.2Be"), WithinRel(145.0 / 119.8, 1e-12));
+    CHECK_THAT(br::parse_reading(" 1.21SG "), WithinAbs(1.21, 1e-12));
+    CHECK_THROWS_WITH(br::parse_reading("25.2g/kg"),
+                      ContainsSubstring("a reading is degrees Baume"));
+    CHECK_THROWS_WITH(br::parse_reading("xBe"), ContainsSubstring("a reading is degrees Baume"));
+    CHECK_THROWS_WITH(br::parse_reading("150"), ContainsSubstring("beyond the scale"));
+}

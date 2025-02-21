@@ -18,6 +18,7 @@ add_executable(bitternline_tests
   climate_commands_test.cpp
   climate_test.cpp
   csv_test.cpp
+  date_test.cpp
   design_commands_test.cpp
   design_test.cpp
   evaporation_test.cpp
@@ -28,6 +29,8 @@ add_executable(bitternline_tests
   minerals_test.cpp
   mixing_test.cpp
   path_test.cpp
+  readings_commands_test.cpp
+  readings_test.cpp
   salt_commands_test.cpp
   season_test.cpp
   seawater_test.cpp

@@ -103,5 +103,6 @@ TEST_CASE("correct refuses what it cannot read") {
     Ran r = run({"correct", "25.2", "--at", "75"});
     CHECK(r.code == bl::cli::failed);
     CHECK_THAT(r.err, ContainsSubstring("between -10 and 60 C"));
-    CHECK(run({"correct", "150", "--at", "20"}).code == bl::cli::failed);
+    // a reading past the scale's end is a word misread
+    CHECK(run({"correct", "150", "--at", "20"}).code == bl::cli::usage);
 }

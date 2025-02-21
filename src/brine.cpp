@@ -138,6 +138,24 @@ double parse_strength(std::string_view input) {
     throw InputError(unit + " is not a measure of a brine's strength, in " + std::string(t));
 }
 
+double parse_reading(std::string_view input) {
+    std::string t(text::trim(input));
+    std::string unit = t.size() > 2 ? text::lower(t.substr(t.size() - 2)) : "";
+    std::string figure = unit == "be" || unit == "sg" ? t.substr(0, t.size() - 2) : t;
+    auto v = text::number(figure);
+    if (!v) {
+        throw InputError(
+            "a reading is degrees Baume or a specific gravity, as 25.2Be or 1.21sg, "
+            "not " +
+            t);
+    }
+    try {
+        return unit == "sg" ? *v : gravity_from_baume(*v);
+    } catch (const DesignError& e) {
+        throw InputError(std::string(e.what()) + ", in " + t);
+    }
+}
+
 std::string show_strength(double s) {
     double g = gravity20(s);
     return text::fixed(baume(g), 1) + " Be (" + text::fixed(g, 4) + " sg, " + text::fixed(s, 1) +

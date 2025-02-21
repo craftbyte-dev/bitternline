@@ -7,6 +7,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "bitternline/climate.hpp"
+#include "bitternline/readings.hpp"
 #include "bitternline/works.hpp"
 #include "run.hpp"
 
@@ -35,14 +36,29 @@ TEST_CASE("every example climate and works file reads") {
 TEST_CASE("every example climate table reads") {
     int read = 0;
     for (const fs::directory_entry& e : fs::directory_iterator(BITTERNLINE_EXAMPLES)) {
-        if (e.path().extension() != ".csv") {
+        std::string name = e.path().filename().string();
+        // a log of readings is read by its own command; every other table is a climate
+        if (e.path().extension() != ".csv" || name.find("-readings") != std::string::npos) {
             continue;
         }
-        std::string name = e.path().filename().string();
         INFO(name);
         bl::climate::Climate c = bl::climate::load(e.path().string());
         CHECK(c.annual_rain() >= 0);
         CHECK_FALSE(c.site.empty());
+        ++read;
+    }
+    CHECK(read >= 1);
+}
+
+TEST_CASE("every example log of readings reads") {
+    int read = 0;
+    for (const fs::directory_entry& e : fs::directory_iterator(BITTERNLINE_EXAMPLES)) {
+        std::string name = e.path().filename().string();
+        if (name.find("-readings.csv") == std::string::npos) {
+            continue;
+        }
+        INFO(name);
+        CHECK_FALSE(bl::readings::load(e.path().string()).empty());
         ++read;
     }
     CHECK(read >= 1);

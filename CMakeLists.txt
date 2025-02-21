@@ -24,6 +24,7 @@ add_library(bitternline_core
   src/capacity.cpp
   src/climate.cpp
   src/csv.cpp
+  src/date.cpp
   src/design.cpp
   src/evaporation.cpp
   src/harvest.cpp
@@ -33,6 +34,7 @@ add_library(bitternline_core
   src/mixing.cpp
   src/path.cpp
   src/season.cpp
+  src/readings.cpp
   src/seawater.cpp
   src/seepage.cpp
   src/simulate.cpp
@@ -59,6 +61,7 @@ add_library(bitternline_cli
   src/cli/common.cpp
   src/cli/design_commands.cpp
   src/cli/evaporation_commands.cpp
+  src/cli/readings_commands.cpp
   src/cli/simulate_commands.cpp
   src/cli/works_commands.cpp)
 add_library(bitternline::cli ALIAS bitternline_cli)

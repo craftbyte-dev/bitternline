@@ -153,25 +153,11 @@ int correct_command(Args& args, Streams& io) {
         throw UsageError("give the brine's temperature with --at");
     }
     // the reading is what the hydrometer showed, so it is taken as a gravity on the scale itself
-    std::string word = words[0];
-    auto number = text::number(word);
     double shown = 0;
-    if (number) {
-        shown = brine::gravity_from_baume(*number);
-    } else if (word.size() > 2 && text::lower(word.substr(word.size() - 2)) == "be") {
-        auto be = text::number(word.substr(0, word.size() - 2));
-        if (!be) {
-            throw UsageError("the reading: " + word + " is not degrees Baume");
-        }
-        shown = brine::gravity_from_baume(*be);
-    } else if (word.size() > 2 && text::lower(word.substr(word.size() - 2)) == "sg") {
-        auto sg = text::number(word.substr(0, word.size() - 2));
-        if (!sg) {
-            throw UsageError("the reading: " + word + " is not a specific gravity");
-        }
-        shown = *sg;
-    } else {
-        throw UsageError("the reading is degrees Baume or a specific gravity, as 25.2Be or 1.21sg");
+    try {
+        shown = brine::parse_reading(words[0]);
+    } catch (const InputError& e) {
+        throw UsageError("the reading: " + e.detail());
     }
     brine::Reading r = brine::correct(shown, *at, h);
     std::string ref = " at " + text::fixed(h.reference, 1) + " C";

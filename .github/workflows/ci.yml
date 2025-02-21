@@ -134,6 +134,12 @@ jobs:
           $bin harvest --salt 5000 --area 4ha --first --json > out/harvest.json
           $bin simulate examples/south-lagoon.ini
           $bin simulate examples/south-lagoon.ini --years 1 --json > out/simulate.json
+          $bin season examples/monsoon-flats.csv --strength 25
+          $bin season examples/south-lagoon.csv --json > out/season.json
+          $bin mix 26:100 33:100
+          $bin rain 28 --depth 0.25 --rain 20 --crust 5cm --json > out/rain.json
+          $bin log examples/south-lagoon-readings.csv --falling 2
+          expect 3 $bin log examples/south-lagoon-readings.csv --works examples/south-lagoon.ini
           expect 2 $bin
           expect 2 $bin convert
           expect 2 $bin convrt 25

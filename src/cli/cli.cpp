@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 17> commands{{
+constexpr std::array<Command, 18> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -105,6 +105,18 @@ constexpr std::array<Command, 17> commands{{
      "given,\n"
      "of salt at --bulk, 1250 kg/m3 unless given.",
      harvest_command},
+    {"log", "a log of hydrometer readings, corrected and checked pond by pond",
+     "READINGS [--works FILE] [--days N] [--falling BE] [--json]",
+     "Reads a log of readings, each with its date, pond, what the hydrometer showed and the "
+     "brine's\n"
+     "temperature, and corrects each to 20 C. For each pond gives the last reading as read and as\n"
+     "corrected, and the rate its strength is rising over the last --days, 7 unless given. With\n"
+     "--works, the ponds are taken in the order brine runs and checked against the strengths the "
+     "works\n"
+     "file gives them; a pond weakening by more than --falling degrees a day, 0.3 unless given, "
+     "is\n"
+     "named too. Exits 3 when anything is named.",
+     log_command},
     {"minerals", "where each mineral starts to come out of evaporating seawater",
      "[--at TEMP] [--intake STRENGTH] [--json]",
      "Lists calcite, gypsum, halite and the bittern salts in the order they come out, each with "
@@ -203,12 +215,13 @@ struct Group {
     std::array<std::string_view, 8> names;
 };
 
-constexpr std::array<Group, 4> groups{{
+constexpr std::array<Group, 5> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather", {"climate", "penman", "season", "", "", "", "", ""}},
     {"the works", {"design", "ponds", "capacity", "seepage", "simulate", "", "", ""}},
     {"salt", {"harvest", "", "", "", "", "", "", ""}},
+    {"the log", {"log", "", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {
