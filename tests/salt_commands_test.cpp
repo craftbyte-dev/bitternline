@@ -53,3 +53,29 @@ TEST_CASE("harvest refuses what it cannot weigh") {
     CHECK(run({"harvest", "--salt", "100", "--area", "1", "--bulk", "5000"}).code ==
           bl::cli::failed);
 }
+
+TEST_CASE("purity of salt lifted from the usual window") {
+    Ran r = run({"purity"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "salt from a crystallizer worked from 25.7 to 29.0 Be, dried as lifted\n\n"
+          "sodium chloride  97.38 %\n"
+          "calcium          0.277 %\n"
+          "magnesium        0.257 %\n"
+          "sulphate         0.990 %\n"
+          "potassium        0.080 %\n"
+          "insoluble        0.200 %\n"
+          "bittern held     9.0 % of the crust as lifted\n");
+}
+
+TEST_CASE("purity of a crystallizer run on into the bittern") {
+    Ran j = run({"purity", "--crystallize", "26-31", "--json"});
+    CHECK(j.code == bl::cli::ok);
+    CHECK_THAT(j.out, ContainsSubstring("\"sodium_chloride_percent\": 97.10628604"));
+    CHECK_THAT(j.out, ContainsSubstring("\"magnesium_percent\": 0.3470498316"));
+    Ran drained = run({"purity", "--retained", "10", "--insoluble", "0.05"});
+    CHECK_THAT(drained.out, ContainsSubstring("insoluble        0.050 %\n"));
+    CHECK(run({"purity", "--crystallize", "29"}).code == bl::cli::usage);
+    CHECK(run({"purity", "--retained", "120"}).code == bl::cli::usage);
+    CHECK(run({"purity", "--porosity", "1.2"}).code == bl::cli::failed);
+}

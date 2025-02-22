@@ -58,6 +58,12 @@ Brine brine_at(double salinity, double celsius);
 /// file names. A UsageError when neither gives one.
 climate::Climate works_climate(const works::Works& w, const std::optional<std::string>& path);
 
+/// A crystallizer's window written as two strengths, as 25.7-29.
+std::pair<double, double> window(const std::string& word);
+
+/// A percentage option from 0 up to 100, as a share.
+double percent(Args& args, std::string_view name, double fallback);
+
 /// The kilograms of a mineral in a deposit.
 double kg(const Deposit& d, Mineral m);
 
@@ -78,6 +84,7 @@ int minerals_command(Args& args, Streams& io);
 int mix_command(Args& args, Streams& io);
 int penman_command(Args& args, Streams& io);
 int ponds_command(Args& args, Streams& io);
+int purity_command(Args& args, Streams& io);
 int rain_command(Args& args, Streams& io);
 int season_command(Args& args, Streams& io);
 int seepage_command(Args& args, Streams& io);

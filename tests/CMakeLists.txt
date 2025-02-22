@@ -29,6 +29,7 @@ add_executable(bitternline_tests
   minerals_test.cpp
   mixing_test.cpp
   path_test.cpp
+  purity_test.cpp
   readings_commands_test.cpp
   readings_test.cpp
   salt_commands_test.cpp

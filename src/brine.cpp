@@ -78,6 +78,10 @@ double gravity_from_baume(double degrees, Scale scale) {
     return m / (m - degrees);
 }
 
+double from_baume(double degrees) {
+    return salinity(gravity_from_baume(degrees) * water_density(20), 20);
+}
+
 Reading correct(double gravity, double celsius, const Hydrometer& h) {
     if (!(celsius > -10 && celsius < 60)) {
         throw DesignError("a brine is read between -10 and 60 C, not at " +
@@ -105,7 +109,7 @@ double parse_strength(std::string_view input) {
     std::string unit = text::lower(text::trim(t.substr(split)));
     try {
         if (unit.empty() || unit == "be" || unit == "baume") {
-            return salinity(gravity_from_baume(v) * water_density(20), 20);
+            return from_baume(v);
         }
         if (unit == "sg") {
             return salinity(v * water_density(20), 20);

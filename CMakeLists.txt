@@ -34,6 +34,7 @@ add_library(bitternline_core
   src/mixing.cpp
   src/path.cpp
   src/season.cpp
+  src/purity.cpp
   src/readings.cpp
   src/seawater.cpp
   src/seepage.cpp

@@ -23,6 +23,8 @@ std::vector<double> list_of_baume(const std::string& list, const char* option) {
     return out;
 }
 
+}  // namespace
+
 std::pair<double, double> window(const std::string& word) {
     auto parts = text::split(word, '-');
     if (parts.size() == 2) {
@@ -34,8 +36,6 @@ std::pair<double, double> window(const std::string& word) {
     }
     throw UsageError("--crystallize is two strengths in degrees Baume, as 25.7-29, not " + word);
 }
-
-}  // namespace
 
 int design_command(Args& args, Streams& io) {
     auto production = args.quantity("production", units::Kind::mass);

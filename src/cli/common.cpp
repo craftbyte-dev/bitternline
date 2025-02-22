@@ -29,6 +29,17 @@ Brine brine_at(double s, double celsius) {
     return path::brine_at(s, {celsius, brine::seawater_salinity});
 }
 
+double percent(Args& args, std::string_view name, double fallback) {
+    auto v = args.number(name);
+    if (!v) {
+        return fallback;
+    }
+    if (!(*v >= 0 && *v < 100)) {
+        throw UsageError("--" + std::string(name) + " is a percentage from 0 up to 100");
+    }
+    return *v / 100;
+}
+
 double kg(const Deposit& d, Mineral m) {
     return d[static_cast<std::size_t>(m)] * molar_mass(m) / 1000;
 }

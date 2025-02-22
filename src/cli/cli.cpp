@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 18> commands{{
+constexpr std::array<Command, 19> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -151,6 +151,19 @@ constexpr std::array<Command, 18> commands{{
      "brine it holds and the ponds it feeds, then the area of each stage and its share of the "
      "works.",
      ponds_command},
+    {"purity", "the make up of salt as lifted from a crystallizer",
+     "[--crystallize BE-BE] [--porosity SHARE] [--retained PCT] [--insoluble PCT] [--at TEMP] "
+     "[--json]",
+     "Works out the dry salt a crystallizer gives when worked between the strengths of\n"
+     "--crystallize, 25.7-29 unless given: its halite, the gypsum and calcite laid with it, the "
+     "salts\n"
+     "of the bittern its drained crust still holds, --retained per cent of the brine between its\n"
+     "crystals (40 unless given, the crust --porosity 0.3), and the clay lifted with it, "
+     "--insoluble\n"
+     "per cent (0.2). Gives the sodium chloride, calcium, magnesium, sulphate and potassium as "
+     "shares\n"
+     "of the dry salt.",
+     purity_command},
     {"rain", "what rain does to a pond's brine, and to the salt on its floor",
      "STRENGTH --depth LEN --rain LEN [--crust LEN] [--at TEMP] [--json]",
      "Rains --rain, millimetres unless a unit is given, on brine of a strength --depth deep, "
@@ -220,7 +233,7 @@ constexpr std::array<Group, 5> groups{{
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather", {"climate", "penman", "season", "", "", "", "", ""}},
     {"the works", {"design", "ponds", "capacity", "seepage", "simulate", "", "", ""}},
-    {"salt", {"harvest", "", "", "", "", "", "", ""}},
+    {"salt", {"harvest", "purity", "", "", "", "", "", ""}},
     {"the log", {"log", "", "", "", "", "", "", ""}},
 }};
 

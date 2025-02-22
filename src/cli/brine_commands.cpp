@@ -5,6 +5,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/mixing.hpp"
+#include "bitternline/purity.hpp"
 #include "bitternline/seepage.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
@@ -314,6 +315,51 @@ int rain_command(Args& args, Streams& io) {
                           text::fixed(r.crust * 100, 2) + " cm of " + text::fixed(crust * 100, 2));
     }
     facts(io.out, rows);
+    return ok;
+}
+
+int purity_command(Args& args, Streams& io) {
+    purity::Options o;
+    double from = 25.7;
+    double to = 29;
+    if (auto w = args.option("crystallize")) {
+        std::tie(from, to) = window(*w);
+    }
+    if (auto p = args.number("porosity")) {
+        o.porosity = *p;
+    }
+    o.retained = percent(args, "retained", o.retained);
+    o.insoluble = percent(args, "insoluble", o.insoluble);
+    o.celsius = args.quantity("at", units::Kind::temperature).value_or(25);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    purity::Salt s = purity::of_crust(from, to, o);
+    if (as_json) {
+        json::Value v = document("purity");
+        v.put("from_baume", from)
+            .put("to_baume", to)
+            .put("sodium_chloride_percent", 100 * s.sodium_chloride)
+            .put("calcium_percent", 100 * s.calcium)
+            .put("magnesium_percent", 100 * s.magnesium)
+            .put("sulphate_percent", 100 * s.sulphate)
+            .put("potassium_percent", 100 * s.potassium)
+            .put("insoluble_percent", 100 * s.insoluble)
+            .put("held_brine_percent", 100 * s.held_brine);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "salt from a crystallizer worked from " << text::fixed(from, 1) << " to "
+           << text::fixed(to, 1) << " Be, dried as lifted\n\n";
+    auto pc = [](double share, int places) { return text::fixed(100 * share, places) + " %"; };
+    facts(io.out, {
+                      {"sodium chloride", pc(s.sodium_chloride, 2)},
+                      {"calcium", pc(s.calcium, 3)},
+                      {"magnesium", pc(s.magnesium, 3)},
+                      {"sulphate", pc(s.sulphate, 3)},
+                      {"potassium", pc(s.potassium, 3)},
+                      {"insoluble", pc(s.insoluble, 3)},
+                      {"bittern held", pc(s.held_brine, 1) + " of the crust as lifted"},
+                  });
     return ok;
 }
 

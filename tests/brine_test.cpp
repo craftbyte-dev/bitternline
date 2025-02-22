@@ -115,3 +115,11 @@ TEST_CASE("what a hydrometer showed") {
     CHECK_THROWS_WITH(br::parse_reading("xBe"), ContainsSubstring("a reading is degrees Baume"));
     CHECK_THROWS_WITH(br::parse_reading("150"), ContainsSubstring("beyond the scale"));
 }
+
+TEST_CASE("salinity from degrees Baume") {
+    for (double be : {3.5, 12.0, 25.7, 30.0}) {
+        INFO(be);
+        CHECK_THAT(br::baume(br::gravity20(br::from_baume(be))), WithinAbs(be, 1e-9));
+    }
+    CHECK_THROWS_AS(br::from_baume(50), bl::DesignError);
+}

@@ -43,6 +43,9 @@ double modulus(Scale scale);
 /// Degrees Baume for a specific gravity.
 double baume(double gravity, Scale scale = Scale::american);
 
+/// The salinity, g/kg, of a brine of so many degrees Baume on the American scale at 20 C.
+double from_baume(double degrees);
+
 /// The specific gravity for degrees Baume. Throws DesignError for a reading at or above the
 /// modulus, which no liquid has.
 double gravity_from_baume(double degrees, Scale scale = Scale::american);

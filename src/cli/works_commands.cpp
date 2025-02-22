@@ -155,21 +155,6 @@ int capacity_command(Args& args, Streams& io) {
     return short_of ? findings : ok;
 }
 
-namespace {
-
-double percent(Args& args, std::string_view name, double fallback) {
-    auto v = args.number(name);
-    if (!v) {
-        return fallback;
-    }
-    if (!(*v >= 0 && *v < 100)) {
-        throw UsageError("--" + std::string(name) + " is a percentage from 0 up to 100");
-    }
-    return *v / 100;
-}
-
-}  // namespace
-
 int harvest_command(Args& args, Streams& io) {
     harvest::Options o;
     o.loss = percent(args, "loss", o.loss);
