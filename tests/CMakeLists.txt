@@ -40,6 +40,7 @@ add_executable(bitternline_tests
   simulate_test.cpp
   text_test.cpp
   units_test.cpp
+  wash_test.cpp
   works_commands_test.cpp
   works_test.cpp)
 target_link_libraries(bitternline_tests PRIVATE bitternline::cli Catch2::Catch2WithMain)

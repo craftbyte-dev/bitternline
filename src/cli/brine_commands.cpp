@@ -9,6 +9,7 @@
 #include "bitternline/seepage.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
+#include "bitternline/wash.hpp"
 #include "commands.hpp"
 
 namespace bl::cli {
@@ -359,6 +360,64 @@ int purity_command(Args& args, Streams& io) {
                       {"potassium", pc(s.potassium, 3)},
                       {"insoluble", pc(s.insoluble, 3)},
                       {"bittern held", pc(s.held_brine, 1) + " of the crust as lifted"},
+                  });
+    return ok;
+}
+
+int wash_command(Args& args, Streams& io) {
+    double from = 25.7;
+    double to = 29;
+    if (auto w = args.option("crystallize")) {
+        std::tie(from, to) = window(*w);
+    }
+    wash::Options o;
+    if (auto l = args.option("liquor")) {
+        auto liquor = wash::liquor_named(*l);
+        if (!liquor) {
+            throw UsageError("--liquor is brine, seawater or fresh, not " + *l);
+        }
+        o.liquor = *liquor;
+    }
+    o.ratio = args.number("ratio").value_or(o.ratio);
+    o.efficiency = percent(args, "efficiency", o.efficiency);
+    o.fines = percent(args, "fines", o.fines);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    purity::Salt raw = purity::of_crust(from, to);
+    wash::Washed w = wash::wash(raw, o);
+    auto put = [](json::Value& v, const purity::Salt& s) {
+        v.put("sodium_chloride_percent", 100 * s.sodium_chloride)
+            .put("calcium_percent", 100 * s.calcium)
+            .put("magnesium_percent", 100 * s.magnesium)
+            .put("sulphate_percent", 100 * s.sulphate)
+            .put("potassium_percent", 100 * s.potassium);
+    };
+    if (as_json) {
+        json::Value v = document("wash");
+        json::Value before = json::Value::object();
+        json::Value after = json::Value::object();
+        put(before, raw);
+        put(after, w.salt);
+        v.put("raw", before)
+            .put("washed", after)
+            .put("dissolved_kg_per_t", w.dissolved)
+            .put("liquor_m3_per_t", w.liquor);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"", "raw %", "washed %"});
+    auto row = [&](const char* name, double a, double b, int places) {
+        t.row({name, text::fixed(100 * a, places), text::fixed(100 * b, places)});
+    };
+    row("sodium chloride", raw.sodium_chloride, w.salt.sodium_chloride, 2);
+    row("calcium", raw.calcium, w.salt.calcium, 3);
+    row("magnesium", raw.magnesium, w.salt.magnesium, 3);
+    row("sulphate", raw.sulphate, w.salt.sulphate, 3);
+    row("potassium", raw.potassium, w.salt.potassium, 3);
+    io.out << t.str() << "\n";
+    facts(io.out, {
+                      {"liquor", text::fixed(w.liquor, 2) + " m3 a tonne"},
+                      {"salt dissolved", text::fixed(w.dissolved, 0) + " kg a tonne"},
                   });
     return ok;
 }

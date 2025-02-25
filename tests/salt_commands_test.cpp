@@ -79,3 +79,29 @@ TEST_CASE("purity of a crystallizer run on into the bittern") {
     CHECK(run({"purity", "--retained", "120"}).code == bl::cli::usage);
     CHECK(run({"purity", "--porosity", "1.2"}).code == bl::cli::failed);
 }
+
+TEST_CASE("wash the salt in saturated brine") {
+    Ran r = run({"wash"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "                 raw %  washed %\n"
+          "sodium chloride  97.38     99.03\n"
+          "calcium          0.277     0.139\n"
+          "magnesium        0.257     0.052\n"
+          "sulphate         0.990     0.400\n"
+          "potassium        0.080     0.016\n"
+          "\n"
+          "liquor          0.50 m3 a tonne\n"
+          "salt dissolved  0 kg a tonne\n");
+}
+
+TEST_CASE("wash in seawater, and what a washer refuses") {
+    Ran r = run({"wash", "--liquor", "seawater", "--ratio", "0.8"});
+    CHECK_THAT(r.out, ContainsSubstring("sodium chloride  97.38     98.85\n"));
+    CHECK_THAT(r.out, ContainsSubstring("salt dissolved  127 kg a tonne\n"));
+    Ran j = run({"wash", "--liquor", "fresh", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"washed\": {\n    \"sodium_chloride_percent\": "));
+    CHECK(run({"wash", "--liquor", "milk"}).code == bl::cli::usage);
+    CHECK(run({"wash", "--efficiency", "150"}).code == bl::cli::usage);
+    CHECK(run({"wash", "--ratio", "0"}).code == bl::cli::failed);
+}

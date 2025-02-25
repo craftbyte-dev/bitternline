@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 19> commands{{
+constexpr std::array<Command, 20> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -211,6 +211,19 @@ constexpr std::array<Command, 19> commands{{
      "pond full of seawater. Exits 3 when salt comes down in ponds before the crystallizers, a\n"
      "twentieth or more of the crop, or when a pond runs dry.",
      simulate_command},
+    {"wash", "salt washed of its bittern, and what washing costs",
+     "[--crystallize BE-BE] [--liquor brine|seawater|fresh] [--ratio M3/T] [--efficiency PCT] "
+     "[--fines PCT] [--json]",
+     "Takes the salt a crystallizer gives, as purity works it out, and washes it: the --liquor, "
+     "brine\n"
+     "saturated with salt unless given, at --ratio cubic metres a tonne, 0.5 unless given, "
+     "displaces\n"
+     "--efficiency per cent of the bittern on the crystals (80) and carries off --fines per cent "
+     "of\n"
+     "the gypsum (50). Seawater and fresh water dissolve salt on the way. Gives the salt's make "
+     "up\n"
+     "before and after and the salt lost a tonne.",
+     wash_command},
 }};
 
 const Command* find(std::string_view name) {
@@ -233,7 +246,7 @@ constexpr std::array<Group, 5> groups{{
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather", {"climate", "penman", "season", "", "", "", "", ""}},
     {"the works", {"design", "ponds", "capacity", "seepage", "simulate", "", "", ""}},
-    {"salt", {"harvest", "purity", "", "", "", "", "", ""}},
+    {"salt", {"harvest", "purity", "wash", "", "", "", "", ""}},
     {"the log", {"log", "", "", "", "", "", "", ""}},
 }};
 
