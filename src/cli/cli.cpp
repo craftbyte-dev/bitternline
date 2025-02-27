@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 20> commands{{
+constexpr std::array<Command, 21> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -24,6 +24,18 @@ constexpr std::array<Command, 20> commands{{
      "is\n"
      "seawater; a stronger one is the brine seawater leaves at it.",
      activity_command},
+    {"bittern", "what the bittern carries out, and what more evaporation lays down",
+     "[STRENGTH] [--volume VOLUME] [--to BE] [--at TEMP] [--json]",
+     "Gives what a cubic metre of the bittern evaporating seawater leaves at a strength, 29 Be "
+     "unless\n"
+     "given, holds: its magnesium, potassium, sulphate, bromide and salt, and the same as "
+     "magnesium\n"
+     "sulphate, magnesium chloride, potassium chloride and bromine. --volume, the bittern let out "
+     "in a\n"
+     "year, gives the year's tonnes. --to evaporates it further in a bittern pond and gives the "
+     "salts\n"
+     "it lays down there and the bittern left.",
+     bittern_command},
     {"capacity", "the salt a works can make, and the ponds that hold it back",
      "WORKS [--climate FILE] [--json]",
      "Works out, on the climate named in the works file or given with --climate, the seawater "
@@ -246,7 +258,7 @@ constexpr std::array<Group, 5> groups{{
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather", {"climate", "penman", "season", "", "", "", "", ""}},
     {"the works", {"design", "ponds", "capacity", "seepage", "simulate", "", "", ""}},
-    {"salt", {"harvest", "purity", "wash", "", "", "", "", ""}},
+    {"salt", {"harvest", "purity", "wash", "bittern", "", "", "", ""}},
     {"the log", {"log", "", "", "", "", "", "", ""}},
 }};
 

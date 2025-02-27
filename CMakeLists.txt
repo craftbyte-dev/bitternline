@@ -20,6 +20,7 @@ include(GNUInstallDirs)
 
 add_library(bitternline_core
   src/activity.cpp
+  src/bittern.cpp
   src/brine.cpp
   src/capacity.cpp
   src/climate.cpp

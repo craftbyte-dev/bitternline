@@ -1,6 +1,7 @@
 #include <string>
 
 #include "bitternline/activity.hpp"
+#include "bitternline/bittern.hpp"
 #include "bitternline/brine.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/error.hpp"
@@ -419,6 +420,84 @@ int wash_command(Args& args, Streams& io) {
                       {"liquor", text::fixed(w.liquor, 2) + " m3 a tonne"},
                       {"salt dissolved", text::fixed(w.dissolved, 0) + " kg a tonne"},
                   });
+    return ok;
+}
+
+int bittern_command(Args& args, Streams& io) {
+    auto volume = args.quantity("volume", units::Kind::volume);
+    auto to = args.number("to");
+    double at = args.quantity("at", units::Kind::temperature).value_or(25);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    double from = 29;
+    if (!words.empty()) {
+        from = brine::baume(brine::gravity20(strength_word(words[0], "the strength")));
+    }
+    bittern::Contents c = bittern::of(from, at);
+    std::optional<bittern::Further> f;
+    if (to) {
+        f = bittern::evaporate(from, *to, at);
+    }
+    double v = volume.value_or(0);
+    if (as_json) {
+        json::Value doc = document("bittern");
+        doc.put("baume", from)
+            .put("magnesium_kg_per_m3", c.magnesium)
+            .put("potassium_kg_per_m3", c.potassium)
+            .put("sulphate_kg_per_m3", c.sulphate)
+            .put("bromide_kg_per_m3", c.bromide)
+            .put("sodium_chloride_kg_per_m3", c.sodium_chloride)
+            .put("magnesium_chloride_kg_per_m3", c.magnesium_chloride)
+            .put("magnesium_sulphate_kg_per_m3", c.magnesium_sulphate)
+            .put("potassium_chloride_kg_per_m3", c.potassium_chloride);
+        if (volume) {
+            doc.put("volume_m3", v);
+        }
+        if (f) {
+            doc.put("to_baume", *to)
+                .put("left_m3_per_m3", f->left)
+                .put("laid", deposit_json(f->laid));
+        }
+        io.out << doc.str();
+        return ok;
+    }
+    std::vector<std::string> heading{"", "kg/m3"};
+    if (volume) {
+        heading.emplace_back("t a year");
+    }
+    text::Table t(heading);
+    auto row = [&](const std::string& name, double kg_m3) {
+        std::vector<std::string> cells{name, text::fixed(kg_m3, 2)};
+        if (volume) {
+            cells.push_back(text::fixed(kg_m3 * v / 1000, 0));
+        }
+        t.row(cells);
+    };
+    row("magnesium", c.magnesium);
+    row("potassium", c.potassium);
+    row("sulphate", c.sulphate);
+    row("bromide", c.bromide);
+    row("sodium chloride", c.sodium_chloride);
+    row("as magnesium chloride", c.magnesium_chloride);
+    row("as magnesium sulphate", c.magnesium_sulphate);
+    row("as potassium chloride", c.potassium_chloride);
+    io.out << "bittern at " << text::fixed(from, 1) << " Be";
+    if (volume) {
+        io.out << ", " << text::fixed(v, 0) << " m3 a year";
+    }
+    io.out << "\n\n" << t.str();
+    if (f) {
+        io.out << "\nevaporated on to " << text::fixed(*to, 1) << " Be, a cubic metre leaves "
+               << text::fixed(f->left, 3) << " m3 and lays down\n\n";
+        text::Table laid({"mineral", "kg/m3"});
+        for (std::size_t k = 0; k < mineral_count; ++k) {
+            if (f->laid[k] > 0) {
+                auto m = static_cast<Mineral>(k);
+                laid.row({std::string(name(m)), text::fixed(kg(f->laid, m), 2)});
+            }
+        }
+        io.out << laid.str();
+    }
     return ok;
 }
 

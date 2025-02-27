@@ -105,3 +105,26 @@ TEST_CASE("wash in seawater, and what a washer refuses") {
     CHECK(run({"wash", "--efficiency", "150"}).code == bl::cli::usage);
     CHECK(run({"wash", "--ratio", "0"}).code == bl::cli::failed);
 }
+
+TEST_CASE("bittern let out over a year, evaporated on") {
+    Ran r = run({"bittern", "--volume", "85000", "--to", "35"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("bittern at 29.0 Be, 85000 m3 a year\n\n"
+                                 "                        kg/m3  t a year\n"
+                                 "magnesium               33.93      2884\n"));
+    CHECK_THAT(r.out, ContainsSubstring("as potassium chloride   20.11      1709\n"));
+    CHECK_THAT(r.out, ContainsSubstring("evaporated on to 35.0 Be, a cubic metre leaves 0.483 m3 "
+                                        "and lays down\n\n"
+                                        "mineral   kg/m3\n"));
+    CHECK_THAT(r.out, ContainsSubstring("halite   144.34\n"));
+}
+
+TEST_CASE("bittern at its own strength, and as a document") {
+    Ran r = run({"bittern", "32"});
+    CHECK_THAT(r.out, StartsWith("bittern at 32.0 Be\n\n                        kg/m3\n"));
+    Ran j = run({"bittern", "--to", "36.5", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"epsomite_kg\": "));
+    CHECK_THAT(j.out, ContainsSubstring("\"magnesium_kg_per_m3\": 33.9"));
+    CHECK(run({"bittern", "--to", "20"}).code == bl::cli::failed);
+    CHECK(run({"bittern", "strong"}).code == bl::cli::usage);
+}

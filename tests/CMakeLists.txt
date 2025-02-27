@@ -11,6 +11,7 @@ include(Catch)
 
 add_executable(bitternline_tests
   activity_test.cpp
+  bittern_test.cpp
   brine_commands_test.cpp
   brine_test.cpp
   capacity_test.cpp
