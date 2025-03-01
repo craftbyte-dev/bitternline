@@ -6,6 +6,7 @@
 #include "bitternline/climate.hpp"
 #include "bitternline/evaporation.hpp"
 #include "bitternline/season.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "commands.hpp"
 
@@ -69,11 +70,18 @@ int penman_command(Args& args, Streams& io) {
     double albedo = args.number("albedo").value_or(0.08);
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(albedo >= 0 && albedo < 1)) {
         throw UsageError("--albedo is a share from 0 up to 1");
     }
     climate::Climate c = climate::load(words[0]);
+    svg::Chart chart;
+    chart.title = "evaporation and rain at " + (c.site.empty() ? words[0] : c.site);
+    chart.y_label = "mm in the month";
+    svg::Series evaporated{
+        strength ? "brine evaporation" : "evaporation", {}, {}, "#d9822b", false, true};
+    svg::Series rained{"rain", {}, {}, "#1f6f8b", false, true};
     double aw = 1;
     if (strength) {
         aw = activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25));
@@ -101,6 +109,11 @@ int penman_command(Args& args, Streams& io) {
         double fresh_month = std::max(0.0, fresh.total) * days;
         double brine_month = std::max(0.0, brine.total) * days;
         double net = (strength ? brine_month : fresh_month) - mo.rain;
+        chart.x_names.emplace_back(climate::month_name(m));
+        evaporated.x.push_back(m);
+        evaporated.y.push_back(1000 * (strength ? brine_month : fresh_month));
+        rained.x.push_back(m);
+        rained.y.push_back(1000 * mo.rain);
         fresh_year += fresh_month;
         brine_year += brine_month;
         net_year += net;
@@ -136,6 +149,10 @@ int penman_command(Args& args, Streams& io) {
     total.push_back(mm(c.annual_rain()));
     total.push_back(mm(net_year));
     t.row(total);
+    if (drawing) {
+        chart.series = {evaporated, rained};
+        save(*drawing, chart.str());
+    }
     if (as_json) {
         json::Value v = document("penman");
         v.put("site", c.site)

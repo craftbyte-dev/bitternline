@@ -146,7 +146,7 @@ constexpr std::array<Command, 21> commands{{
      "down: a magnesium bittern run into a brine near saturation salts it out.",
      mix_command},
     {"penman", "a pond's evaporation month by month by Penman's equation",
-     "FILE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json]",
+     "FILE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json] [--svg FILE]",
      "Works out each month's evaporation from fresh water on the site's climate by Penman's\n"
      "equation, and, with --strength, from a brine of that strength, which holds its water "
      "harder.\n"
@@ -154,7 +154,8 @@ constexpr std::array<Command, 21> commands{{
      "evaporation times 0.7 when the table has it, the rain, and what is left when the rain is "
      "taken\n"
      "from the evaporation. --albedo is the share of sunlight the pond reflects, 0.08 unless "
-     "given.",
+     "given.\n"
+     "--svg draws each month's evaporation and rain as bars.",
      penman_command},
     {"ponds", "the ponds of a works file in the order brine runs through them", "WORKS [--json]",
      "Reads a works file and lists its ponds in the order brine flows through them, each with its\n"

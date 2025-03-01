@@ -39,6 +39,7 @@ add_executable(bitternline_tests
   seepage_test.cpp
   simulate_commands_test.cpp
   simulate_test.cpp
+  svg_test.cpp
   text_test.cpp
   units_test.cpp
   wash_test.cpp

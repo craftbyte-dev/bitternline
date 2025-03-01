@@ -123,6 +123,7 @@ jobs:
           $bin climate examples/south-lagoon.csv --json > out/climate.json
           $bin penman examples/south-lagoon.csv --strength 25.7
           $bin penman examples/south-lagoon.csv --csv > out/penman.csv
+          $bin penman examples/monsoon-flats.csv --strength 25 --svg out/monsoon-penman.svg
           $bin design examples/south-lagoon.csv --production 40000
           $bin design examples/south-lagoon.csv --production 40kt --marks 10,20 --crystallize 26-30 --json > out/design.json
           $bin ponds examples/south-lagoon.ini
@@ -160,6 +161,7 @@ jobs:
           path: |
             out/*.json
             out/*.csv
+            out/*.svg
 
   package:
     name: install and use the package

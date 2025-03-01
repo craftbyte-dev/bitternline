@@ -95,3 +95,20 @@ TEST_CASE("season of a site that never dries") {
     CHECK(run({"season", path.string(), "--albedo", "-1"}).code == bl::cli::usage);
     std::filesystem::remove(path);
 }
+
+TEST_CASE("penman draws the year's evaporation and rain") {
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-penman.svg").string();
+    Ran r = run({"penman", example("south-lagoon.csv"), "--strength", "25", "--svg", path});
+    CHECK(r.code == bl::cli::ok);
+    std::ifstream in(path);
+    std::string drawing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK_THAT(drawing, StartsWith("<svg "));
+    CHECK_THAT(drawing, ContainsSubstring("evaporation and rain at south lagoon"));
+    CHECK_THAT(drawing, ContainsSubstring(">brine evaporation</text>"));
+    CHECK_THAT(drawing, ContainsSubstring(">Dec</text>"));
+    in.close();
+    std::filesystem::remove(path);
+    Ran bad = run({"penman", example("south-lagoon.csv"), "--svg", "/no/such/folder/p.svg"});
+    CHECK(bad.code == bl::cli::failed);
+    CHECK_THAT(bad.err, ContainsSubstring("cannot write /no/such/folder/p.svg"));
+}

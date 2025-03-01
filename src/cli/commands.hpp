@@ -64,6 +64,9 @@ std::pair<double, double> window(const std::string& word);
 /// A percentage option from 0 up to 100, as a share.
 double percent(Args& args, std::string_view name, double fallback);
 
+/// Writes a file as given, an InputError naming it if it cannot be written.
+void save(const std::string& path, const std::string& text);
+
 /// The kilograms of a mineral in a deposit.
 double kg(const Deposit& d, Mineral m);
 

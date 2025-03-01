@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <fstream>
 #include <string>
 
 #include "bitternline/brine.hpp"
@@ -27,6 +28,17 @@ json::Value document(const std::string& kind) {
 
 Brine brine_at(double s, double celsius) {
     return path::brine_at(s, {celsius, brine::seawater_salinity});
+}
+
+void save(const std::string& path, const std::string& text) {
+    std::ofstream out(path, std::ios::binary);
+    if (!out) {
+        throw InputError("cannot write " + path);
+    }
+    out << text;
+    if (!out) {
+        throw InputError("cannot write all of " + path);
+    }
 }
 
 double percent(Args& args, std::string_view name, double fallback) {

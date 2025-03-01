@@ -40,6 +40,7 @@ add_library(bitternline_core
   src/seawater.cpp
   src/seepage.cpp
   src/simulate.cpp
+  src/svg.cpp
   src/text.cpp
   src/units.cpp
   src/wash.cpp
