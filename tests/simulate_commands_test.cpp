@@ -78,3 +78,21 @@ TEST_CASE("simulate refuses runs it cannot make") {
     CHECK(run({"simulate", example("south-lagoon.ini"), "--years", "1.5"}).code == bl::cli::usage);
     CHECK(run({"simulate", "nowhere.ini"}).code == bl::cli::failed);
 }
+
+TEST_CASE("simulate draws each pond's strength through the year") {
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-year.svg").string();
+    Ran r = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--svg", path});
+    CHECK(r.code == bl::cli::ok);
+    std::ifstream in(path);
+    std::string drawing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK_THAT(drawing, ContainsSubstring(">B1</text>"));
+    CHECK_THAT(drawing, ContainsSubstring(">Jul</text>"));
+    std::size_t lines = 0;
+    for (std::size_t at = drawing.find("<polyline"); at != std::string::npos;
+         at = drawing.find("<polyline", at + 1)) {
+        ++lines;
+    }
+    CHECK(lines == 9);
+    in.close();
+    std::filesystem::remove(path);
+}

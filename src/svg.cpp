@@ -59,6 +59,12 @@ std::vector<double> ticks(double low, double high, int wanted) {
     return out;
 }
 
+std::string colour(std::size_t i) {
+    constexpr const char* palette[] = {"#1f6f8b", "#b0413e", "#d9822b", "#3c8d2f", "#7b4f9d",
+                                       "#8c6d31", "#d45d9b", "#4d4d4d", "#2a9d8f", "#a0a032"};
+    return palette[i % 10];
+}
+
 std::string escape(const std::string& text) {
     std::string out;
     for (char c : text) {

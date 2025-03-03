@@ -69,3 +69,9 @@ TEST_CASE("a chart with nothing to draw") {
     nan.series.push_back({"none", {std::nan("")}, {1}});
     CHECK_THROWS_AS(nan.str(), bl::InputError);
 }
+
+TEST_CASE("a palette of colours that goes round") {
+    CHECK(sv::colour(0) == "#1f6f8b");
+    CHECK(sv::colour(10) == sv::colour(0));
+    CHECK(sv::colour(1) != sv::colour(0));
+}

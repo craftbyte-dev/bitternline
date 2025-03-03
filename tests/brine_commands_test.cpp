@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -170,4 +173,17 @@ TEST_CASE("rain on a crystallizer with a crust") {
     CHECK_THAT(j.out, ContainsSubstring("\"dissolved_kg_per_m2\": 6.4"));
     CHECK(run({"rain", "28", "--rain", "20"}).code == bl::cli::usage);
     CHECK(run({"rain", "28", "--depth", "0", "--rain", "20"}).code == bl::cli::failed);
+}
+
+TEST_CASE("evaporate draws the brine left and the water gone") {
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-path.svg").string();
+    Ran r = run({"evaporate", "--svg", path});
+    CHECK(r.code == bl::cli::ok);
+    std::ifstream in(path);
+    std::string drawing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK_THAT(drawing, ContainsSubstring("a cubic metre of seawater evaporated at 25 C"));
+    CHECK_THAT(drawing, ContainsSubstring(">brine left</text>"));
+    CHECK_THAT(drawing, ContainsSubstring(">water evaporated</text>"));
+    in.close();
+    std::filesystem::remove(path);
 }

@@ -135,6 +135,8 @@ jobs:
           $bin harvest --salt 5000 --area 4ha --first --json > out/harvest.json
           $bin simulate examples/south-lagoon.ini
           $bin simulate examples/south-lagoon.ini --years 1 --json > out/simulate.json
+          $bin simulate examples/south-lagoon.ini --years 1 --svg out/simulate.svg
+          $bin evaporate --svg out/evaporate.svg
           $bin season examples/monsoon-flats.csv --strength 25
           $bin season examples/south-lagoon.csv --json > out/season.json
           $bin mix 26:100 33:100

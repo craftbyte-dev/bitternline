@@ -50,6 +50,9 @@ struct Chart {
 /// about `wanted` of them.
 std::vector<double> ticks(double low, double high, int wanted = 6);
 
+/// A colour from a palette of ten that tell apart on white, going round again after the tenth.
+std::string colour(std::size_t i);
+
 /// Text made safe to put in SVG.
 std::string escape(const std::string& text);
 

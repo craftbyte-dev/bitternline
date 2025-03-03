@@ -95,13 +95,16 @@ constexpr std::array<Command, 21> commands{{
      "hectare give, the gypsum laid down with the salt and the bittern let out.",
      design_command},
     {"evaporate", "a cubic metre of seawater taken through the strengths of a pond train",
-     "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--csv] [--json]",
+     "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--csv] [--json] [--svg "
+     "FILE]",
      "Evaporates seawater at --at, 25 C unless given, and stops at each of --marks, degrees Baume\n"
      "rising, from 5 to 33 unless given. At each it gives the brine's gravity, salinity and how\n"
      "many times stronger than seawater it is, the brine left and the water gone, and the "
      "carbonate,\n"
      "gypsum, salt and bittern salts laid down since the strength before. --per scales it to a\n"
-     "volume of seawater taken in; --intake is the strength of that seawater.",
+     "volume of seawater taken in; --intake is the strength of that seawater. --svg draws the "
+     "brine\n"
+     "left and the water gone against the strength.",
      evaporate_command},
     {"harvest", "a season's salt from the crystallizer floor to the stockpile",
      "(WORKS [--climate FILE] | --salt MASS --area AREA) [--floor LEN] [--loss PCT] [--wash PCT] "
@@ -208,7 +211,7 @@ constexpr std::array<Command, 21> commands{{
      "brine and salt lost from the pond in a year.",
      seepage_command},
     {"simulate", "a works run day by day through a year of its weather",
-     "WORKS [--climate FILE] [--years N] [--cold] [--csv] [--json]",
+     "WORKS [--climate FILE] [--years N] [--cold] [--csv] [--json] [--svg FILE]",
      "Runs the works day by day on each month's mean weather: the sun dries every pond at its "
      "brine's\n"
      "water activity, rain falls on it, brine seeps through its floor and minerals come out or go "
@@ -222,7 +225,8 @@ constexpr std::array<Command, 21> commands{{
      "let out and salt laid down, then each pond's strength at each month's end. --cold starts "
      "every\n"
      "pond full of seawater. Exits 3 when salt comes down in ponds before the crystallizers, a\n"
-     "twentieth or more of the crop, or when a pond runs dry.",
+     "twentieth or more of the crop, or when a pond runs dry. --svg draws each pond's strength\n"
+     "through the year.",
      simulate_command},
     {"wash", "salt washed of its bittern, and what washing costs",
      "[--crystallize BE-BE] [--liquor brine|seawater|fresh] [--ratio M3/T] [--efficiency PCT] "

@@ -2,6 +2,7 @@
 
 #include "bitternline/cli.hpp"
 #include "bitternline/simulate.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "commands.hpp"
 
@@ -16,11 +17,29 @@ int simulate_command(Args& args, Streams& io) {
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     climate::Climate c = works_climate(w, climate_path);
     simulate::Result r = simulate::run(w, c, o);
     simulate::Month y = r.year();
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "each pond's strength at the month's end";
+        chart.y_label = "Be";
+        for (int m = 1; m <= 12; ++m) {
+            chart.x_names.emplace_back(climate::month_name(m));
+        }
+        for (std::size_t i = 0; i < r.train.size(); ++i) {
+            svg::Series s{r.train[i]->name, {}, {}, svg::colour(i), false, false};
+            for (const simulate::Month& m : r.months) {
+                s.x.push_back(m.month);
+                s.y.push_back(m.baume[i]);
+            }
+            chart.series.push_back(s);
+        }
+        save(*drawing, chart.str());
+    }
 
     std::vector<std::string> found;
     if (y.salt > 0 && y.stray_salt >= 0.05 * y.salt) {

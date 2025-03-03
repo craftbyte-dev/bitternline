@@ -5,6 +5,7 @@
 #include "bitternline/brine.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/path.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "commands.hpp"
@@ -52,10 +53,29 @@ int evaporate_command(Args& args, Streams& io) {
     }
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     double intake_be = brine::baume(brine::gravity20(o.salinity));
     std::vector<double> marks = marks_option(args, intake_be);
     args.finish(0, 0);
     std::vector<path::Stage> stages = path::evaporate(marks, o);
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "a cubic metre of seawater evaporated at " + text::fixed(o.celsius, 0) + " C";
+        chart.x_label = "Be";
+        chart.y_label = "m3";
+        chart.y_min = 0;
+        chart.y_max = 1;
+        svg::Series left{"brine left", {}, {}, svg::colour(0), false, false};
+        svg::Series gone{"water evaporated", {}, {}, svg::colour(2), true, false};
+        for (const path::Stage& s : stages) {
+            left.x.push_back(s.baume);
+            left.y.push_back(s.volume);
+            gone.x.push_back(s.baume);
+            gone.y.push_back(s.evaporated / 1000);
+        }
+        chart.series = {left, gone};
+        save(*drawing, chart.str());
+    }
 
     if (as_json) {
         json::Value v = document("evaporation");
