@@ -24,6 +24,7 @@ add_executable(bitternline_tests
   design_test.cpp
   evaporation_test.cpp
   examples_test.cpp
+  freeboard_test.cpp
   harvest_test.cpp
   ini_test.cpp
   json_test.cpp

@@ -147,6 +147,8 @@ jobs:
           $bin wash
           $bin wash --liquor seawater --ratio 0.8 --json > out/wash.json
           $bin bittern --volume 85000 --to 35
+          $bin freeboard --wind 15 --fetch 400 --depth 0.25
+          $bin freeboard --works examples/south-lagoon.ini --wind 18 --json > out/freeboard.json
           $bin bittern 32 --to 36.5 --json > out/bittern.json
           expect 3 $bin log examples/south-lagoon-readings.csv --works examples/south-lagoon.ini
           expect 2 $bin

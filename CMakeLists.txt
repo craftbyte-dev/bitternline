@@ -28,6 +28,7 @@ add_library(bitternline_core
   src/date.cpp
   src/design.cpp
   src/evaporation.cpp
+  src/freeboard.cpp
   src/harvest.cpp
   src/ini.cpp
   src/json.cpp

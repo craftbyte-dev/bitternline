@@ -1,9 +1,11 @@
+#include <cmath>
 #include <string>
 
 #include "bitternline/capacity.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/freeboard.hpp"
 #include "bitternline/harvest.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
@@ -230,6 +232,86 @@ int harvest_command(Args& args, Streams& io) {
                                       " m high, " + text::fixed(st.length, 0) + " m of ridge"},
                 });
     facts(io.out, rows);
+    return ok;
+}
+
+int freeboard_command(Args& args, Streams& io) {
+    auto wind = args.quantity("wind", units::Kind::speed);
+    auto fetch = args.quantity("fetch", units::Kind::length);
+    auto depth = args.quantity("depth", units::Kind::length);
+    auto works_path = args.option("works");
+    freeboard::Exposure e{};
+    e.slope = args.number("slope").value_or(3);
+    e.roughness = args.number("roughness").value_or(0.8);
+    double allowance = args.quantity("allowance", units::Kind::length).value_or(0.15);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!wind) {
+        throw UsageError("give the --wind the dikes must stand");
+    }
+    e.wind = *wind;
+    struct Row {
+        std::string pond;
+        freeboard::Exposure exposure;
+    };
+    std::vector<Row> rows;
+    if (works_path) {
+        if (fetch || depth) {
+            throw UsageError("give a works file or a fetch and depth, not both");
+        }
+        works::Works w = works::load(*works_path);
+        for (const works::Pond* p : w.train()) {
+            freeboard::Exposure x = e;
+            x.fetch = std::sqrt(2 * p->area);
+            x.depth = p->depth;
+            rows.push_back({p->name, x});
+        }
+    } else {
+        if (!fetch || !depth) {
+            throw UsageError("give the --fetch and --depth, or a --works file");
+        }
+        e.fetch = *fetch;
+        e.depth = *depth;
+        rows.push_back({"", e});
+    }
+    json::Value list = json::Value::array();
+    text::Table t(
+        {"pond", "fetch m", "depth m", "setup m", "wave m", "period s", "run-up m", "freeboard m"});
+    for (const Row& r : rows) {
+        freeboard::Freeboard f = freeboard::needed(r.exposure, allowance);
+        t.row({r.pond, text::fixed(r.exposure.fetch, 0), text::fixed(r.exposure.depth, 2),
+               text::fixed(f.setup, 3), text::fixed(f.waves.height, 2),
+               text::fixed(f.waves.period, 1), text::fixed(f.runup, 2), text::fixed(f.total, 2)});
+        json::Value j = json::Value::object();
+        j.put("pond", r.pond)
+            .put("fetch_m", r.exposure.fetch)
+            .put("depth_m", r.exposure.depth)
+            .put("setup_m", f.setup)
+            .put("wave_height_m", f.waves.height)
+            .put("wave_period_s", f.waves.period)
+            .put("runup_m", f.runup)
+            .put("freeboard_m", f.total);
+        list.add(j);
+    }
+    if (as_json) {
+        json::Value v = document("freeboard");
+        v.put("wind_m_per_s", e.wind).put("allowance_m", allowance).put("dikes", list);
+        io.out << v.str();
+        return ok;
+    }
+    if (!works_path) {
+        freeboard::Freeboard f = freeboard::needed(rows.front().exposure, allowance);
+        facts(io.out, {
+                          {"wind setup", text::fixed(f.setup, 3) + " m"},
+                          {"waves", text::fixed(f.waves.height, 2) + " m high, " +
+                                        text::fixed(f.waves.period, 1) + " s apart"},
+                          {"run-up", text::fixed(f.runup, 2) + " m"},
+                          {"allowance", text::fixed(allowance, 2) + " m"},
+                          {"freeboard", text::fixed(f.total, 2) + " m above still brine"},
+                      });
+        return ok;
+    }
+    io.out << "dikes against a wind of " << text::fixed(e.wind, 1) << " m/s\n\n" << t.str();
     return ok;
 }
 

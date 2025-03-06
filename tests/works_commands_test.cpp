@@ -122,3 +122,37 @@ TEST_CASE("seepage refuses a floor it cannot work out") {
     CHECK(run({"seepage", "--conductivity", "x", "--liner", "0.5"}).code == bl::cli::usage);
     CHECK(run({"seepage", "--conductivity", "0", "--liner", "0.5"}).code == bl::cli::failed);
 }
+
+TEST_CASE("freeboard of one crystallizer dike") {
+    Ran r = run({"freeboard", "--wind", "15", "--fetch", "400", "--depth", "0.25"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "wind setup  0.074 m\n"
+          "waves       0.10 m high, 1.0 s apart\n"
+          "run-up      0.11 m\n"
+          "allowance   0.15 m\n"
+          "freeboard   0.33 m above still brine\n");
+}
+
+TEST_CASE("freeboard of every dike in a works") {
+    Ran r = run({"freeboard", "--works", example("south-lagoon.ini"), "--wind", "18"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("dikes against a wind of 18.0 m/s\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("P1       1183     0.60    0.132    0.21       1.5      "
+                                        "0.23         0.51\n"));
+    Ran j =
+        run({"freeboard", "--works", example("south-lagoon.ini"), "--wind", "40km/h", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"wind_m_per_s\": 11.1"));
+    CHECK_THAT(j.out, ContainsSubstring("\"pond\": \"B1\""));
+}
+
+TEST_CASE("freeboard refuses what it cannot work out") {
+    CHECK(run({"freeboard", "--fetch", "400", "--depth", "0.25"}).code == bl::cli::usage);
+    CHECK(run({"freeboard", "--wind", "15", "--fetch", "400"}).code == bl::cli::usage);
+    CHECK(
+        run({"freeboard", "--wind", "15", "--works", example("south-lagoon.ini"), "--fetch", "400"})
+            .code == bl::cli::usage);
+    CHECK(
+        run({"freeboard", "--wind", "15", "--fetch", "400", "--depth", "0.25", "--roughness", "2"})
+            .code == bl::cli::failed);
+}
