@@ -156,3 +156,31 @@ TEST_CASE("freeboard refuses what it cannot work out") {
         run({"freeboard", "--wind", "15", "--fetch", "400", "--depth", "0.25", "--roughness", "2"})
             .code == bl::cli::failed);
 }
+
+TEST_CASE("pump a year's seawater into the intake") {
+    Ran r = run({"pump", "--flow", "900", "--lift", "2.5", "--length", "300", "--diameter", "400mm",
+                 "--volume", "3300000", "--price", "0.15"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "brine            3.5 Be (1.0248 sg, 35.2 g/kg)\n"
+          "velocity         1.99 m/s, Reynolds number 845847\n"
+          "friction factor  0.0140\n"
+          "head             5.63 m: 2.50 lift, 2.13 pipe, 1.01 fittings\n"
+          "power            14.1 kW to the brine, 20.2 kW at the motor\n"
+          "energy           73929 kWh for 3300000 m3, 3667 hours running\n"
+          "cost             11089\n");
+}
+
+TEST_CASE("pump brine between ponds, as a document, and what it refuses") {
+    Ran j = run({"pump", "--flow", "50l/s", "--lift", "1", "--length", "120", "--diameter", "250mm",
+                 "--strength", "25", "--efficiency", "60", "--json"});
+    CHECK(j.code == bl::cli::ok);
+    CHECK_THAT(j.out, ContainsSubstring("\"flow_m3_per_h\": 180.0"));
+    CHECK_THAT(j.out, ContainsSubstring("\"drawn_kw\": "));
+    CHECK(run({"pump", "--flow", "900", "--lift", "2"}).code == bl::cli::usage);
+    CHECK(run({"pump", "--flow", "900", "--lift", "2", "--length", "300", "--diameter", "0.4",
+               "--efficiency", "0"})
+              .code == bl::cli::usage);
+    CHECK(run({"pump", "--flow", "900", "--lift", "-2", "--length", "300", "--diameter", "0.4"})
+              .code == bl::cli::failed);
+}

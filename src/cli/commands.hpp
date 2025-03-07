@@ -89,6 +89,7 @@ int minerals_command(Args& args, Streams& io);
 int mix_command(Args& args, Streams& io);
 int penman_command(Args& args, Streams& io);
 int ponds_command(Args& args, Streams& io);
+int pump_command(Args& args, Streams& io);
 int purity_command(Args& args, Streams& io);
 int rain_command(Args& args, Streams& io);
 int season_command(Args& args, Streams& io);

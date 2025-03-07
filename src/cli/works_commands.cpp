@@ -1,12 +1,14 @@
 #include <cmath>
 #include <string>
 
+#include "bitternline/brine.hpp"
 #include "bitternline/capacity.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/freeboard.hpp"
 #include "bitternline/harvest.hpp"
+#include "bitternline/pump.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "bitternline/works.hpp"
@@ -312,6 +314,79 @@ int freeboard_command(Args& args, Streams& io) {
         return ok;
     }
     io.out << "dikes against a wind of " << text::fixed(e.wind, 1) << " m/s\n\n" << t.str();
+    return ok;
+}
+
+int pump_command(Args& args, Streams& io) {
+    auto flow = args.quantity("flow", units::Kind::flow);
+    auto lift = args.quantity("lift", units::Kind::length);
+    auto length = args.quantity("length", units::Kind::length);
+    auto diameter = args.quantity("diameter", units::Kind::length);
+    pump::Duty d{};
+    d.roughness = args.quantity("roughness", units::Kind::length).value_or(5e-5);
+    d.minor = args.number("minor").value_or(5);
+    if (auto s = args.option("strength")) {
+        d.salinity = strength_word(*s, "--strength");
+    }
+    d.celsius = args.quantity("at", units::Kind::temperature).value_or(25);
+    auto efficiency = args.number("efficiency");
+    auto volume = args.quantity("volume", units::Kind::volume);
+    auto price = args.number("price");
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!flow || !lift || !length || !diameter) {
+        throw UsageError("give the --flow, the --lift, and the pipe's --length and --diameter");
+    }
+    if (efficiency && !(*efficiency > 0 && *efficiency <= 100)) {
+        throw UsageError("--efficiency is a percentage, more than nothing and at most 100");
+    }
+    d.flow = *flow;
+    d.lift = *lift;
+    d.length = *length;
+    d.diameter = *diameter;
+    d.efficiency = efficiency.value_or(70) / 100;
+    pump::Result r = pump::work(d);
+    double kwh = volume ? pump::energy(d, *volume) / 3.6e6 : 0;
+    if (as_json) {
+        json::Value v = document("pump");
+        v.put("flow_m3_per_h", d.flow * 3600)
+            .put("velocity_m_per_s", r.velocity)
+            .put("reynolds", r.reynolds)
+            .put("friction_factor", r.friction)
+            .put("wall_loss_m", r.wall_loss)
+            .put("fitting_loss_m", r.fitting_loss)
+            .put("head_m", r.head)
+            .put("hydraulic_kw", r.hydraulic / 1000)
+            .put("drawn_kw", r.drawn / 1000);
+        if (volume) {
+            v.put("volume_m3", *volume).put("energy_kwh", kwh);
+            if (price) {
+                v.put("cost", kwh * *price);
+            }
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"brine", brine::show_strength(d.salinity)},
+        {"velocity",
+         text::fixed(r.velocity, 2) + " m/s, Reynolds number " + text::fixed(r.reynolds, 0)},
+        {"friction factor", text::fixed(r.friction, 4)},
+        {"head", text::fixed(r.head, 2) + " m: " + text::fixed(d.lift, 2) + " lift, " +
+                     text::fixed(r.wall_loss, 2) + " pipe, " + text::fixed(r.fitting_loss, 2) +
+                     " fittings"},
+        {"power", text::fixed(r.hydraulic / 1000, 1) + " kW to the brine, " +
+                      text::fixed(r.drawn / 1000, 1) + " kW at the motor"},
+    };
+    if (volume) {
+        rows.emplace_back("energy", text::fixed(kwh, 0) + " kWh for " + text::fixed(*volume, 0) +
+                                        " m3, " + text::fixed(*volume / d.flow / 3600, 0) +
+                                        " hours running");
+        if (price) {
+            rows.emplace_back("cost", text::fixed(kwh * *price, 0));
+        }
+    }
+    facts(io.out, rows);
     return ok;
 }
 
