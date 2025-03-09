@@ -9,6 +9,7 @@
 #include "bitternline/freeboard.hpp"
 #include "bitternline/harvest.hpp"
 #include "bitternline/pump.hpp"
+#include "bitternline/sluice.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "bitternline/works.hpp"
@@ -385,6 +386,67 @@ int pump_command(Args& args, Streams& io) {
         if (price) {
             rows.emplace_back("cost", text::fixed(kwh * *price, 0));
         }
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
+int sluice_command(Args& args, Streams& io) {
+    auto weir = args.quantity("weir", units::Kind::length);
+    auto head = args.quantity("head", units::Kind::length);
+    double tail = args.quantity("tail", units::Kind::length).value_or(0);
+    auto gate = args.quantity("gate", units::Kind::area);
+    auto drop = args.quantity("drop", units::Kind::length);
+    auto from = args.quantity("from", units::Kind::area);
+    auto to = args.quantity("to", units::Kind::area);
+    auto volume = args.quantity("volume", units::Kind::volume);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (weir.has_value() == gate.has_value()) {
+        throw UsageError("give a --weir's width or a --gate's opening");
+    }
+    json::Value v = document("sluice");
+    std::vector<std::pair<std::string, std::string>> rows;
+    double q = 0;
+    if (weir) {
+        if (!head) {
+            throw UsageError("give the --head of brine over the weir's crest");
+        }
+        q = sluice::weir(*weir, *head, tail);
+        v.put("weir_m", *weir).put("head_m", *head).put("tail_m", tail);
+        rows.emplace_back("weir", text::fixed(*weir, 2) + " m wide, " +
+                                      text::fixed(100 * *head, 1) + " cm over its crest" +
+                                      (tail > 0 ? ", " + text::fixed(100 * tail, 1) + " cm below"
+                                                : std::string()));
+    } else {
+        if (!drop) {
+            throw UsageError("give the --drop between the two sides of the gate");
+        }
+        q = sluice::gate(*gate, *drop);
+        v.put("gate_m2", *gate).put("drop_m", *drop);
+        rows.emplace_back("gate", text::fixed(*gate, 3) + " m2 open under a drop of " +
+                                      text::fixed(100 * *drop, 1) + " cm");
+    }
+    v.put("flow_m3_per_s", q);
+    rows.emplace_back("flow",
+                      text::fixed(q, 3) + " m3/s, " + text::fixed(q * 3600, 0) + " m3 an hour");
+    if (gate && from && to) {
+        double level = sluice::level_out(*gate, *drop, *from, *to);
+        double half = sluice::partly(*gate, *drop, *drop / 2, *from, *to);
+        v.put("level_out_s", level).put("halve_s", half);
+        rows.emplace_back("level", "in " + units::duration(level) + ", the drop halved in " +
+                                       units::duration(half));
+    } else if (from || to) {
+        throw UsageError("give both ponds' areas, --from and --to, with a gate");
+    }
+    if (volume) {
+        v.put("volume_m3", *volume).put("time_s", *volume / q);
+        rows.emplace_back("to let " + text::fixed(*volume, 0) + " m3 through",
+                          units::duration(*volume / q) + " at that flow");
+    }
+    if (as_json) {
+        io.out << v.str();
+        return ok;
     }
     facts(io.out, rows);
     return ok;

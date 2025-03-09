@@ -184,3 +184,30 @@ TEST_CASE("pump brine between ponds, as a document, and what it refuses") {
     CHECK(run({"pump", "--flow", "900", "--lift", "-2", "--length", "300", "--diameter", "0.4"})
               .code == bl::cli::failed);
 }
+
+TEST_CASE("sluice over a drowned weir") {
+    Ran r =
+        run({"sluice", "--weir", "1.2", "--head", "0.15", "--tail", "0.05", "--volume", "5000"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "weir                    1.20 m wide, 15.0 cm over its crest, 5.0 cm below\n"
+          "flow                    0.099 m3/s, 355 m3 an hour\n"
+          "to let 5000 m3 through  14.1 h at that flow\n");
+}
+
+TEST_CASE("sluice through a gate until two ponds come level") {
+    Ran r = run({"sluice", "--gate", "0.25m2", "--drop", "0.2", "--from", "40ha", "--to", "20ha"});
+    CHECK(r.out ==
+          "gate   0.250 m2 open under a drop of 20.0 cm\n"
+          "flow   0.297 m3/s, 1070 m3 an hour\n"
+          "level  in 2.1 d, the drop halved in 14.6 h\n");
+    Ran j = run({"sluice", "--gate", "0.25m2", "--drop", "0.2", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"flow_m3_per_s\": 0.297"));
+    CHECK(run({"sluice", "--head", "0.1"}).code == bl::cli::usage);
+    CHECK(run({"sluice", "--weir", "1", "--gate", "1m2"}).code == bl::cli::usage);
+    CHECK(run({"sluice", "--weir", "1"}).code == bl::cli::usage);
+    CHECK(run({"sluice", "--gate", "1m2"}).code == bl::cli::usage);
+    CHECK(run({"sluice", "--gate", "1m2", "--drop", "0.1", "--from", "4ha"}).code ==
+          bl::cli::usage);
+    CHECK(run({"sluice", "--weir", "1", "--head", "0.1", "--tail", "0.2"}).code == bl::cli::failed);
+}
