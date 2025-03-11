@@ -1,0 +1,231 @@
+#include <cmath>
+#include <string>
+
+#include "bitternline/brine.hpp"
+#include "bitternline/cli.hpp"
+#include "bitternline/error.hpp"
+#include "bitternline/freeboard.hpp"
+#include "bitternline/pump.hpp"
+#include "bitternline/sluice.hpp"
+#include "bitternline/text.hpp"
+#include "bitternline/units.hpp"
+#include "bitternline/works.hpp"
+#include "commands.hpp"
+
+namespace bl::cli {
+
+int freeboard_command(Args& args, Streams& io) {
+    auto wind = args.quantity("wind", units::Kind::speed);
+    auto fetch = args.quantity("fetch", units::Kind::length);
+    auto depth = args.quantity("depth", units::Kind::length);
+    auto works_path = args.option("works");
+    freeboard::Exposure e{};
+    e.slope = args.number("slope").value_or(3);
+    e.roughness = args.number("roughness").value_or(0.8);
+    double allowance = args.quantity("allowance", units::Kind::length).value_or(0.15);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!wind) {
+        throw UsageError("give the --wind the dikes must stand");
+    }
+    e.wind = *wind;
+    struct Row {
+        std::string pond;
+        freeboard::Exposure exposure;
+    };
+    std::vector<Row> rows;
+    if (works_path) {
+        if (fetch || depth) {
+            throw UsageError("give a works file or a fetch and depth, not both");
+        }
+        works::Works w = works::load(*works_path);
+        for (const works::Pond* p : w.train()) {
+            freeboard::Exposure x = e;
+            x.fetch = std::sqrt(2 * p->area);
+            x.depth = p->depth;
+            rows.push_back({p->name, x});
+        }
+    } else {
+        if (!fetch || !depth) {
+            throw UsageError("give the --fetch and --depth, or a --works file");
+        }
+        e.fetch = *fetch;
+        e.depth = *depth;
+        rows.push_back({"", e});
+    }
+    json::Value list = json::Value::array();
+    text::Table t(
+        {"pond", "fetch m", "depth m", "setup m", "wave m", "period s", "run-up m", "freeboard m"});
+    for (const Row& r : rows) {
+        freeboard::Freeboard f = freeboard::needed(r.exposure, allowance);
+        t.row({r.pond, text::fixed(r.exposure.fetch, 0), text::fixed(r.exposure.depth, 2),
+               text::fixed(f.setup, 3), text::fixed(f.waves.height, 2),
+               text::fixed(f.waves.period, 1), text::fixed(f.runup, 2), text::fixed(f.total, 2)});
+        json::Value j = json::Value::object();
+        j.put("pond", r.pond)
+            .put("fetch_m", r.exposure.fetch)
+            .put("depth_m", r.exposure.depth)
+            .put("setup_m", f.setup)
+            .put("wave_height_m", f.waves.height)
+            .put("wave_period_s", f.waves.period)
+            .put("runup_m", f.runup)
+            .put("freeboard_m", f.total);
+        list.add(j);
+    }
+    if (as_json) {
+        json::Value v = document("freeboard");
+        v.put("wind_m_per_s", e.wind).put("allowance_m", allowance).put("dikes", list);
+        io.out << v.str();
+        return ok;
+    }
+    if (!works_path) {
+        freeboard::Freeboard f = freeboard::needed(rows.front().exposure, allowance);
+        facts(io.out, {
+                          {"wind setup", text::fixed(f.setup, 3) + " m"},
+                          {"waves", text::fixed(f.waves.height, 2) + " m high, " +
+                                        text::fixed(f.waves.period, 1) + " s apart"},
+                          {"run-up", text::fixed(f.runup, 2) + " m"},
+                          {"allowance", text::fixed(allowance, 2) + " m"},
+                          {"freeboard", text::fixed(f.total, 2) + " m above still brine"},
+                      });
+        return ok;
+    }
+    io.out << "dikes against a wind of " << text::fixed(e.wind, 1) << " m/s\n\n" << t.str();
+    return ok;
+}
+
+int pump_command(Args& args, Streams& io) {
+    auto flow = args.quantity("flow", units::Kind::flow);
+    auto lift = args.quantity("lift", units::Kind::length);
+    auto length = args.quantity("length", units::Kind::length);
+    auto diameter = args.quantity("diameter", units::Kind::length);
+    pump::Duty d{};
+    d.roughness = args.quantity("roughness", units::Kind::length).value_or(5e-5);
+    d.minor = args.number("minor").value_or(5);
+    if (auto s = args.option("strength")) {
+        d.salinity = strength_word(*s, "--strength");
+    }
+    d.celsius = args.quantity("at", units::Kind::temperature).value_or(25);
+    auto efficiency = args.number("efficiency");
+    auto volume = args.quantity("volume", units::Kind::volume);
+    auto price = args.number("price");
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!flow || !lift || !length || !diameter) {
+        throw UsageError("give the --flow, the --lift, and the pipe's --length and --diameter");
+    }
+    if (efficiency && !(*efficiency > 0 && *efficiency <= 100)) {
+        throw UsageError("--efficiency is a percentage, more than nothing and at most 100");
+    }
+    d.flow = *flow;
+    d.lift = *lift;
+    d.length = *length;
+    d.diameter = *diameter;
+    d.efficiency = efficiency.value_or(70) / 100;
+    pump::Result r = pump::work(d);
+    double kwh = volume ? pump::energy(d, *volume) / 3.6e6 : 0;
+    if (as_json) {
+        json::Value v = document("pump");
+        v.put("flow_m3_per_h", d.flow * 3600)
+            .put("velocity_m_per_s", r.velocity)
+            .put("reynolds", r.reynolds)
+            .put("friction_factor", r.friction)
+            .put("wall_loss_m", r.wall_loss)
+            .put("fitting_loss_m", r.fitting_loss)
+            .put("head_m", r.head)
+            .put("hydraulic_kw", r.hydraulic / 1000)
+            .put("drawn_kw", r.drawn / 1000);
+        if (volume) {
+            v.put("volume_m3", *volume).put("energy_kwh", kwh);
+            if (price) {
+                v.put("cost", kwh * *price);
+            }
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"brine", brine::show_strength(d.salinity)},
+        {"velocity",
+         text::fixed(r.velocity, 2) + " m/s, Reynolds number " + text::fixed(r.reynolds, 0)},
+        {"friction factor", text::fixed(r.friction, 4)},
+        {"head", text::fixed(r.head, 2) + " m: " + text::fixed(d.lift, 2) + " lift, " +
+                     text::fixed(r.wall_loss, 2) + " pipe, " + text::fixed(r.fitting_loss, 2) +
+                     " fittings"},
+        {"power", text::fixed(r.hydraulic / 1000, 1) + " kW to the brine, " +
+                      text::fixed(r.drawn / 1000, 1) + " kW at the motor"},
+    };
+    if (volume) {
+        rows.emplace_back("energy", text::fixed(kwh, 0) + " kWh for " + text::fixed(*volume, 0) +
+                                        " m3, " + text::fixed(*volume / d.flow / 3600, 0) +
+                                        " hours running");
+        if (price) {
+            rows.emplace_back("cost", text::fixed(kwh * *price, 0));
+        }
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
+int sluice_command(Args& args, Streams& io) {
+    auto weir = args.quantity("weir", units::Kind::length);
+    auto head = args.quantity("head", units::Kind::length);
+    double tail = args.quantity("tail", units::Kind::length).value_or(0);
+    auto gate = args.quantity("gate", units::Kind::area);
+    auto drop = args.quantity("drop", units::Kind::length);
+    auto from = args.quantity("from", units::Kind::area);
+    auto to = args.quantity("to", units::Kind::area);
+    auto volume = args.quantity("volume", units::Kind::volume);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (weir.has_value() == gate.has_value()) {
+        throw UsageError("give a --weir's width or a --gate's opening");
+    }
+    json::Value v = document("sluice");
+    std::vector<std::pair<std::string, std::string>> rows;
+    double q = 0;
+    if (weir) {
+        if (!head) {
+            throw UsageError("give the --head of brine over the weir's crest");
+        }
+        q = sluice::weir(*weir, *head, tail);
+        v.put("weir_m", *weir).put("head_m", *head).put("tail_m", tail);
+        rows.emplace_back("weir", text::fixed(*weir, 2) + " m wide, " +
+                                      text::fixed(100 * *head, 1) + " cm over its crest" +
+                                      (tail > 0 ? ", " + text::fixed(100 * tail, 1) + " cm below"
+                                                : std::string()));
+    } else {
+        if (!drop) {
+            throw UsageError("give the --drop between the two sides of the gate");
+        }
+        q = sluice::gate(*gate, *drop);
+        v.put("gate_m2", *gate).put("drop_m", *drop);
+        rows.emplace_back("gate", text::fixed(*gate, 3) + " m2 open under a drop of " +
+                                      text::fixed(100 * *drop, 1) + " cm");
+    }
+    v.put("flow_m3_per_s", q);
+    rows.emplace_back("flow",
+                      text::fixed(q, 3) + " m3/s, " + text::fixed(q * 3600, 0) + " m3 an hour");
+    if (gate && from && to) {
+        double level = sluice::level_out(*gate, *drop, *from, *to);
+        double half = sluice::partly(*gate, *drop, *drop / 2, *from, *to);
+        v.put("level_out_s", level).put("halve_s", half);
+        rows.emplace_back("level", "in " + units::duration(level) + ", the drop halved in " +
+                                       units::duration(half));
+    } else if (from || to) {
+        throw UsageError("give both ponds' areas, --from and --to, with a gate");
+    }
+    if (volume) {
+        v.put("volume_m3", *volume).put("time_s", *volume / q);
+        rows.emplace_back("to let " + text::fixed(*volume, 0) + " m3 through",
+                          units::duration(*volume / q) + " at that flow");
+    }
+    if (as_json) {
+        io.out << v.str();
+        return ok;
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
+}  // namespace bl::cli
