@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 24> commands{{
+constexpr std::array<Command, 25> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -106,6 +106,13 @@ constexpr std::array<Command, 24> commands{{
      "brine\n"
      "left and the water gone against the strength.",
      evaporate_command},
+    {"explain", "short notes on the ideas the program rests on", "[TOPIC] [--all] [--json]",
+     "With no topic, lists the topics. With one, prints its note; --all prints every note in "
+     "turn.\n"
+     "The topics are degrees Baume, the order salts come out, water activity, Penman's equation, "
+     "the\n"
+     "pond train, running a crystallizer, seepage and the bittern.",
+     explain_command},
     {"freeboard", "how high a dike must stand above the brine in a wind",
      "(--fetch LEN --depth LEN | --works FILE) --wind SPEED [--slope H] [--roughness SHARE] "
      "[--allowance LEN] [--json]",
@@ -303,7 +310,7 @@ constexpr std::array<Group, 5> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"salt", {"harvest", "purity", "wash", "bittern", "", "", "", ""}},
-    {"the log", {"log", "", "", "", "", "", "", ""}},
+    {"the log", {"log", "explain", "", "", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

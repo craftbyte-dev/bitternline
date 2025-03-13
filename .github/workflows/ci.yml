@@ -150,6 +150,11 @@ jobs:
           $bin freeboard --wind 15 --fetch 400 --depth 0.25
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15
           $bin sluice --weir 1.2 --head 0.15 --tail 0.05 --volume 5000
+          $bin explain
+          $bin explain penman
+          $bin explain --all
+          $bin explain --json > out/explain.json
+          expect 2 $bin explain tides
           $bin sluice --gate 0.25m2 --drop 0.2 --from 40ha --to 20ha --json > out/sluice.json
           $bin pump --flow 50l/s --lift 1 --length 120 --diameter 250mm --strength 25 --json > out/pump.json
           $bin freeboard --works examples/south-lagoon.ini --wind 18 --json > out/freeboard.json

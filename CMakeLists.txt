@@ -45,6 +45,7 @@ add_library(bitternline_core
   src/sluice.cpp
   src/svg.cpp
   src/text.cpp
+  src/topics.cpp
   src/units.cpp
   src/wash.cpp
   src/works.cpp)
@@ -68,6 +69,7 @@ add_library(bitternline_cli
   src/cli/common.cpp
   src/cli/design_commands.cpp
   src/cli/evaporation_commands.cpp
+  src/cli/explain_commands.cpp
   src/cli/hydraulics_commands.cpp
   src/cli/mixing_commands.cpp
   src/cli/readings_commands.cpp

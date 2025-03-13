@@ -44,6 +44,7 @@ add_executable(bitternline_tests
   sluice_test.cpp
   svg_test.cpp
   text_test.cpp
+  topics_test.cpp
   units_test.cpp
   wash_test.cpp
   works_commands_test.cpp
