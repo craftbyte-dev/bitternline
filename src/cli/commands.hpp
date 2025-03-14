@@ -76,6 +76,7 @@ double bittern_kg(const Deposit& d);
 int activity_command(Args& args, Streams& io);
 int bittern_command(Args& args, Streams& io);
 int capacity_command(Args& args, Streams& io);
+int check_command(Args& args, Streams& io);
 int climate_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);

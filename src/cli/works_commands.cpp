@@ -1,6 +1,7 @@
 #include <string>
 
 #include "bitternline/capacity.hpp"
+#include "bitternline/check.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
@@ -151,6 +152,36 @@ int capacity_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return short_of ? findings : ok;
+}
+
+int check_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    std::vector<check::Finding> found = check::review(w);
+    std::string name = w.name.empty() ? words[0] : w.name;
+    if (as_json) {
+        json::Value v = document("check");
+        json::Value list = json::Value::array();
+        for (const check::Finding& f : found) {
+            json::Value r = json::Value::object();
+            r.put("pond", f.pond).put("message", f.message);
+            list.add(r);
+        }
+        v.put("works", w.name).put("findings", list);
+        io.out << v.str();
+        return found.empty() ? ok : findings;
+    }
+    if (found.empty()) {
+        io.out << name << ": nothing to look at\n";
+        return ok;
+    }
+    io.out << name << ":\n";
+    for (const check::Finding& f : found) {
+        io.out << "  " << (f.pond.empty() ? "the works" : "pond " + f.pond) << " " << f.message
+               << "\n";
+    }
+    return findings;
 }
 
 }  // namespace bl::cli

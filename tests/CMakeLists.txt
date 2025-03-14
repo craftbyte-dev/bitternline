@@ -15,6 +15,7 @@ add_executable(bitternline_tests
   brine_commands_test.cpp
   brine_test.cpp
   capacity_test.cpp
+  check_test.cpp
   cli_test.cpp
   climate_commands_test.cpp
   climate_test.cpp

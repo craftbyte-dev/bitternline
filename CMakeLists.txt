@@ -23,6 +23,7 @@ add_library(bitternline_core
   src/bittern.cpp
   src/brine.cpp
   src/capacity.cpp
+  src/check.cpp
   src/climate.cpp
   src/csv.cpp
   src/date.cpp
