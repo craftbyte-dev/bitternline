@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 26> commands{{
+constexpr std::array<Command, 27> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -232,6 +232,13 @@ constexpr std::array<Command, 26> commands{{
      "is\n"
      "gone; gives the salt dissolved from each square metre and the crust left.",
      rain_command},
+    {"report", "a works written up as a Markdown document", "WORKS [--climate FILE] [--out FILE]",
+     "Writes up a works in Markdown on the climate its file names or --climate: its ponds, what "
+     "the\n"
+     "review names, what it can make and what holds it back, a season's harvest and the salt's "
+     "make\n"
+     "up, and a year run day by day after one to settle. Prints it, or writes it to --out.",
+     report_command},
     {"season", "the months that dry a pond, and the longest run of them",
      "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
      "Works out each month's evaporation from a pond of fresh water, or of brine at --strength, "
@@ -319,7 +326,7 @@ constexpr std::array<Group, 5> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"salt", {"harvest", "purity", "wash", "bittern", "", "", "", ""}},
-    {"the log", {"log", "check", "explain", "", "", "", "", ""}},
+    {"the log", {"log", "check", "report", "explain", "", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

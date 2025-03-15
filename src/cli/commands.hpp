@@ -94,6 +94,7 @@ int ponds_command(Args& args, Streams& io);
 int pump_command(Args& args, Streams& io);
 int purity_command(Args& args, Streams& io);
 int rain_command(Args& args, Streams& io);
+int report_command(Args& args, Streams& io);
 int season_command(Args& args, Streams& io);
 int seepage_command(Args& args, Streams& io);
 int simulate_command(Args& args, Streams& io);

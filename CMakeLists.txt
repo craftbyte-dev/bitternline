@@ -40,6 +40,7 @@ add_library(bitternline_core
   src/pump.cpp
   src/purity.cpp
   src/readings.cpp
+  src/report.cpp
   src/seawater.cpp
   src/seepage.cpp
   src/simulate.cpp

@@ -36,6 +36,7 @@ add_executable(bitternline_tests
   purity_test.cpp
   readings_commands_test.cpp
   readings_test.cpp
+  report_test.cpp
   salt_commands_test.cpp
   season_test.cpp
   seawater_test.cpp

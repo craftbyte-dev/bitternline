@@ -5,6 +5,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/report.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/works.hpp"
 #include "commands.hpp"
@@ -182,6 +183,20 @@ int check_command(Args& args, Streams& io) {
                << "\n";
     }
     return findings;
+}
+
+int report_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    auto out = args.option("out");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    std::string md = report::markdown(w, works_climate(w, climate_path));
+    if (out) {
+        save(*out, md);
+        return ok;
+    }
+    io.out << md;
+    return ok;
 }
 
 }  // namespace bl::cli

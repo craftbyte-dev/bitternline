@@ -152,6 +152,8 @@ jobs:
           $bin sluice --weir 1.2 --head 0.15 --tail 0.05 --volume 5000
           $bin check examples/south-lagoon.ini
           $bin check examples/south-lagoon.ini --json > out/check.json
+          $bin report examples/south-lagoon.ini --out out/south-lagoon.md
+          $bin report examples/south-lagoon.ini > /dev/null
           $bin explain
           $bin explain penman
           $bin explain --all
@@ -177,6 +179,7 @@ jobs:
             out/*.json
             out/*.csv
             out/*.svg
+            out/*.md
 
   package:
     name: install and use the package
