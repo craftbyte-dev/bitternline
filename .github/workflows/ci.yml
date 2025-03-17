@@ -138,6 +138,8 @@ jobs:
           $bin simulate examples/south-lagoon.ini --years 1 --svg out/simulate.svg
           $bin evaporate --svg out/evaporate.svg
           $bin season examples/monsoon-flats.csv --strength 25
+          $bin temperature examples/south-lagoon.csv --strength 27
+          $bin temperature examples/monsoon-flats.csv --json > out/temperature.json
           $bin season examples/south-lagoon.csv --json > out/season.json
           $bin mix 26:100 33:100
           $bin rain 28 --depth 0.25 --rain 20 --crust 5cm --json > out/rain.json

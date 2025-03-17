@@ -27,6 +27,7 @@ add_executable(bitternline_tests
   examples_test.cpp
   freeboard_test.cpp
   harvest_test.cpp
+  heat_test.cpp
   ini_test.cpp
   json_test.cpp
   minerals_test.cpp

@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 27> commands{{
+constexpr std::array<Command, 28> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -289,6 +289,15 @@ constexpr std::array<Command, 27> commands{{
      "much\n"
      "through at the starting flow.",
      sluice_command},
+    {"temperature", "how warm a pond's brine runs, month by month",
+     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
+     "Finds, for each month's mean day, the temperature at which a pond of fresh water, or of "
+     "brine\n"
+     "at --strength, gives off by evaporation, by its own radiation and to the air all the energy "
+     "it\n"
+     "takes in from the sun and the sky. Gives it beside the air's temperature, with the sunlight\n"
+     "taken in and the heat carried off by evaporation and by the air.",
+     temperature_command},
     {"wash", "salt washed of its bittern, and what washing costs",
      "[--crystallize BE-BE] [--liquor brine|seawater|fresh] [--ratio M3/T] [--efficiency PCT] "
      "[--fines PCT] [--json]",
@@ -322,7 +331,7 @@ struct Group {
 constexpr std::array<Group, 5> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
-    {"weather", {"climate", "penman", "season", "", "", "", "", ""}},
+    {"weather", {"climate", "penman", "season", "temperature", "", "", "", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"salt", {"harvest", "purity", "wash", "bittern", "", "", "", ""}},

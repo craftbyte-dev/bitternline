@@ -99,6 +99,7 @@ int season_command(Args& args, Streams& io);
 int seepage_command(Args& args, Streams& io);
 int simulate_command(Args& args, Streams& io);
 int sluice_command(Args& args, Streams& io);
+int temperature_command(Args& args, Streams& io);
 int wash_command(Args& args, Streams& io);
 
 }  // namespace bl::cli

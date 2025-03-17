@@ -5,6 +5,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/evaporation.hpp"
+#include "bitternline/heat.hpp"
 #include "bitternline/season.hpp"
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
@@ -236,6 +237,50 @@ int season_command(Args& args, Streams& io) {
                       {"net over it", mm(s.net) + " mm"},
                       {"net over the year", mm(s.year) + " mm"},
                   });
+    return ok;
+}
+
+int temperature_command(Args& args, Streams& io) {
+    auto strength = args.option("strength");
+    double albedo = args.number("albedo").value_or(0.08);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!(albedo >= 0 && albedo < 1)) {
+        throw UsageError("--albedo is a share from 0 up to 1");
+    }
+    climate::Climate c = climate::load(words[0]);
+    double aw = strength
+                    ? activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25))
+                    : 1;
+    text::Table t({"month", "air C", "brine C", "warmer K", "sunlight MJ/m2", "evaporation MJ/m2",
+                   "to the air MJ/m2"});
+    json::Value months = json::Value::array();
+    for (int m = 1; m <= 12; ++m) {
+        heat::Balance b = heat::equilibrium(c, m, aw, albedo);
+        double air = c.months[static_cast<std::size_t>(m - 1)].temperature;
+        t.row({std::string(climate::month_name(m)), text::fixed(air, 1), text::fixed(b.celsius, 1),
+               text::fixed(b.celsius - air, 1), text::fixed(b.solar, 1), text::fixed(b.latent, 1),
+               text::fixed(b.sensible, 1)});
+        json::Value r = json::Value::object();
+        r.put("month", m)
+            .put("air_c", air)
+            .put("brine_c", b.celsius)
+            .put("solar_mj_per_m2", b.solar)
+            .put("latent_mj_per_m2", b.latent)
+            .put("sensible_mj_per_m2", b.sensible);
+        months.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("temperature");
+        v.put("site", c.site).put("water_activity", aw).put("months", months);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "brine temperature at " << (c.site.empty() ? words[0] : c.site);
+    if (strength) {
+        io.out << " for water activity " << text::fixed(aw, 3);
+    }
+    io.out << "\n\n" << t.str();
     return ok;
 }
 

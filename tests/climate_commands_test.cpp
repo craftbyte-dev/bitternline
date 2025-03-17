@@ -112,3 +112,18 @@ TEST_CASE("penman draws the year's evaporation and rain") {
     CHECK(bad.code == bl::cli::failed);
     CHECK_THAT(bad.err, ContainsSubstring("cannot write /no/such/folder/p.svg"));
 }
+
+TEST_CASE("temperature of a crystallizer's brine through the year") {
+    Ran r = run({"temperature", example("south-lagoon.csv"), "--strength", "27"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("brine temperature at south lagoon for water activity 0.696\n\n"
+                                 "month  air C  brine C  warmer K  sunlight MJ/m2  evaporation "
+                                 "MJ/m2  to the air MJ/m2\n"));
+    CHECK_THAT(r.out, ContainsSubstring("Jul     27.1     30.6       3.5            25.0           "
+                                        "    13.9               4.3\n"));
+    Ran j = run({"temperature", example("monsoon-flats.csv"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"water_activity\": 1.0"));
+    CHECK_THAT(j.out, ContainsSubstring("\"brine_c\": "));
+    CHECK(run({"temperature", example("south-lagoon.csv"), "--albedo", "1"}).code ==
+          bl::cli::usage);
+}
