@@ -9,6 +9,7 @@
 #include "bitternline/brine.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/evaporation.hpp"
+#include "bitternline/heat.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/text.hpp"
 
@@ -86,6 +87,7 @@ class Runner {
                 month.month = m;
                 double crystallized = halite_on(ponds_, true);
                 double stray = halite_on(ponds_, false);
+                warm(m);
                 for (int d = 0; d < climate::days_in(m); ++d) {
                     day(m, month);
                 }
@@ -96,6 +98,7 @@ class Runner {
                     month.baume.push_back(p.baume());
                     month.depth.push_back(p.depth(t));
                 }
+                month.celsius = brine_c_;
                 if (y + 1 == options_.years) {
                     r.months.push_back(month);
                 }
@@ -125,11 +128,25 @@ class Runner {
 
     bool ready(const Pond& p) const { return p.baume() >= p.pond->out - 1e-9; }
 
+    // each pond's brine temperature for the month, from its heat balance or the air's
+    void warm(int m) {
+        brine_c_.assign(ponds_.size(), temperature(m));
+        if (!options_.heat) {
+            return;
+        }
+        for (std::size_t i = 0; i < ponds_.size(); ++i) {
+            double aw = std::max(0.3, activity::water_activity(ponds_[i].brine));
+            double t = heat::equilibrium(climate_, m, aw, options_.albedo).celsius;
+            brine_c_[i] = std::clamp(t, 0.0, 60.0);
+        }
+    }
+
     void day(int m, Month& month) {
         double t = temperature(m);
         const climate::Month& weather = climate_.months[static_cast<std::size_t>(m - 1)];
         double rain = weather.rain / climate::days_in(m);
-        for (Pond& p : ponds_) {
+        for (std::size_t i = 0; i < ponds_.size(); ++i) {
+            Pond& p = ponds_[i];
             double area = p.pond->area;
             // a pond drawn down to a film is dry, and the sun has nothing more to take; a last
             // bittern holds its water at about a third of fresh water's vapour pressure
@@ -148,7 +165,7 @@ class Runner {
                 count(let_out_, draw(p, v, t));
                 month.seeped += v;
             }
-            settle(p.brine, p.floor, t);
+            settle(p.brine, p.floor, brine_c_[i]);
         }
         // crystallizers at their outlet strength let their bittern out
         for (Pond& p : ponds_) {
@@ -236,6 +253,7 @@ class Runner {
     std::map<const works::Pond*, std::size_t> index_;
     std::array<double, ion_count> taken_in_{};
     std::array<double, ion_count> let_out_{};
+    std::vector<double> brine_c_;
 };
 
 }  // namespace
@@ -266,6 +284,13 @@ Month Result::year() const {
     if (!months.empty()) {
         y.baume = months.back().baume;
         y.depth = months.back().depth;
+        // the year's mean temperature of each pond's brine
+        y.celsius.assign(months.front().celsius.size(), 0);
+        for (const Month& m : months) {
+            for (std::size_t i = 0; i < m.celsius.size(); ++i) {
+                y.celsius[i] += m.celsius[i] / static_cast<double>(months.size());
+            }
+        }
     }
     return y;
 }

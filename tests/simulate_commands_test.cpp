@@ -37,11 +37,11 @@ TEST_CASE("simulate a year of the example works") {
                                  "month  intake m3  rain m3  evaporated m3  seeped m3  bittern m3  "
                                  "salt t  stray salt t\n"));
     CHECK_THAT(r.out, ContainsSubstring(
-                          "Jul       627811     2380         583566      40300       30223   "
-                          "14507             0\n"));
+                          "Jul       627807     2380         583503      40300       30295   "
+                          "14486             0\n"));
     CHECK_THAT(r.out, ContainsSubstring(
-                          "year     3328694  1042440        3715516     474500       85130   "
-                          "42907             0\n"));
+                          "year     3328612  1042440        3715442     474500       85126   "
+                          "42864             0\n"));
     CHECK_THAT(r.out, ContainsSubstring("\nmonth   I1   P1    P2    P3    P4    C1    C2    C3    "
                                         "B1\n"));
     CHECK_THAT(r.out, Catch::Matchers::EndsWith("\n"));
@@ -51,12 +51,23 @@ TEST_CASE("simulate a year of the example works") {
 TEST_CASE("simulate as a spreadsheet and a document") {
     Ran c = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--csv"});
     CHECK_THAT(c.out, StartsWith("month,intake m3,rain m3,evaporated m3,seeped m3,bittern m3,"
-                                 "salt t,stray salt t\nJan,37042,"));
-    CHECK_THAT(c.out, ContainsSubstring("\nyear,3328694,1042440,3715516,474500,85130,42907,0\n"));
+                                 "salt t,stray salt t\nJan,37064,"));
+    CHECK_THAT(c.out, ContainsSubstring("\nyear,3328612,1042440,3715442,474500,85126,42864,0\n"));
     Ran j = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"simulation\""));
     CHECK_THAT(j.out, ContainsSubstring("\"findings\": []"));
     CHECK_THAT(j.out, ContainsSubstring("\"baume\": {\n        \"I1\": "));
+}
+
+TEST_CASE("simulate gives each pond's brine temperature, or the air's") {
+    Ran heated = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--json"});
+    CHECK_THAT(heated.out, ContainsSubstring("\"heat_balance\": true"));
+    CHECK_THAT(heated.out, ContainsSubstring("\"brine_c\": {\n        \"I1\": "));
+    Ran air = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--air", "--json"});
+    CHECK_THAT(air.out, ContainsSubstring("\"heat_balance\": false"));
+    // in July the air is 27.1 C, so its brine is taken at 29.1
+    CHECK_THAT(air.out, ContainsSubstring("\"I1\": 29.1"));
+    CHECK(air.out != heated.out);
 }
 
 TEST_CASE("simulate finds salt coming down before the crystallizers") {

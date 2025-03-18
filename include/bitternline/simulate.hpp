@@ -17,7 +17,10 @@ struct Options {
     /// Start every pond full of the brine it works on, halfway between its strengths; otherwise
     /// every pond starts full of seawater.
     bool warm = true;
-    /// How much warmer than the air the brine is, kelvin.
+    /// Take each pond's brine temperature, which sets how much salt it holds, from its heat
+    /// balance at the start of each month; otherwise it is the air's and `warmer` more.
+    bool heat = true;
+    /// How much warmer than the air the brine is taken to be when not from its heat balance, K.
     double warmer = 2;
     /// The share of sunlight the ponds reflect.
     double albedo = 0.08;
@@ -56,6 +59,8 @@ struct Month {
     /// Each pond's strength and depth at the month's end, in the order of the works' train.
     std::vector<double> baume;
     std::vector<double> depth;
+    /// Each pond's brine temperature over the month, C.
+    std::vector<double> celsius;
 };
 
 /// The run: the last year's months, and the ponds as they stand at its end.

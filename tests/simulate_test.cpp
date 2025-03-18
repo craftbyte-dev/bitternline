@@ -109,6 +109,9 @@ TEST_CASE("a year of the example works") {
     for (double d : y.depth) {
         CHECK(d > 0);
     }
+    // the crystallizers run warmer than the intake over the year
+    REQUIRE(y.celsius.size() == 9);
+    CHECK(y.celsius[5] > y.celsius[0]);
 }
 
 TEST_CASE("a works started full of seawater makes less salt in its first year") {
@@ -121,6 +124,20 @@ TEST_CASE("a works started full of seawater makes less salt in its first year") 
     double from_cold = sm::run(w, summer_and_winter(), cold).year().salt;
     double from_warm = sm::run(w, summer_and_winter(), warm).year().salt;
     CHECK(from_cold < from_warm);
+}
+
+TEST_CASE("brine warmed by its heat balance holds more of its salt") {
+    wk::Works w = wk::parse(small);
+    sm::Options heated;
+    heated.years = 1;
+    sm::Options air = heated;
+    air.heat = false;
+    air.warmer = 0;
+    double warm = sm::run(w, summer_and_winter(), heated).year().salt;
+    double cool = sm::run(w, summer_and_winter(), air).year().salt;
+    CHECK(warm != cool);
+    CHECK(warm > 0);
+    CHECK(cool > 0);
 }
 
 TEST_CASE("runs that cannot be made") {

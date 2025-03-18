@@ -14,6 +14,7 @@ int simulate_command(Args& args, Streams& io) {
         o.years = *years;
     }
     o.warm = !args.flag("cold");
+    o.heat = !args.flag("air");
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
@@ -63,6 +64,7 @@ int simulate_command(Args& args, Streams& io) {
         v.put("works", w.name)
             .put("site", c.site)
             .put("years", o.years)
+            .put("heat_balance", o.heat)
             .put("intake_m3", y.intake)
             .put("rain_m3", y.rain)
             .put("evaporated_m3", y.evaporated)
@@ -74,14 +76,17 @@ int simulate_command(Args& args, Streams& io) {
         for (const simulate::Month& m : r.months) {
             json::Value row = json::Value::object();
             json::Value strengths = json::Value::object();
+            json::Value warmth = json::Value::object();
             for (std::size_t i = 0; i < r.train.size(); ++i) {
                 strengths.put(r.train[i]->name, m.baume[i]);
+                warmth.put(r.train[i]->name, m.celsius[i]);
             }
             row.put("month", m.month)
                 .put("intake_m3", m.intake)
                 .put("salt_t", m.salt / 1000)
                 .put("stray_salt_t", m.stray_salt / 1000)
-                .put("baume", strengths);
+                .put("baume", strengths)
+                .put("brine_c", warmth);
             months.add(row);
         }
         v.put("months", months);
