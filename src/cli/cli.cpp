@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 28> commands{{
+constexpr std::array<Command, 29> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -177,6 +177,14 @@ constexpr std::array<Command, 28> commands{{
      "lays\n"
      "down: a magnesium bittern run into a brine near saturation salts it out.",
      mix_command},
+    {"pan", "Penman's evaporation set beside a site's pan readings",
+     "CLIMATE [--albedo SHARE] [--json]",
+     "Sets each month's evaporation from fresh water by Penman's equation beside the class A "
+     "pan's\n"
+     "reading in the climate table, and fits the pan coefficient that makes the pan's year match\n"
+     "Penman's: the usual 0.7 assumes a pond loses seven tenths of what the pan does. Gives each\n"
+     "month's ratio and how far a month strays from the fitted coefficient.",
+     pan_command},
     {"penman", "a pond's evaporation month by month by Penman's equation",
      "FILE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json] [--svg FILE]",
      "Works out each month's evaporation from fresh water on the site's climate by Penman's\n"
@@ -332,7 +340,7 @@ struct Group {
 constexpr std::array<Group, 5> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
-    {"weather", {"climate", "penman", "season", "temperature", "", "", "", ""}},
+    {"weather", {"climate", "penman", "season", "temperature", "pan", "", "", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"salt", {"harvest", "purity", "wash", "bittern", "", "", "", ""}},

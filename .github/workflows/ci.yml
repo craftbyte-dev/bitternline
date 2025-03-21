@@ -139,6 +139,9 @@ jobs:
           $bin evaporate --svg out/evaporate.svg
           $bin season examples/monsoon-flats.csv --strength 25
           $bin temperature examples/south-lagoon.csv --strength 27
+          $bin pan examples/south-lagoon.csv
+          $bin pan examples/south-lagoon.csv --json > out/pan.json
+          expect 1 $bin pan examples/monsoon-flats.csv
           $bin temperature examples/monsoon-flats.csv --json > out/temperature.json
           $bin season examples/south-lagoon.csv --json > out/season.json
           $bin mix 26:100 33:100

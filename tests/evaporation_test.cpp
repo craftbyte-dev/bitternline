@@ -7,6 +7,7 @@
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include "bitternline/error.hpp"
+#include "run.hpp"
 
 using Catch::Matchers::ContainsSubstring;
 using Catch::Matchers::WithinAbs;
@@ -88,4 +89,23 @@ TEST_CASE("what penman refuses") {
     cl::Climate c = july_everywhere(30, 26, 0.6, 3, 10);
     CHECK_THROWS_WITH(ev::penman(c, 7, 0), ContainsSubstring("water activity"));
     CHECK_THROWS_WITH(ev::penman(c, 7, 1, 1), ContainsSubstring("albedo"));
+}
+
+TEST_CASE("a pan coefficient fitted to the site's readings") {
+    cl::Climate c = cl::load(testing::example("south-lagoon.csv"));
+    ev::PanFit f = ev::fit_pan(c);
+    double penman = 0;
+    double pan = 0;
+    for (std::size_t i = 0; i < 12; ++i) {
+        penman += f.penman[i];
+        pan += f.pan[i];
+    }
+    CHECK_THAT(f.coefficient, WithinRel(penman / pan, 1e-12));
+    // the example's pan was laid out near the usual 0.7 to 0.8
+    CHECK(f.coefficient > 0.65);
+    CHECK(f.coefficient < 0.85);
+    CHECK(f.scatter > 0);
+    CHECK(f.scatter < 0.03);
+    CHECK_THROWS_WITH(ev::fit_pan(cl::load(testing::example("monsoon-flats.csv"))),
+                      ContainsSubstring("no pan readings"));
 }

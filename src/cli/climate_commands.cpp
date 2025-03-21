@@ -284,4 +284,44 @@ int temperature_command(Args& args, Streams& io) {
     return ok;
 }
 
+int pan_command(Args& args, Streams& io) {
+    double albedo = args.number("albedo").value_or(0.08);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!(albedo >= 0 && albedo < 1)) {
+        throw UsageError("--albedo is a share from 0 up to 1");
+    }
+    climate::Climate c = climate::load(words[0]);
+    evaporation::PanFit f = evaporation::fit_pan(c, albedo);
+    if (as_json) {
+        json::Value v = document("pan");
+        json::Value months = json::Value::array();
+        for (int m = 1; m <= 12; ++m) {
+            auto i = static_cast<std::size_t>(m - 1);
+            json::Value r = json::Value::object();
+            r.put("month", m).put("penman_mm", 1000 * f.penman[i]).put("pan_mm", 1000 * f.pan[i]);
+            months.add(r);
+        }
+        v.put("site", c.site)
+            .put("coefficient", f.coefficient)
+            .put("scatter_mm", 1000 * f.scatter)
+            .put("months", months);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"month", "penman mm", "pan mm", "ratio"});
+    for (int m = 1; m <= 12; ++m) {
+        auto i = static_cast<std::size_t>(m - 1);
+        t.row({std::string(climate::month_name(m)), mm(f.penman[i]), mm(f.pan[i]),
+               f.pan[i] > 0 ? text::fixed(f.penman[i] / f.pan[i], 2) : ""});
+    }
+    io.out << "Penman beside the pan at " << (c.site.empty() ? words[0] : c.site) << "\n\n"
+           << t.str() << "\n";
+    facts(io.out, {
+                      {"pan coefficient", text::fixed(f.coefficient, 3) + " over the year"},
+                      {"scatter", text::fixed(1000 * f.scatter, 1) + " mm a month"},
+                  });
+    return ok;
+}
+
 }  // namespace bl::cli

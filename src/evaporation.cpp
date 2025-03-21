@@ -94,4 +94,31 @@ Day penman(const climate::Climate& c, int month, double aw, double albedo) {
     return Day{rs, rn, radiative / 1000, aerodynamic / 1000, (radiative + aerodynamic) / 1000};
 }
 
+PanFit fit_pan(const climate::Climate& c, double albedo) {
+    if (std::isnan(c.annual_pan())) {
+        throw DesignError("the climate has no pan readings to fit to");
+    }
+    PanFit f{};
+    double penman_year = 0;
+    double pan_year = 0;
+    for (int m = 1; m <= 12; ++m) {
+        auto i = static_cast<std::size_t>(m - 1);
+        f.penman[i] = std::max(0.0, penman(c, m, 1, albedo).total) * climate::days_in(m);
+        f.pan[i] = c.months[i].pan;
+        penman_year += f.penman[i];
+        pan_year += f.pan[i];
+    }
+    if (!(pan_year > 0)) {
+        throw DesignError("the pan readings add up to nothing");
+    }
+    f.coefficient = penman_year / pan_year;
+    double sum = 0;
+    for (std::size_t i = 0; i < 12; ++i) {
+        double d = f.coefficient * f.pan[i] - f.penman[i];
+        sum += d * d;
+    }
+    f.scatter = std::sqrt(sum / 12);
+    return f;
+}
+
 }  // namespace bl::evaporation

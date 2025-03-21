@@ -127,3 +127,19 @@ TEST_CASE("temperature of a crystallizer's brine through the year") {
     CHECK(run({"temperature", example("south-lagoon.csv"), "--albedo", "1"}).code ==
           bl::cli::usage);
 }
+
+TEST_CASE("pan fits a coefficient to the site's readings") {
+    Ran r = run({"pan", example("south-lagoon.csv")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("Penman beside the pan at south lagoon\n\n"
+                                 "month  penman mm  pan mm  ratio\n"
+                                 "Jan           61      68   0.90\n"));
+    CHECK_THAT(r.out, ContainsSubstring("pan coefficient  0.771 over the year\n"
+                                        "scatter          11.5 mm a month\n"));
+    Ran j = run({"pan", example("south-lagoon.csv"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"coefficient\": 0.770578617"));
+    Ran none = run({"pan", example("monsoon-flats.csv")});
+    CHECK(none.code == bl::cli::failed);
+    CHECK_THAT(none.err, ContainsSubstring("no pan readings"));
+    CHECK(run({"pan", example("south-lagoon.csv"), "--albedo", "2"}).code == bl::cli::usage);
+}

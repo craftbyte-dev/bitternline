@@ -1,5 +1,7 @@
 #pragma once
 
+#include <array>
+
 #include "bitternline/climate.hpp"
 
 namespace bl::evaporation {
@@ -39,5 +41,20 @@ Day penman(const climate::Climate& c, int month, double water_activity = 1, doub
 
 /// What a class A pan's evaporation says of a pond's, the pan's being the larger.
 inline constexpr double pan_coefficient = 0.7;
+
+/// Penman's evaporation set beside a site's pan readings.
+struct PanFit {
+    /// Each month's evaporation from fresh water by Penman and from the pan, metres.
+    std::array<double, 12> penman;
+    std::array<double, 12> pan;
+    /// The pan coefficient that makes the pan's year match Penman's, and how far a month's pan
+    /// times it strays from Penman's on the root mean square, metres.
+    double coefficient;
+    double scatter;
+};
+
+/// Fits a pan coefficient to a climate table that has pan readings. Throws DesignError when it
+/// has none.
+PanFit fit_pan(const climate::Climate& c, double albedo = 0.08);
 
 }  // namespace bl::evaporation
