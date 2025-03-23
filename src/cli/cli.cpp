@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 29> commands{{
+constexpr std::array<Command, 30> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -135,6 +135,16 @@ constexpr std::array<Command, 29> commands{{
      "square of\n"
      "its area and its depth its working depth.",
      freeboard_command},
+    {"grade", "the grades of salt a crystallizer's crop is fit for",
+     "[--crystallize BE-BE] [--wash brine|seawater|fresh] [--retained PCT] [--json]",
+     "Works out the salt a crystallizer gives, as purity does, washed in --wash if given, and sets "
+     "it\n"
+     "against the grades salt is sold in: stock and hides salt, road salt for de-icing, food "
+     "salt,\n"
+     "water softener salt and chlor-alkali feed. For each grade it falls short of, says which "
+     "limit\n"
+     "it passes. Exits 3 when it meets none.",
+     grade_command},
     {"harvest", "a season's salt from the crystallizer floor to the stockpile",
      "(WORKS [--climate FILE] | --salt MASS --area AREA) [--floor LEN] [--loss PCT] [--wash PCT] "
      "[--moisture PCT] [--first] [--bulk KG/M3] [--width LEN] [--json]",
@@ -343,7 +353,7 @@ constexpr std::array<Group, 5> groups{{
     {"weather", {"climate", "penman", "season", "temperature", "pan", "", "", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"salt", {"harvest", "purity", "wash", "bittern", "", "", "", ""}},
+    {"salt", {"harvest", "purity", "wash", "grade", "bittern", "", "", ""}},
     {"the log", {"log", "check", "report", "explain", "", "", "", ""}},
 }};
 

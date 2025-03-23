@@ -128,3 +128,19 @@ TEST_CASE("bittern at its own strength, and as a document") {
     CHECK(run({"bittern", "--to", "20"}).code == bl::cli::failed);
     CHECK(run({"bittern", "strong"}).code == bl::cli::usage);
 }
+
+TEST_CASE("grade raw and washed salt") {
+    Ran r = run({"grade"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("salt of 97.38 per cent sodium chloride, unwashed\n\n"
+                                 "grade              meets  short of it by\n"
+                                 "stock and hides    yes\n"));
+    CHECK_THAT(r.out, ContainsSubstring("chlor-alkali feed  no     sodium chloride 97.38 % under "
+                                        "99.0 %; calcium 0.277 % over 0.10 %;"));
+    Ran w = run({"grade", "--wash", "brine"});
+    CHECK_THAT(w.out, ContainsSubstring("chlor-alkali feed  no     calcium 0.139 % over 0.10 %"));
+    Ran j = run({"grade", "--wash", "seawater", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"washed\": \"seawater\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"meets\": true"));
+    CHECK(run({"grade", "--wash", "milk"}).code == bl::cli::usage);
+}
