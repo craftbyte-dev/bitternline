@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 30> commands{{
+constexpr std::array<Command, 31> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -159,6 +159,20 @@ constexpr std::array<Command, 30> commands{{
      "given,\n"
      "of salt at --bulk, 1250 kg/m3 unless given.",
      harvest_command},
+    {"iodize", "the iodate or iodide to add, and the dosing to add it",
+     "--iodine PPM [--form KIO3|KI] [--solution PCT] [--rate T/H] [--hours H] [--loss PCT] "
+     "[--json]",
+     "Plans iodizing salt to --iodine parts per million at the table with --form, potassium "
+     "iodate\n"
+     "(KIO3) unless given or iodide (KI), allowing for the share of it --loss per cent lost before "
+     "the\n"
+     "salt is eaten, 10 for iodate and 40 for iodide unless given. The compound is sprayed as a\n"
+     "--solution per cent strong, 5 unless given, on salt passing at --rate tonnes an hour, 10 "
+     "unless\n"
+     "given, for --hours a day, 16 unless given. Gives the compound a tonne, the solution a tonne "
+     "and\n"
+     "an hour, and the compound a day.",
+     iodize_command},
     {"log", "a log of hydrometer readings, corrected and checked pond by pond",
      "READINGS [--works FILE] [--days N] [--falling BE] [--json]",
      "Reads a log of readings, each with its date, pond, what the hydrometer showed and the "
@@ -353,7 +367,7 @@ constexpr std::array<Group, 5> groups{{
     {"weather", {"climate", "penman", "season", "temperature", "pan", "", "", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"salt", {"harvest", "purity", "wash", "grade", "bittern", "", "", ""}},
+    {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
     {"the log", {"log", "check", "report", "explain", "", "", "", ""}},
 }};
 

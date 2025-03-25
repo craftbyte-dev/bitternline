@@ -34,6 +34,7 @@ add_library(bitternline_core
   src/harvest.cpp
   src/heat.cpp
   src/ini.cpp
+  src/iodize.cpp
   src/json.cpp
   src/minerals.cpp
   src/mixing.cpp

@@ -87,6 +87,7 @@ int explain_command(Args& args, Streams& io);
 int freeboard_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int harvest_command(Args& args, Streams& io);
+int iodize_command(Args& args, Streams& io);
 int log_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
 int mix_command(Args& args, Streams& io);

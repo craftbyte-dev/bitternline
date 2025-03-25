@@ -30,6 +30,7 @@ add_executable(bitternline_tests
   harvest_test.cpp
   heat_test.cpp
   ini_test.cpp
+  iodize_test.cpp
   json_test.cpp
   minerals_test.cpp
   mixing_test.cpp

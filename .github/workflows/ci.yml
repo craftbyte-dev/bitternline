@@ -153,6 +153,8 @@ jobs:
           $bin wash --liquor seawater --ratio 0.8 --json > out/wash.json
           $bin grade
           $bin grade --wash brine --json > out/grade.json
+          $bin iodize --iodine 30
+          $bin iodize --iodine 50 --form KI --rate 25 --json > out/iodize.json
           $bin bittern --volume 85000 --to 35
           $bin freeboard --wind 15 --fetch 400 --depth 0.25
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15

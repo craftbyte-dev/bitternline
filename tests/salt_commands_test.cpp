@@ -144,3 +144,21 @@ TEST_CASE("grade raw and washed salt") {
     CHECK_THAT(j.out, ContainsSubstring("\"meets\": true"));
     CHECK(run({"grade", "--wash", "milk"}).code == bl::cli::usage);
 }
+
+TEST_CASE("iodize salt with iodate or iodide") {
+    Ran r = run({"iodize", "--iodine", "30"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "compound     56.2 g of potassium iodate a tonne\n"
+          "solution     1.12 L a tonne at 5.0 per cent\n"
+          "dosing pump  11.2 L an hour at 10.0 t an hour\n"
+          "a day        8.99 kg of potassium iodate in 16 hours\n");
+    CHECK_THAT(run({"iodize", "--iodine", "30", "--loss", "0"}).out,
+               StartsWith("compound     50.6 g of potassium iodate a tonne\n"));
+    Ran j = run({"iodize", "--iodine", "50", "--form", "KI", "--rate", "25", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"compound_g_per_t\": 109.008253"));
+    CHECK(run({"iodize"}).code == bl::cli::usage);
+    CHECK(run({"iodize", "--iodine", "30", "--form", "salt"}).code == bl::cli::usage);
+    CHECK(run({"iodize", "--iodine", "30", "--loss", "100"}).code == bl::cli::usage);
+    CHECK(run({"iodize", "--iodine", "500"}).code == bl::cli::failed);
+}
