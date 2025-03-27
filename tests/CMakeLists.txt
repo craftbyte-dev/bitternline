@@ -40,6 +40,7 @@ add_executable(bitternline_tests
   readings_commands_test.cpp
   readings_test.cpp
   report_test.cpp
+  risk_test.cpp
   salt_commands_test.cpp
   season_test.cpp
   seawater_test.cpp

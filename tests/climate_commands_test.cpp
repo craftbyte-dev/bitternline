@@ -143,3 +143,23 @@ TEST_CASE("pan fits a coefficient to the site's readings") {
     CHECK_THAT(none.err, ContainsSubstring("no pan readings"));
     CHECK(run({"pan", example("south-lagoon.csv"), "--albedo", "2"}).code == bl::cli::usage);
 }
+
+TEST_CASE("risk over the example's record of rain") {
+    Ran r = run({"risk", example("south-lagoon.csv"), example("south-lagoon-rain.csv"),
+                 "--strength", "27", "--below", "650"});
+    CHECK(r.code == bl::cli::findings);
+    CHECK_THAT(r.out, StartsWith("24 years of rain at south lagoon\n\nyear  rain mm  net mm\n"));
+    CHECK_THAT(r.out, ContainsSubstring("one year in ten  under 232 mm\n"
+                                        "half the years   under 565 mm\n"
+                                        "nine in ten      under 777 mm\n"
+                                        "driest           2013, 930 mm\n"
+                                        "wettest          2010, 59 mm\n"
+                                        "short of 650 mm  71 per cent of the years\n"));
+    Ran calm = run({"risk", example("south-lagoon.csv"), example("south-lagoon-rain.csv")});
+    CHECK(calm.code == bl::cli::ok);
+    Ran j = run({"risk", example("south-lagoon.csv"), example("south-lagoon-rain.csv"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"year\": 2024"));
+    CHECK(run({"risk", example("south-lagoon.csv")}).code == bl::cli::usage);
+    CHECK(run({"risk", example("south-lagoon.csv"), example("south-lagoon.csv")}).code ==
+          bl::cli::failed);
+}

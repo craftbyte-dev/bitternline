@@ -37,8 +37,10 @@ TEST_CASE("every example climate table reads") {
     int read = 0;
     for (const fs::directory_entry& e : fs::directory_iterator(BITTERNLINE_EXAMPLES)) {
         std::string name = e.path().filename().string();
-        // a log of readings is read by its own command; every other table is a climate
-        if (e.path().extension() != ".csv" || name.find("-readings") != std::string::npos) {
+        // logs of readings and records of rain are read by their own commands; every other
+        // table is a climate
+        if (e.path().extension() != ".csv" || name.find("-readings") != std::string::npos ||
+            name.find("-rain") != std::string::npos) {
             continue;
         }
         INFO(name);

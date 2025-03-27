@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 31> commands{{
+constexpr std::array<Command, 32> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -271,6 +271,18 @@ constexpr std::array<Command, 31> commands{{
      "make\n"
      "up, and a year run day by day after one to settle. Prints it, or writes it to --out.",
      report_command},
+    {"risk", "how a record of years of rain would have gone for a pond",
+     "CLIMATE RECORD [--strength STRENGTH] [--below LEN] [--json]",
+     "Takes the site's mean evaporation from a pond of fresh water, or of brine at --strength, "
+     "and\n"
+     "each year of a record of monthly rain, columns year, month and rain mm, and gives each "
+     "year's\n"
+     "rain and net evaporation, the net one year in ten falls below, half do and nine in ten do, "
+     "and\n"
+     "the driest and wettest years. --below, millimetres, gives the share of years whose net "
+     "falls\n"
+     "short of it, and exits 3 when any does.",
+     risk_command},
     {"season", "the months that dry a pond, and the longest run of them",
      "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
      "Works out each month's evaporation from a pond of fresh water, or of brine at --strength, "
@@ -364,7 +376,7 @@ struct Group {
 constexpr std::array<Group, 5> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
-    {"weather", {"climate", "penman", "season", "temperature", "pan", "", "", ""}},
+    {"weather", {"climate", "penman", "season", "temperature", "pan", "risk", "", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
