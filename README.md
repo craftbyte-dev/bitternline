@@ -31,14 +31,32 @@ fetched for the tests.
 | | `evaporate` | a cubic metre of seawater taken through the strengths of a pond train |
 | | `minerals` | where each mineral starts to come out of evaporating seawater |
 | | `activity` | how hard a brine holds its water, and when damp air stops it drying |
+| | `mix` | brines from several ponds poured together, and what they lay down |
+| | `rain` | what rain does to a pond's brine, and to the salt on its floor |
 | weather | `climate` | a site's climate month by month |
 | | `penman` | a pond's evaporation month by month by Penman's equation |
+| | `season` | the months that dry a pond, and the longest run of them |
+| | `temperature` | how warm a pond's brine runs, month by month |
+| | `pan` | Penman's evaporation set beside a site's pan readings |
+| | `risk` | how a record of years of rain would have gone for a pond |
 | the works | `design` | the ponds a year's salt needs on a site's climate |
 | | `ponds` | the ponds of a works file in the order brine runs through them |
 | | `capacity` | the salt a works can make, and the ponds that hold it back |
 | | `seepage` | what leaks through a pond's clay floor, and the salt it takes |
 | | `simulate` | a works run day by day through a year of its weather |
+| | `freeboard` | how high a dike must stand above the brine in a wind |
+| | `pump` | the head, power and energy to pump seawater or brine |
+| | `sluice` | brine let between ponds over a weir or through a gate |
 | salt | `harvest` | a season's salt from the crystallizer floor to the stockpile |
+| | `purity` | the make up of salt as lifted from a crystallizer |
+| | `wash` | salt washed of its bittern, and what washing costs |
+| | `grade` | the grades of salt a crystallizer's crop is fit for |
+| | `iodize` | the iodate or iodide to add, and the dosing to add it |
+| | `bittern` | what the bittern carries out, and what more evaporation lays down |
+| the log | `log` | a log of hydrometer readings, corrected and checked pond by pond |
+| | `check` | a works file reviewed for what will hurt it |
+| | `report` | a works written up as a Markdown document |
+| | `explain` | short notes on the ideas the program rests on |
 
 `bitternline help COMMAND` says what each one does and takes. Most take `--json` for a document
 whose keys name their units, and the tables take `--csv`. The program exits 0 when done, 1 when

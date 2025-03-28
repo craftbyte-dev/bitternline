@@ -32,6 +32,7 @@ add_executable(bitternline_tests
   ini_test.cpp
   iodize_test.cpp
   json_test.cpp
+  json_shape_test.cpp
   minerals_test.cpp
   mixing_test.cpp
   path_test.cpp
