@@ -4,6 +4,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/design.hpp"
+#include "bitternline/error.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "commands.hpp"
@@ -56,6 +57,18 @@ int design_command(Args& args, Streams& io) {
         }
         o.albedo = *albedo;
     }
+    if (auto seep = args.option("seepage")) {
+        std::string w = *seep;
+        if (w.size() > 2 && w.substr(w.size() - 2) == "/d") {
+            w = w.substr(0, w.size() - 2);
+        }
+        try {
+            o.seepage = units::parse(w, units::Kind::depth);
+        } catch (const InputError& e) {
+            throw UsageError("--seepage: " + e.detail());
+        }
+    }
+    o.dikes = percent(args, "dikes", 0);
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
@@ -77,6 +90,8 @@ int design_command(Args& args, Streams& io) {
             .put("crystallizer_area_ha", p.crystallizer_area() / 1e4)
             .put("salt_t_per_ha", salt_per_ha / 1000)
             .put("bittern_m3", p.bittern)
+            .put("seeped_m3", p.lost)
+            .put("gross_area_ha", p.gross_area / 1e4)
             .put("with_salt", deposit_json(p.with_salt));
         json::Value stages = json::Value::array();
         for (const design::Stage& s : p.stages) {
@@ -110,17 +125,37 @@ int design_command(Args& args, Streams& io) {
     io.out << text::fixed(*production / 1000, 0) << " t of salt a year at "
            << (c.site.empty() ? words[0] : c.site) << "\n\n"
            << t.str() << "\n";
-    facts(io.out, {
-                      {"seawater", text::fixed(p.seawater / 1e6, 2) + " million m3 a year"},
-                      {"salt", text::fixed(p.salt_per_m3, 2) + " kg a m3 of seawater, " +
-                                   text::fixed(salt_per_ha / 1000, 1) + " t a hectare of ponds"},
-                      {"gypsum with it", text::fixed(gypsum / 1000, 1) + " t, " +
-                                             text::fixed(100 * gypsum / *production, 2) +
-                                             " per cent of the salt"},
-                      {"bittern let out", text::fixed(p.bittern, 0) + " m3 a year"},
-                  });
-    io.out << "\nThe areas are water surface, before dikes and channels, and allow for no seepage\n"
-              "and no salt lost at harvest.\n";
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"seawater", text::fixed(p.seawater / 1e6, 2) + " million m3 a year"},
+        {"salt", text::fixed(p.salt_per_m3, 2) + " kg a m3 of seawater, " +
+                     text::fixed(salt_per_ha / 1000, 1) + " t a hectare of ponds"},
+        {"gypsum with it", text::fixed(gypsum / 1000, 1) + " t, " +
+                               text::fixed(100 * gypsum / *production, 2) +
+                               " per cent of the salt"},
+        {"bittern let out", text::fixed(p.bittern, 0) + " m3 a year"},
+    };
+    if (o.seepage > 0) {
+        rows.emplace_back("seeps away", "the salts of " + text::fixed(p.lost / 1e6, 2) +
+                                            " million m3 of seawater a year");
+    }
+    if (o.dikes > 0) {
+        rows.emplace_back("land",
+                          text::fixed(p.gross_area / 1e4, 1) + " ha with its dikes and channels");
+    }
+    facts(io.out, rows);
+    std::vector<std::string> left;
+    if (o.dikes == 0) {
+        left.emplace_back("dikes and channels");
+    }
+    if (o.seepage == 0) {
+        left.emplace_back("seepage");
+    }
+    left.emplace_back("salt lost at harvest");
+    std::string said;
+    for (std::size_t i = 0; i < left.size(); ++i) {
+        said += (i == 0 ? "" : i + 1 == left.size() ? " and " : ", ") + left[i];
+    }
+    io.out << "\nThe areas are water surface; they leave out " << said << ".\n";
     return ok;
 }
 

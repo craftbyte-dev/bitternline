@@ -76,14 +76,20 @@ Plan plan(const climate::Climate& c, double production, const Options& o) {
         throw DesignError("no salt comes out between " + text::fixed(o.crystallize_in, 1) +
                           " and " + text::fixed(o.crystallize_out, 1) + " Be");
     }
+    if (!(o.seepage >= 0 && o.seepage < 0.05)) {
+        throw DesignError("seepage is a depth a day from nothing to 50 mm");
+    }
+    if (!(o.dikes >= 0 && o.dikes < 0.6)) {
+        throw DesignError("dikes and channels take a share of the land from 0 up to 0.6");
+    }
     Plan p;
     p.salt_per_m3 = salt;
-    p.seawater = production / salt;
+    double crop = production / salt;
     for (std::size_t k = 0; k < mineral_count; ++k) {
-        p.with_salt[k] = laid[k] * p.seawater;
+        p.with_salt[k] = laid[k] * crop;
     }
     p.with_salt[static_cast<std::size_t>(Mineral::halite)] = 0;
-    p.bittern = last.volume * p.seawater;
+    p.bittern = last.volume * crop;
     for (std::size_t i = 0; i + 1 < bounds.size(); ++i) {
         const path::Stage& mid = walk[2 * i + 1];
         const path::Stage& end = walk[2 * i + 2];
@@ -100,9 +106,35 @@ Plan plan(const climate::Climate& c, double production, const Options& o) {
                               text::fixed(s.to, 1) +
                               " Be outweighs what the sun takes from them over the year");
         }
-        s.area = s.water * p.seawater / s.evaporation;
         p.stages.push_back(s);
     }
+    // work back from the crystallizers: each stage passes what the next takes in, and what its
+    // own floor loses on the way, the brine through it being the mean of what comes and goes
+    constexpr double year = 365.25;
+    double out = crop;
+    for (std::size_t k = p.stages.size(); k-- > 0;) {
+        Stage& s = p.stages[k];
+        double volume = walk[2 * k + 1].volume;
+        double leak = o.seepage * year / volume;
+        double keep = 1 - leak * s.water / (2 * s.evaporation);
+        if (!(keep > 0)) {
+            throw DesignError("the ponds from " + text::fixed(s.from, 1) + " to " +
+                              text::fixed(s.to, 1) +
+                              " Be lose brine through their floors as fast as the sun can "
+                              "concentrate it");
+        }
+        // the crystallizers must pass the seawater the crop needs; the rest what comes out
+        s.through = s.crystallizer ? crop : out / keep;
+        s.area = s.water * s.through / s.evaporation;
+        s.lost = leak * s.area;
+        out = s.through + s.lost / 2;
+    }
+    p.seawater = out;
+    p.lost = 0;
+    for (const Stage& s : p.stages) {
+        p.lost += s.lost;
+    }
+    p.gross_area = p.total_area() / (1 - o.dikes);
     return p;
 }
 

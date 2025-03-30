@@ -20,6 +20,10 @@ struct Options {
     double celsius = 25;
     /// The share of sunlight the ponds reflect.
     double albedo = 0.08;
+    /// What every pond loses through its floor, metres of brine a day.
+    double seepage = 0;
+    /// The share of the works' land that dikes and channels take.
+    double dikes = 0;
 };
 
 /// The year's evaporation from a pond of brine of a water activity less the rain on it, metres.
@@ -38,6 +42,10 @@ struct Stage {
     double evaporation;
     /// The water surface it needs, square metres.
     double area;
+    /// Cubic metres of seawater a year whose salts seep out of it.
+    double lost;
+    /// Cubic metres of seawater a year whose brine passes through it.
+    double through;
 };
 
 /// A works laid out for a year's salt.
@@ -52,13 +60,21 @@ struct Plan {
     /// The bittern let out of the crystallizers over the year, cubic metres.
     double bittern;
 
+    /// The seawater whose salts seep away over the year, cubic metres.
+    double lost;
+    /// The land the works takes, dikes and channels with its water.
+    double gross_area;
+
     double total_area() const;
     double crystallizer_area() const;
 };
 
 /// Lays out the stages that make `production` kilograms of salt a year on a site's climate.
-/// Throws DesignError for strengths out of order, a crystallizer window that lays down no salt, or
-/// a stage whose brine the rain dilutes faster than the sun can dry it.
+/// With seepage, each stage must pass the seawater its floor loses as well as what the stages
+/// after it need, working back from the crystallizers. Throws DesignError for strengths out of
+/// order, a crystallizer window that lays down no salt, a stage whose brine the rain dilutes
+/// faster than the sun can dry it, or one that loses brine through its floor as fast as the sun
+/// can concentrate it.
 Plan plan(const climate::Climate& c, double production, const Options& options = {});
 
 }  // namespace bl::design

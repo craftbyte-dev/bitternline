@@ -88,6 +88,35 @@ TEST_CASE("a crystallizer run further gives more salt from the same seawater") {
     CHECK(ds::plan(c, 1e7, far).salt_per_m3 > ds::plan(c, 1e7).salt_per_m3);
 }
 
+TEST_CASE("seepage calls for more seawater and more ponds, and dikes for more land") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    ds::Plan tight = ds::plan(c, 1e7);
+    CHECK(tight.lost == 0);
+    CHECK_THAT(tight.gross_area, WithinRel(tight.total_area(), 1e-12));
+    ds::Options leaky;
+    leaky.seepage = 0.001;
+    leaky.dikes = 0.15;
+    ds::Plan wet = ds::plan(c, 1e7, leaky);
+    CHECK(wet.lost > 0);
+    CHECK(wet.seawater > tight.seawater);
+    CHECK(wet.total_area() > tight.total_area());
+    CHECK_THAT(wet.gross_area, WithinRel(wet.total_area() / 0.85, 1e-12));
+    // the seawater taken in is what the crop needs and what seeps away
+    CHECK_THAT(wet.seawater,
+               WithinRel(1e7 / wet.salt_per_m3 + wet.lost - wet.stages.back().lost / 2, 1e-9));
+    // the first stage passes the most brine, the crystallizers just the crop's
+    CHECK(wet.stages.front().through > wet.stages.back().through);
+    CHECK_THAT(wet.stages.back().through, WithinRel(1e7 / wet.salt_per_m3, 1e-12));
+    ds::Options sieve;
+    sieve.seepage = 0.04;
+    CHECK_THROWS_WITH(ds::plan(c, 1e7, sieve), ContainsSubstring("as fast as the sun"));
+    sieve.seepage = 0.1;
+    CHECK_THROWS_WITH(ds::plan(c, 1e7, sieve), ContainsSubstring("50 mm"));
+    ds::Options crowded;
+    crowded.dikes = 0.7;
+    CHECK_THROWS_AS(ds::plan(c, 1e7, crowded), bl::DesignError);
+}
+
 TEST_CASE("what cannot be laid out") {
     cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
     CHECK_THROWS_WITH(ds::plan(c, 0), ContainsSubstring("more than no salt"));
