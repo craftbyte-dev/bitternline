@@ -107,3 +107,18 @@ TEST_CASE("simulate draws each pond's strength through the year") {
     in.close();
     std::filesystem::remove(path);
 }
+
+TEST_CASE("budget closes the year's salt and nearly its water") {
+    Ran r = run({"budget", example("south-lagoon.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks, a year from ponds full of their brine\n\n"
+                                 "water                in m3   out m3\n"
+                                 "seawater taken in  3328612\n"));
+    CHECK_THAT(r.out, ContainsSubstring("laid in the crystallizers       42864\n"
+                                        "laid before them                    0\n"
+                                        "laid in the bittern ponds        4604\n"));
+    CHECK_THAT(r.out, ContainsSubstring("salt unclosed   0.000 t\n"));
+    Ran j = run({"budget", example("south-lagoon.ini"), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"crop_t\": 42863.5392"));
+    CHECK(run({"budget"}).code == bl::cli::usage);
+}

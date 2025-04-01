@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 32> commands{{
+constexpr std::array<Command, 33> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -36,6 +36,17 @@ constexpr std::array<Command, 32> commands{{
      "salts\n"
      "it lays down there and the bittern left.",
      bittern_command},
+    {"budget", "a year's water and salt balance for a works", "WORKS [--climate FILE] [--json]",
+     "Runs the works for a year from ponds full of their working brine, as simulate does, and "
+     "sets\n"
+     "what came in against what went out: seawater and rain in; evaporation, seepage and bittern "
+     "out;\n"
+     "and the change in the brine the ponds hold. For the salt, the sodium chloride taken in with "
+     "the\n"
+     "seawater against what was let out, laid in the crystallizers, laid before them, and left in "
+     "the\n"
+     "brine. Gives how far each balance fails to close.",
+     budget_command},
     {"capacity", "the salt a works can make, and the ponds that hold it back",
      "WORKS [--climate FILE] [--json]",
      "Works out, on the climate named in the works file or given with --climate, the seawater "
@@ -380,7 +391,7 @@ constexpr std::array<Group, 5> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
-    {"the log", {"log", "check", "report", "explain", "", "", "", ""}},
+    {"the log", {"log", "check", "budget", "report", "explain", "", "", ""}},
 }};
 
 void overview(std::ostream& out) {

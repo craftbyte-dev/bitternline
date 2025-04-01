@@ -163,6 +163,8 @@ jobs:
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15
           $bin sluice --weir 1.2 --head 0.15 --tail 0.05 --volume 5000
           $bin check examples/south-lagoon.ini
+          $bin budget examples/south-lagoon.ini
+          $bin budget examples/south-lagoon.ini --json > out/budget.json
           $bin check examples/south-lagoon.ini --json > out/check.json
           $bin report examples/south-lagoon.ini --out out/south-lagoon.md
           $bin report examples/south-lagoon.ini > /dev/null

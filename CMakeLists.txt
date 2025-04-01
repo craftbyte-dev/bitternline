@@ -70,6 +70,7 @@ bitternline_sanitize(bitternline_core)
 add_library(bitternline_cli
   src/cli/args.cpp
   src/cli/brine_commands.cpp
+  src/cli/budget_commands.cpp
   src/cli/cli.cpp
   src/cli/climate_commands.cpp
   src/cli/common.cpp
