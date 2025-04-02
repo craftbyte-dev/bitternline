@@ -231,6 +231,8 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"log", example("south-lagoon-readings.csv"), "--works", works},
         {"check", works},
         {"budget", works},
+        {"biology", works},
+        {"biology"},
         {"explain"},
     };
     for (std::vector<std::string> words : runs) {

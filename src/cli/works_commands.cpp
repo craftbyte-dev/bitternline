@@ -1,5 +1,7 @@
 #include <string>
 
+#include "bitternline/biology.hpp"
+#include "bitternline/brine.hpp"
 #include "bitternline/capacity.hpp"
 #include "bitternline/check.hpp"
 #include "bitternline/cli.hpp"
@@ -196,6 +198,67 @@ int report_command(Args& args, Streams& io) {
         return ok;
     }
     io.out << md;
+    return ok;
+}
+
+int biology_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    json::Value v = document("biology");
+    if (words.empty()) {
+        text::Table t({"life", "from Be", "to Be", "what it does"});
+        json::Value list = json::Value::array();
+        for (const biology::Life& l : biology::all()) {
+            // grams in a litre, read back as degrees Baume at 20 C
+            auto be = [](double gl) {
+                double lo = 0;
+                double hi = brine::most_salinity;
+                for (int i = 0; i < 60; ++i) {
+                    double mid = (lo + hi) / 2;
+                    (brine::grams_per_litre(mid, 20) < gl ? lo : hi) = mid;
+                }
+                return brine::baume(brine::gravity20(lo));
+            };
+            t.row({std::string(l.name), text::fixed(be(l.from), 1), text::fixed(be(l.to), 1),
+                   std::string(l.role)});
+            json::Value r = json::Value::object();
+            r.put("life", std::string(l.name))
+                .put("from_g_per_l", l.from)
+                .put("to_g_per_l", l.to)
+                .put("role", std::string(l.role));
+            list.add(r);
+        }
+        if (as_json) {
+            v.put("life", list);
+            io.out << v.str();
+            return ok;
+        }
+        io.out << t.str();
+        return ok;
+    }
+    works::Works w = works::load(words[0]);
+    text::Table t({"pond", "mean Be", "g/L", "life"});
+    json::Value list = json::Value::array();
+    for (const works::Pond* p : w.train()) {
+        double be = (p->in + p->out) / 2;
+        double gl = brine::grams_per_litre(brine::from_baume(be), 20);
+        std::string names;
+        json::Value lives = json::Value::array();
+        for (const biology::Life& l : biology::living(gl)) {
+            names += (names.empty() ? "" : ", ") + std::string(l.name);
+            lives.add(std::string(l.name));
+        }
+        t.row({p->name, text::fixed(be, 1), text::fixed(gl, 0), names});
+        json::Value r = json::Value::object();
+        r.put("pond", p->name).put("baume", be).put("g_per_l", gl).put("life", lives);
+        list.add(r);
+    }
+    if (as_json) {
+        v.put("works", w.name).put("ponds", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << t.str();
     return ok;
 }
 
