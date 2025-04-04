@@ -123,3 +123,14 @@ TEST_CASE("salinity from degrees Baume") {
     }
     CHECK_THROWS_AS(br::from_baume(50), bl::DesignError);
 }
+
+TEST_CASE("salinity from grams in a litre") {
+    for (double t : {10.0, 20.0, 35.0}) {
+        for (double s : {0.0, 35.0, 270.0}) {
+            INFO(t << " C, " << s << " g/kg");
+            CHECK_THAT(br::from_grams_per_litre(br::grams_per_litre(s, t), t), WithinAbs(s, 1e-9));
+        }
+    }
+    CHECK_THROWS_WITH(br::from_grams_per_litre(900), ContainsSubstring("no brine holds"));
+    CHECK_THROWS_AS(br::from_grams_per_litre(-1), bl::DesignError);
+}

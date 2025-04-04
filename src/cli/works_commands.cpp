@@ -211,13 +211,7 @@ int biology_command(Args& args, Streams& io) {
         for (const biology::Life& l : biology::all()) {
             // grams in a litre, read back as degrees Baume at 20 C
             auto be = [](double gl) {
-                double lo = 0;
-                double hi = brine::most_salinity;
-                for (int i = 0; i < 60; ++i) {
-                    double mid = (lo + hi) / 2;
-                    (brine::grams_per_litre(mid, 20) < gl ? lo : hi) = mid;
-                }
-                return brine::baume(brine::gravity20(lo));
+                return brine::baume(brine::gravity20(brine::from_grams_per_litre(gl)));
             };
             t.row({std::string(l.name), text::fixed(be(l.from), 1), text::fixed(be(l.to), 1),
                    std::string(l.role)});

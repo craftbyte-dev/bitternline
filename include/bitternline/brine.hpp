@@ -33,6 +33,10 @@ double salinity(double density, double celsius);
 /// Grams of salts in a litre of the brine at a temperature.
 double grams_per_litre(double salinity, double celsius);
 
+/// The salinity of a brine holding so many grams of salts in a litre at a temperature. Throws
+/// DesignError for more than any brine holds.
+double from_grams_per_litre(double grams, double celsius = 20);
+
 /// The two scales Baume hydrometers for liquids heavier than water are read on: the American, with
 /// 145 as its modulus, and the rational scale of continental Europe with 144.3.
 enum class Scale { american, rational };

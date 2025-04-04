@@ -28,6 +28,7 @@ add_executable(bitternline_tests
   examples_test.cpp
   freeboard_test.cpp
   grade_test.cpp
+  fuzz_test.cpp
   harvest_test.cpp
   heat_test.cpp
   ini_test.cpp

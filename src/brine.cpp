@@ -58,6 +58,20 @@ double grams_per_litre(double salinity, double celsius) {
     return salinity * density(salinity, celsius) / 1000;
 }
 
+double from_grams_per_litre(double grams, double celsius) {
+    // grams in a litre rise with salinity, so halving finds the salinity that gives them
+    double lo = 0;
+    double hi = most_salinity;
+    if (!(grams >= 0 && grams <= grams_per_litre(hi, celsius))) {
+        throw DesignError("no brine holds " + text::fixed(grams, 1) + " g/L");
+    }
+    for (int i = 0; i < 80; ++i) {
+        double mid = (lo + hi) / 2;
+        (grams_per_litre(mid, celsius) < grams ? lo : hi) = mid;
+    }
+    return (lo + hi) / 2;
+}
+
 double modulus(Scale scale) {
     return scale == Scale::american ? 145.0 : 144.3;
 }
@@ -121,17 +135,7 @@ double parse_strength(std::string_view input) {
             return v;
         }
         if (unit == "g/l") {
-            // grams in a litre rise with salinity, so halving finds the salinity that gives them
-            double lo = 0;
-            double hi = most_salinity;
-            if (!(v >= 0 && v <= grams_per_litre(hi, 20))) {
-                throw DesignError("no brine holds " + text::fixed(v, 1) + " g/L");
-            }
-            for (int i = 0; i < 80; ++i) {
-                double mid = (lo + hi) / 2;
-                (grams_per_litre(mid, 20) < v ? lo : hi) = mid;
-            }
-            return (lo + hi) / 2;
+            return from_grams_per_litre(v, 20);
         }
         if (unit == "kg/m3") {
             return salinity(v, 20);
