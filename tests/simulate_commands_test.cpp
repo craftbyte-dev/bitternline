@@ -37,11 +37,11 @@ TEST_CASE("simulate a year of the example works") {
                                  "month  intake m3  rain m3  evaporated m3  seeped m3  bittern m3  "
                                  "salt t  stray salt t\n"));
     CHECK_THAT(r.out, ContainsSubstring(
-                          "Jul       627807     2380         583503      40300       30295   "
-                          "14486             0\n"));
+                          "Jul       679433     2380         591196      40300       28270   "
+                          "12909             0\n"));
     CHECK_THAT(r.out, ContainsSubstring(
-                          "year     3328612  1042440        3715442     474500       85126   "
-                          "42864             0\n"));
+                          "year     3388030  1042440        3766056     474500       95716   "
+                          "46062             0\n"));
     CHECK_THAT(r.out, ContainsSubstring("\nmonth   I1   P1    P2    P3    P4    C1    C2    C3    "
                                         "B1\n"));
     CHECK_THAT(r.out, Catch::Matchers::EndsWith("\n"));
@@ -52,7 +52,7 @@ TEST_CASE("simulate as a spreadsheet and a document") {
     Ran c = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--csv"});
     CHECK_THAT(c.out, StartsWith("month,intake m3,rain m3,evaporated m3,seeped m3,bittern m3,"
                                  "salt t,stray salt t\nJan,37064,"));
-    CHECK_THAT(c.out, ContainsSubstring("\nyear,3328612,1042440,3715442,474500,85126,42864,0\n"));
+    CHECK_THAT(c.out, ContainsSubstring("\nyear,3388030,1042440,3766056,474500,95716,46062,0\n"));
     Ran j = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"simulation\""));
     CHECK_THAT(j.out, ContainsSubstring("\"findings\": []"));
@@ -113,12 +113,12 @@ TEST_CASE("budget closes the year's salt and nearly its water") {
     CHECK(r.code == bl::cli::ok);
     CHECK_THAT(r.out, StartsWith("south lagoon saltworks, a year from ponds full of their brine\n\n"
                                  "water                in m3   out m3\n"
-                                 "seawater taken in  3328612\n"));
-    CHECK_THAT(r.out, ContainsSubstring("laid in the crystallizers       42864\n"
+                                 "seawater taken in  3388030\n"));
+    CHECK_THAT(r.out, ContainsSubstring("laid in the crystallizers       46062\n"
                                         "laid before them                    0\n"
-                                        "laid in the bittern ponds        4604\n"));
+                                        "laid in the bittern ponds        4672\n"));
     CHECK_THAT(r.out, ContainsSubstring("salt unclosed   0.000 t\n"));
     Ran j = run({"budget", example("south-lagoon.ini"), "--json"});
-    CHECK_THAT(j.out, ContainsSubstring("\"crop_t\": 42863.5392"));
+    CHECK_THAT(j.out, ContainsSubstring("\"crop_t\": 46062.3818"));
     CHECK(run({"budget"}).code == bl::cli::usage);
 }

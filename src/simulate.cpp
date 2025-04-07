@@ -232,9 +232,13 @@ class Runner {
             return;
         }
         // brine runs on through the concentrators as they draw down, but a crystallizer takes
-        // only brine that has reached the strength its feeder passes it on at
+        // only brine that has reached the strength its feeder passes it on at, unless it is
+        // nearly dry, when a salt maker would rather feed it brine a little short of that
+        bool nearly_dry = p.depth(t) < 2 * options_.least_depth;
         for (Pond* q : sources) {
-            if (p.pond->stage == works::Stage::crystallizer && !ready(*q)) {
+            bool near = q->baume() >= q->pond->out - options_.slack;
+            if (p.pond->stage == works::Stage::crystallizer && !ready(*q) &&
+                !(nearly_dry && near)) {
                 continue;
             }
             double spare = q->volume(t) - options_.least_depth * q->pond->area;

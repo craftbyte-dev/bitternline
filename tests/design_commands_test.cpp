@@ -74,3 +74,30 @@ TEST_CASE("design refuses what it cannot lay out") {
     CHECK(r.code == bl::cli::failed);
     CHECK_THAT(r.err, ContainsSubstring("7.0 comes after 12.0"));
 }
+
+TEST_CASE("compare three sites for making salt") {
+    Ran r = run({"compare", example("south-lagoon.csv"), example("monsoon-flats.csv"),
+                 example("delta-flats.csv")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("sites for 10000 t of salt a year; the brine net is for a "
+                                 "crystallizer at 27 Be\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("south lagoon       438      1795           627  Feb-Nov  "
+                                        "53.8                   5.2   186.0\n"));
+    // the monsoon's rain outweighs what the sun takes from a crystallizer over the year
+    CHECK_THAT(r.out, ContainsSubstring("monsoon flats     1466      2291           -67  Oct-May  "
+                                        "none\n"));
+    CHECK_THAT(r.out, ContainsSubstring("delta flats         33      2902          2024  Jan-Dec"));
+    Ran j = run({"compare", example("south-lagoon.csv"), example("delta-flats.csv"), "--production",
+                 "60kt", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"production_t\": 60000.0"));
+    CHECK_THAT(j.out, ContainsSubstring("\"site\": \"delta flats\""));
+    CHECK(run({"compare", example("south-lagoon.csv")}).code == bl::cli::usage);
+}
+
+TEST_CASE("the delta works, its weak intake and its larger first ponds") {
+    Ran r = run({"capacity", example("delta-flats.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("salt       67940 t a year, 11.34 kg a m3\n"
+                                        "held back  between 2.2 and 3.4 Be\n"));
+    CHECK(run({"check", example("delta-flats.ini")}).code == bl::cli::ok);
+}

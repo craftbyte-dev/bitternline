@@ -1,10 +1,13 @@
 #include <string>
 
+#include "bitternline/activity.hpp"
 #include "bitternline/brine.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
 #include "bitternline/design.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/path.hpp"
+#include "bitternline/season.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "commands.hpp"
@@ -156,6 +159,60 @@ int design_command(Args& args, Streams& io) {
         said += (i == 0 ? "" : i + 1 == left.size() ? " and " : ", ") + left[i];
     }
     io.out << "\nThe areas are water surface; they leave out " << said << ".\n";
+    return ok;
+}
+
+int compare_command(Args& args, Streams& io) {
+    double production = args.quantity("production", units::Kind::mass).value_or(1e7);
+    design::Options o;
+    if (auto intake = args.option("intake")) {
+        o.intake = strength_word(*intake, "--intake");
+    }
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(2, 12);
+    double aw = activity::water_activity(path::brine_at(brine::from_baume(27), {25, o.intake}));
+    text::Table t({"site", "rain mm", "fresh mm", "brine net mm", "season", "ponds ha",
+                   "crystallizers ha", "t a ha"});
+    json::Value list = json::Value::array();
+    for (const std::string& path : words) {
+        climate::Climate c = climate::load(path);
+        season::Season s = season::of(c);
+        double fresh = design::net_evaporation(c, 1) + c.annual_rain();
+        double net = design::net_evaporation(c, aw);
+        std::string site = c.site.empty() ? path : c.site;
+        std::string months = s.months == 0 ? "none"
+                                           : std::string(climate::month_name(s.first)) + "-" +
+                                                 std::string(climate::month_name(s.last));
+        json::Value r = json::Value::object();
+        r.put("site", site)
+            .put("rain_mm", 1000 * c.annual_rain())
+            .put("fresh_mm", 1000 * fresh)
+            .put("brine_net_mm", 1000 * net)
+            .put("season_months", s.months);
+        try {
+            design::Plan p = design::plan(c, production, o);
+            t.row({site, text::fixed(1000 * c.annual_rain(), 0), text::fixed(1000 * fresh, 0),
+                   text::fixed(1000 * net, 0), months, text::fixed(p.total_area() / 1e4, 1),
+                   text::fixed(p.crystallizer_area() / 1e4, 1),
+                   text::fixed(production / 1000 / (p.total_area() / 1e4), 1)});
+            r.put("ponds_ha", p.total_area() / 1e4)
+                .put("crystallizers_ha", p.crystallizer_area() / 1e4);
+        } catch (const DesignError&) {
+            // a site whose rain outweighs its sun cannot be laid out at all
+            t.row({site, text::fixed(1000 * c.annual_rain(), 0), text::fixed(1000 * fresh, 0),
+                   text::fixed(1000 * net, 0), months, "none", "", ""});
+        }
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("comparison");
+        v.put("production_t", production / 1000).put("sites", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "sites for " << text::fixed(production / 1000, 0)
+           << " t of salt a year; the brine net is for a crystallizer at 27 Be\n\n"
+           << t.str();
     return ok;
 }
 

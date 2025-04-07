@@ -139,6 +139,10 @@ jobs:
           $bin evaporate --svg out/evaporate.svg
           $bin season examples/monsoon-flats.csv --strength 25
           $bin temperature examples/south-lagoon.csv --strength 27
+          $bin compare examples/south-lagoon.csv examples/monsoon-flats.csv examples/delta-flats.csv
+          $bin compare examples/south-lagoon.csv examples/delta-flats.csv --production 60kt --json > out/compare.json
+          $bin capacity examples/delta-flats.ini
+          $bin simulate examples/delta-flats.ini --years 1
           $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv
           $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --strength 27 --json > out/risk.json
           expect 3 $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --strength 27 --below 650

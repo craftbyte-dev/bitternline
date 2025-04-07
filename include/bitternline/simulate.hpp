@@ -28,6 +28,9 @@ struct Options {
     double least_depth = 0.05;
     /// How far over its working depth a bittern pond fills before it spills to the sea, metres.
     double spill = 0.3;
+    /// How far short of its feeder's outlet strength, degrees Baume, a crystallizer that is nearly
+    /// dry will take brine rather than stand empty.
+    double slack = 3;
 };
 
 /// A pond on a day: its brine and what lies on its floor.

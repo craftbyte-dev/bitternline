@@ -140,6 +140,28 @@ TEST_CASE("brine warmed by its heat balance holds more of its salt") {
     CHECK(cool > 0);
 }
 
+TEST_CASE("a crystallizer nearly dry takes brine a little short rather than stand empty") {
+    wk::Works w = wk::load(testing::example("delta-flats.ini"));
+    cl::Climate c = cl::load(w.climate);
+    sm::Options o;
+    o.years = 1;
+    sm::Result fed = sm::run(w, c, o);
+    for (const sm::Month& m : fed.months) {
+        for (double d : m.depth) {
+            CHECK(d > 0.01);
+        }
+    }
+    o.slack = 0;
+    sm::Result strict = sm::run(w, c, o);
+    bool dried = false;
+    for (const sm::Month& m : strict.months) {
+        for (double d : m.depth) {
+            dried = dried || d < 0.01;
+        }
+    }
+    CHECK(dried);
+}
+
 TEST_CASE("runs that cannot be made") {
     wk::Works w = wk::parse(small);
     sm::Options o;

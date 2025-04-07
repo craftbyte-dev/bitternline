@@ -230,6 +230,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"bittern", "--to", "35", "--volume", "1000"},
         {"log", example("south-lagoon-readings.csv"), "--works", works},
         {"check", works},
+        {"compare", climate, example("delta-flats.csv")},
         {"budget", works},
         {"biology", works},
         {"biology"},
