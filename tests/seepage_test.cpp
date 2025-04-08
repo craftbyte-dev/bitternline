@@ -47,3 +47,13 @@ TEST_CASE("the salt seepage carries off") {
     CHECK_THAT(kg, WithinRel(0.001 * 160000 * 270 * 1.21, 0.01));
     CHECK(sp::salt_lost(0, 160000, 270) == 0);
 }
+
+TEST_CASE("the clay a floor needs to hold its leak down") {
+    double l = sp::thickness_for(0.001, 2e-9, 0.4, 35, 25);
+    CHECK_THAT(sp::rate({2e-9, l}, 0.4, 35, 25), WithinRel(0.001, 1e-9));
+    // a tighter aim wants more clay
+    CHECK(sp::thickness_for(0.0005, 2e-9, 0.4, 35, 25) > l);
+    CHECK_THROWS_WITH(sp::thickness_for(0.0001, 2e-9, 0.4, 35, 25),
+                      ContainsSubstring("no thickness of this clay"));
+    CHECK_THROWS_AS(sp::thickness_for(0, 2e-9, 0.4, 35), bl::DesignError);
+}

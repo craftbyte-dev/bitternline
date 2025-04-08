@@ -3,9 +3,11 @@
 
 #include "bitternline/brine.hpp"
 #include "bitternline/cli.hpp"
+#include "bitternline/earthworks.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/freeboard.hpp"
 #include "bitternline/pump.hpp"
+#include "bitternline/seepage.hpp"
 #include "bitternline/sluice.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
@@ -225,6 +227,87 @@ int sluice_command(Args& args, Streams& io) {
         return ok;
     }
     facts(io.out, rows);
+    return ok;
+}
+
+int liner_command(Args& args, Streams& io) {
+    auto k = args.number("conductivity");
+    auto target = args.quantity("target", units::Kind::depth);
+    double depth = args.quantity("depth", units::Kind::length).value_or(0.4);
+    auto strength = args.option("strength");
+    auto area = args.quantity("area", units::Kind::area);
+    double at = args.quantity("at", units::Kind::temperature).value_or(25);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!k || !target) {
+        throw UsageError("give the clay's --conductivity and the --target leak a day");
+    }
+    double s = strength ? strength_word(*strength, "--strength") : brine::seawater_salinity;
+    double t = seepage::thickness_for(*target, *k, depth, s, at);
+    if (as_json) {
+        json::Value v = document("liner");
+        v.put("conductivity_m_per_s", *k)
+            .put("target_mm_per_day", 1000 * *target)
+            .put("thickness_m", t);
+        if (area) {
+            v.put("clay_m3", t * *area);
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"brine", brine::show_strength(s) + ", " + text::fixed(depth, 2) + " m deep"},
+        {"clay", text::fixed(100 * t, 0) + " cm holds the leak to " +
+                     text::fixed(1000 * *target, 2) + " mm a day"},
+    };
+    if (area) {
+        rows.emplace_back("to bring in", text::fixed(t * *area, 0) + " m3 for " +
+                                             text::fixed(*area / 1e4, 1) + " ha");
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
+int dikes_command(Args& args, Streams& io) {
+    auto wind = args.quantity("wind", units::Kind::speed);
+    earthworks::Section section;
+    section.crest = args.quantity("crest", units::Kind::length).value_or(section.crest);
+    section.slope = args.number("slope").value_or(section.slope);
+    section.settlement =
+        args.quantity("settlement", units::Kind::length).value_or(section.settlement);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!wind) {
+        throw UsageError("give the --wind the dikes must stand");
+    }
+    works::Works w = works::load(words[0]);
+    std::vector<earthworks::Dike> d = earthworks::dikes(w, *wind, section);
+    double earth = 0;
+    double length = 0;
+    text::Table t({"pond", "height m", "length m", "earth m3"});
+    json::Value list = json::Value::array();
+    for (const earthworks::Dike& x : d) {
+        earth += x.earth;
+        length += x.length;
+        t.row({x.pond->name, text::fixed(x.height, 2), text::fixed(x.length, 0),
+               text::fixed(x.earth, 0)});
+        json::Value r = json::Value::object();
+        r.put("pond", x.pond->name)
+            .put("height_m", x.height)
+            .put("length_m", x.length)
+            .put("earth_m3", x.earth);
+        list.add(r);
+    }
+    t.row({"works", "", text::fixed(length, 0), text::fixed(earth, 0)});
+    if (as_json) {
+        json::Value v = document("dikes");
+        v.put("works", w.name).put("earth_m3", earth).put("length_m", length).put("dikes", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << ", dikes against a wind of "
+           << text::fixed(*wind, 1) << " m/s\n\n"
+           << t.str();
     return ok;
 }
 

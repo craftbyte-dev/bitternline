@@ -166,6 +166,10 @@ jobs:
           $bin freeboard --wind 15 --fetch 400 --depth 0.25
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15
           $bin sluice --weir 1.2 --head 0.15 --tail 0.05 --volume 5000
+          $bin liner --conductivity 2e-9 --target 1 --area 9ha
+          $bin dikes examples/south-lagoon.ini --wind 15
+          $bin dikes examples/delta-flats.ini --wind 20 --json > out/dikes.json
+          expect 1 $bin liner --conductivity 2e-8 --target 1
           $bin check examples/south-lagoon.ini
           $bin budget examples/south-lagoon.ini
           $bin biology

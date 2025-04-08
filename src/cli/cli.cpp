@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 35> commands{{
+constexpr std::array<Command, 37> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -132,6 +132,16 @@ constexpr std::array<Command, 35> commands{{
      "and a\n"
      "hectare give, the gypsum laid down with the salt and the bittern let out.",
      design_command},
+    {"dikes", "the earth in the dikes of a works",
+     "WORKS --wind SPEED [--crest LEN] [--slope H] [--settlement LEN] [--json]",
+     "Takes each pond of a works file as a square of its area sharing its dikes with its "
+     "neighbours,\n"
+     "so half its perimeter is its own, and builds them high enough for its working depth, the\n"
+     "freeboard a --wind needs and --settlement, 0.1 m unless given, with a --crest 3 m wide and\n"
+     "faces of --slope 3 to one unless given. Gives each pond's dike height, length and earth, "
+     "and\n"
+     "the whole works' earth.",
+     dikes_command},
     {"evaporate", "a cubic metre of seawater taken through the strengths of a pond train",
      "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--csv] [--json] [--svg "
      "FILE]",
@@ -202,6 +212,14 @@ constexpr std::array<Command, 35> commands{{
      "and\n"
      "an hour, and the compound a day.",
      iodize_command},
+    {"liner", "the clay a pond's floor needs to hold its seepage down",
+     "--conductivity M/S --target LEN [--depth LEN] [--strength STRENGTH] [--area AREA] [--at "
+     "TEMP] [--json]",
+     "Works out the thickness of clay of a --conductivity to fresh water that holds the leak from\n"
+     "brine --depth deep, 0.4 m unless given, of --strength, seawater unless given, to --target\n"
+     "millimetres a day. Says so when no thickness can: even a deep floor passes brine at its own\n"
+     "conductivity. With --area, gives the clay to bring in.",
+     liner_command},
     {"log", "a log of hydrometer readings, corrected and checked pond by pond",
      "READINGS [--works FILE] [--days N] [--falling BE] [--json]",
      "Reads a log of readings, each with its date, pond, what the hydrometer showed and the "
@@ -402,12 +420,13 @@ struct Group {
     std::array<std::string_view, 8> names;
 };
 
-constexpr std::array<Group, 5> groups{{
+constexpr std::array<Group, 6> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather", {"climate", "penman", "season", "temperature", "pan", "risk", "compare", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
+    {"building it", {"liner", "dikes", "", "", "", "", "", ""}},
     {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
     {"the log", {"log", "check", "budget", "biology", "report", "explain", "", ""}},
 }};

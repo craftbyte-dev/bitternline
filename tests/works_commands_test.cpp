@@ -211,3 +211,32 @@ TEST_CASE("sluice through a gate until two ponds come level") {
           bl::cli::usage);
     CHECK(run({"sluice", "--weir", "1", "--head", "0.1", "--tail", "0.2"}).code == bl::cli::failed);
 }
+
+TEST_CASE("liner thickness to hold a floor's leak down") {
+    Ran r = run({"liner", "--conductivity", "2e-9", "--target", "1", "--area", "9ha"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "brine        3.5 Be (1.0248 sg, 35.2 g/kg), 0.40 m deep\n"
+          "clay         9 cm holds the leak to 1.00 mm a day\n"
+          "to bring in  8135 m3 for 9.0 ha\n");
+    Ran none = run({"liner", "--conductivity", "2e-8", "--target", "1"});
+    CHECK(none.code == bl::cli::failed);
+    CHECK_THAT(none.err, ContainsSubstring("no thickness of this clay"));
+    CHECK(run({"liner", "--target", "1"}).code == bl::cli::usage);
+    CHECK_THAT(run({"liner", "--conductivity", "2e-9", "--target", "1", "--json"}).out,
+               ContainsSubstring("\"thickness_m\": 0.09"));
+}
+
+TEST_CASE("dikes of the example works") {
+    Ran r = run({"dikes", example("south-lagoon.ini"), "--wind", "15"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks, dikes against a wind of 15.0 m/s\n\n"
+                                 "pond   height m  length m  earth m3\n"
+                                 "I1         1.33      1549     14333\n"));
+    CHECK_THAT(r.out, ContainsSubstring("works                8418     51573\n"));
+    Ran j = run({"dikes", example("south-lagoon.ini"), "--wind", "15", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"earth_m3\": 515"));
+    CHECK(run({"dikes", example("south-lagoon.ini")}).code == bl::cli::usage);
+    CHECK(run({"dikes", example("south-lagoon.ini"), "--wind", "15", "--crest", "0"}).code ==
+          bl::cli::failed);
+}

@@ -29,6 +29,7 @@ add_library(bitternline_core
   src/csv.cpp
   src/date.cpp
   src/design.cpp
+  src/earthworks.cpp
   src/evaporation.cpp
   src/freeboard.cpp
   src/grade.cpp

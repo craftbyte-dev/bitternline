@@ -23,6 +23,12 @@ struct Liner {
 /// the liner, Darcy's law with the conductivity scaled for the brine's density and viscosity.
 double rate(const Liner& liner, double depth, double salinity, double celsius = 25);
 
+/// The thickness of clay, metres, of a conductivity to fresh water that holds the leak from
+/// brine so deep down to `target` metres a day. Throws DesignError when no thickness can, as even
+/// a deep floor passes brine at its own conductivity.
+double thickness_for(double target, double conductivity, double depth, double salinity,
+                     double celsius = 25);
+
 /// The salts carried out with a seepage of so many metres of brine a day from an area, kg a day.
 double salt_lost(double rate, double area, double salinity, double celsius = 25);
 

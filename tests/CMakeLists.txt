@@ -24,6 +24,7 @@ add_executable(bitternline_tests
   date_test.cpp
   design_commands_test.cpp
   design_test.cpp
+  earthworks_test.cpp
   evaporation_test.cpp
   examples_test.cpp
   freeboard_test.cpp

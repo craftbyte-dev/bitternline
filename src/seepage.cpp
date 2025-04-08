@@ -38,6 +38,22 @@ double rate(const Liner& liner, double depth, double salinity, double celsius) {
     return k * gradient * units::day;
 }
 
+double thickness_for(double target, double conductivity, double depth, double salinity,
+                     double celsius) {
+    if (!(target > 0)) {
+        throw DesignError("a seepage aimed at is more than nothing");
+    }
+    // the leak through a floor of unit gradient, which no thickness gets below
+    double floor = rate({conductivity, 1e9}, depth, salinity, celsius);
+    if (!(target > floor * (1 + 1e-9))) {
+        throw DesignError("no thickness of this clay holds the leak to " +
+                          text::fixed(1000 * target, 2) + " mm a day; even a deep floor passes " +
+                          text::fixed(1000 * floor, 2));
+    }
+    // target = k (depth + L) / L, so L = k depth / (target - k)
+    return floor * depth / (target - floor);
+}
+
 double salt_lost(double r, double area, double salinity, double celsius) {
     return r * area * brine::density(salinity, celsius) * salinity / 1000;
 }
