@@ -33,6 +33,8 @@ struct Pond {
     std::vector<std::string> feeds;
     /// What it loses through its floor, metres of water a day.
     double seepage;
+    /// The height of its floor above the works' datum, metres, if the file gives it.
+    std::optional<double> floor;
     /// The line of the file its section starts on.
     int line;
 };
@@ -62,7 +64,8 @@ struct Works {
 };
 
 /// Reads a works file: one [works] section with name, climate, intake and production, and a
-/// [pond NAME] section for each pond with stage, area, depth, in, out, feeds and seepage. Throws
+/// [pond NAME] section for each pond with stage, area, depth, in, out, feeds, seepage and floor,
+/// the height of its floor above the works' datum. Throws
 /// InputError naming the line of anything amiss: a key it does not take, a value it cannot read,
 /// two ponds of a name, a pond feeding one that is not there, brine going round in a loop, or a
 /// pond taking brine in at another strength than the one before it passes it on.

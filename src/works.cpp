@@ -48,7 +48,7 @@ void need(const ini::Section& s, const std::vector<std::string>& keys) {
 }
 
 Pond read_pond(const ini::Section& s) {
-    s.only({"stage", "area", "depth", "in", "out", "feeds", "seepage"});
+    s.only({"stage", "area", "depth", "in", "out", "feeds", "seepage", "floor"});
     need(s, {"stage", "area", "depth", "in", "out"});
     Pond p;
     p.name = s.written().substr(5);
@@ -81,6 +81,14 @@ Pond read_pond(const ini::Section& s) {
             throw InputError("feeds is a list of pond names", s.line("feeds"));
         }
         p.feeds.push_back(f);
+    }
+    if (s.has("floor")) {
+        double f = quantity(s, "floor", units::Kind::length);
+        if (!(f > -50 && f < 50)) {
+            throw InputError("floor is a height from -50 to 50 m about the works' datum",
+                             s.line("floor"));
+        }
+        p.floor = f;
     }
     p.seepage = 0;
     if (s.has("seepage")) {

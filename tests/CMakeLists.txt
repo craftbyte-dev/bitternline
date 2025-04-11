@@ -37,6 +37,7 @@ add_executable(bitternline_tests
   json_test.cpp
   json_shape_test.cpp
   minerals_test.cpp
+  lifts_test.cpp
   mixing_test.cpp
   path_test.cpp
   properties_test.cpp

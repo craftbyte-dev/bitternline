@@ -156,6 +156,15 @@ TEST_CASE("what a works file cannot say") {
                ContainsSubstring("intake: a brine's strength needs a number"));
 }
 
+TEST_CASE("a pond's floor above the works' datum") {
+    wk::Works w = wk::parse(with("seepage = 1.5mm/d\n", "seepage = 1.5mm/d\nfloor = 1.2\n"));
+    REQUIRE(w.pond("P1").floor.has_value());
+    CHECK_THAT(*w.pond("P1").floor, WithinAbs(1.2, 1e-12));
+    CHECK_FALSE(w.pond("P2").floor.has_value());
+    CHECK_THAT(message(with("seepage = 1.5mm/d\n", "seepage = 1.5mm/d\nfloor = 80\n")),
+               ContainsSubstring("floor is a height from -50 to 50 m"));
+}
+
 TEST_CASE("brine that goes round in a loop") {
     // a ring whose strengths do not meet is caught on its strengths
     std::string ring =

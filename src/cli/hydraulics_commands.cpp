@@ -6,6 +6,7 @@
 #include "bitternline/earthworks.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/freeboard.hpp"
+#include "bitternline/lifts.hpp"
 #include "bitternline/pump.hpp"
 #include "bitternline/seepage.hpp"
 #include "bitternline/sluice.hpp"
@@ -308,6 +309,49 @@ int dikes_command(Args& args, Streams& io) {
     io.out << (w.name.empty() ? words[0] : w.name) << ", dikes against a wind of "
            << text::fixed(*wind, 1) << " m/s\n\n"
            << t.str();
+    return ok;
+}
+
+int lifts_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    auto efficiency = args.number("efficiency");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (efficiency && !(*efficiency > 0 && *efficiency <= 100)) {
+        throw UsageError("--efficiency is a percentage, more than nothing and at most 100");
+    }
+    works::Works w = works::load(words[0]);
+    std::vector<lifts::Transfer> t =
+        lifts::transfers(w, works_climate(w, climate_path), efficiency.value_or(70) / 100);
+    double total = 0;
+    text::Table table({"from", "to", "head m", "brine m3", "how", "energy kWh"});
+    json::Value list = json::Value::array();
+    for (const lifts::Transfer& x : t) {
+        total += x.energy;
+        table.row({x.from->name, x.to->name, text::fixed(x.head, 2), text::fixed(x.volume, 0),
+                   x.head > 0 ? "pumped" : "by gravity",
+                   x.head > 0 ? text::fixed(x.energy / 3.6e6, 0) : ""});
+        json::Value r = json::Value::object();
+        r.put("from", x.from->name)
+            .put("to", x.to->name)
+            .put("head_m", x.head)
+            .put("brine_m3", x.volume)
+            .put("energy_kwh", x.energy / 3.6e6);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("lifts");
+        v.put("works", w.name).put("energy_kwh", total / 3.6e6).put("transfers", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << " at its capacity\n\n" << table.str();
+    if (t.empty()) {
+        io.out << "the works file gives no pond floors to set against each other\n";
+        return ok;
+    }
+    io.out << "\n";
+    facts(io.out, {{"pumping", text::fixed(total / 3.6e6, 0) + " kWh a year"}});
     return ok;
 }
 

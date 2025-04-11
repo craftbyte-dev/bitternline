@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 37> commands{{
+constexpr std::array<Command, 38> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -212,6 +212,15 @@ constexpr std::array<Command, 37> commands{{
      "and\n"
      "an hour, and the compound a day.",
      iodize_command},
+    {"lifts", "where brine runs down between ponds and where it must be pumped up",
+     "WORKS [--climate FILE] [--efficiency PCT] [--json]",
+     "For each transfer between ponds whose floors the works file gives, sets the receiving "
+     "pond's\n"
+     "surface against the giving one's: below it, the brine runs down by gravity; above it, it "
+     "must be\n"
+     "pumped. Gives the head, the brine passed in a year with the works at its capacity on its\n"
+     "climate, and the energy to lift it at --efficiency per cent, 70 unless given.",
+     lifts_command},
     {"liner", "the clay a pond's floor needs to hold its seepage down",
      "--conductivity M/S --target LEN [--depth LEN] [--strength STRENGTH] [--area AREA] [--at "
      "TEMP] [--json]",
@@ -426,7 +435,7 @@ constexpr std::array<Group, 6> groups{{
     {"weather", {"climate", "penman", "season", "temperature", "pan", "risk", "compare", ""}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"building it", {"liner", "dikes", "", "", "", "", "", ""}},
+    {"building it", {"liner", "dikes", "lifts", "", "", "", "", ""}},
     {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
     {"the log", {"log", "check", "budget", "biology", "report", "explain", "", ""}},
 }};

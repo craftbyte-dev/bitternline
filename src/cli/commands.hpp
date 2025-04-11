@@ -92,6 +92,7 @@ int freeboard_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int harvest_command(Args& args, Streams& io);
 int iodize_command(Args& args, Streams& io);
+int lifts_command(Args& args, Streams& io);
 int liner_command(Args& args, Streams& io);
 int log_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
