@@ -1,10 +1,12 @@
 #include <algorithm>
+#include <cmath>
 #include <fstream>
 #include <string>
 
 #include "bitternline/brine.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/path.hpp"
+#include "bitternline/text.hpp"
 #include "bitternline/version.hpp"
 #include "commands.hpp"
 
@@ -28,6 +30,10 @@ json::Value document(const std::string& kind) {
 
 Brine brine_at(double s, double celsius) {
     return path::brine_at(s, {celsius, brine::seawater_salinity});
+}
+
+std::string mm(double metres, int places) {
+    return std::isnan(metres) ? "" : text::fixed(1000 * metres, places);
 }
 
 void save(const std::string& path, const std::string& text) {

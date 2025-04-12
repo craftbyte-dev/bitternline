@@ -64,6 +64,9 @@ std::pair<double, double> window(const std::string& word);
 /// A percentage option from 0 up to 100, as a share.
 double percent(Args& args, std::string_view name, double fallback);
 
+/// Metres as whole millimetres, or nothing for a figure that is not a number.
+std::string mm(double metres, int places = 0);
+
 /// Writes a file as given, an InputError naming it if it cannot be written.
 void save(const std::string& path, const std::string& text);
 
