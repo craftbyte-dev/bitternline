@@ -1,6 +1,7 @@
 #include <string>
 
 #include "bitternline/cli.hpp"
+#include "bitternline/risk.hpp"
 #include "bitternline/simulate.hpp"
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
@@ -15,6 +16,9 @@ int simulate_command(Args& args, Streams& io) {
     }
     o.warm = !args.flag("cold");
     o.heat = !args.flag("air");
+    if (auto record = args.option("record")) {
+        o.record = risk::load(*record);
+    }
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
@@ -90,6 +94,19 @@ int simulate_command(Args& args, Streams& io) {
             months.add(row);
         }
         v.put("months", months);
+        if (!o.record.empty()) {
+            json::Value years = json::Value::array();
+            for (const simulate::Month& m : r.years) {
+                json::Value row = json::Value::object();
+                row.put("year", m.month)
+                    .put("rain_m3", m.rain)
+                    .put("intake_m3", m.intake)
+                    .put("salt_t", m.salt / 1000)
+                    .put("bittern_m3", m.bittern);
+                years.add(row);
+            }
+            v.put("years", years);
+        }
         json::Value list = json::Value::array();
         for (const std::string& f : found) {
             list.add(f);
@@ -130,6 +147,14 @@ int simulate_command(Args& args, Streams& io) {
            << "\n\n"
            << t.str() << "\nstrength at each month's end, Be\n\n"
            << s.str();
+    if (!o.record.empty()) {
+        text::Table yt({"year", "rain m3", "intake m3", "salt t", "bittern m3"});
+        for (const simulate::Month& m : r.years) {
+            yt.row({std::to_string(m.month), text::fixed(m.rain, 0), text::fixed(m.intake, 0),
+                    text::fixed(m.salt / 1000, 0), text::fixed(m.bittern, 0)});
+        }
+        io.out << "\nyear by year through the record\n\n" << yt.str();
+    }
     if (!found.empty()) {
         io.out << "\n";
         for (const std::string& f : found) {

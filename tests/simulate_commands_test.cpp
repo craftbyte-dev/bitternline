@@ -122,3 +122,32 @@ TEST_CASE("budget closes the year's salt and nearly its water") {
     CHECK_THAT(j.out, ContainsSubstring("\"crop_t\": 46062.3818"));
     CHECK(run({"budget"}).code == bl::cli::usage);
 }
+
+TEST_CASE("simulate through a short record of rain") {
+    // the first three years of the example's record
+    std::ifstream in(example("south-lagoon-rain.csv"));
+    std::string line;
+    std::string head;
+    std::getline(in, head);
+    std::getline(in, head);
+    std::string text = head + "\n";
+    while (std::getline(in, line)) {
+        if (line.rfind("2004", 0) == 0) {
+            break;
+        }
+        text += line + "\n";
+    }
+    auto path = std::filesystem::temp_directory_path() / "bitternline-three-years.csv";
+    std::ofstream(path, std::ios::binary) << text;
+    Ran r = run({"simulate", example("south-lagoon.ini"), "--record", path.string()});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\nyear by year through the record\n\n"
+                                        "year  rain m3  intake m3  salt t  bittern m3\n"
+                                        "2001  1197140    3174041   45959       96354\n"
+                                        "2002   773500    3608191   50953       72258\n"));
+    Ran j = run({"simulate", example("south-lagoon.ini"), "--record", path.string(), "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"years\": [\n    {\n      \"year\": 2001,"));
+    std::filesystem::remove(path);
+    CHECK(run({"simulate", example("south-lagoon.ini"), "--record", "none.csv"}).code ==
+          bl::cli::failed);
+}

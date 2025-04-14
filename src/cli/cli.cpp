@@ -360,7 +360,8 @@ constexpr std::array<Command, 38> commands{{
      "brine and salt lost from the pond in a year.",
      seepage_command},
     {"simulate", "a works run day by day through a year of its weather",
-     "WORKS [--climate FILE] [--years N] [--cold] [--air] [--csv] [--json] [--svg FILE]",
+     "WORKS [--climate FILE] [--years N] [--record RAIN] [--cold] [--air] [--csv] [--json] [--svg "
+     "FILE]",
      "Runs the works day by day on each month's mean weather: the sun dries every pond at its "
      "brine's\n"
      "water activity, rain falls on it, brine seeps through its floor and minerals come out or go "
@@ -376,7 +377,8 @@ constexpr std::array<Command, 38> commands{{
      "pond full of seawater. Exits 3 when salt comes down in ponds before the crystallizers, a\n"
      "twentieth or more of the crop, or when a pond runs dry. --svg draws each pond's strength\n"
      "through the year. Each pond's brine is taken at the temperature its heat balance gives it;\n"
-     "--air takes it two degrees above the air instead.",
+     "--air takes it two degrees above the air instead. --record runs through a record of monthly\n"
+     "rain, year by year, and gives each year's rain, intake, salt and bittern.",
      simulate_command},
     {"sluice", "brine let between ponds over a weir or through a gate",
      "(--weir WIDTH --head LEN [--tail LEN] | --gate AREA --drop LEN [--from AREA --to AREA]) "

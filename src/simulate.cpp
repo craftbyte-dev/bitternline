@@ -81,7 +81,13 @@ class Runner {
         Result r;
         r.train = train_;
         r.start = ponds_;
-        for (int y = 0; y < options_.years; ++y) {
+        int years =
+            options_.record.empty() ? options_.years : static_cast<int>(options_.record.size());
+        for (int y = 0; y < years; ++y) {
+            year_ = y;
+            Month total{};
+            total.month =
+                options_.record.empty() ? y + 1 : options_.record[static_cast<std::size_t>(y)].year;
             for (int m = 1; m <= 12; ++m) {
                 Month month{};
                 month.month = m;
@@ -99,10 +105,20 @@ class Runner {
                     month.depth.push_back(p.depth(t));
                 }
                 month.celsius = brine_c_;
-                if (y + 1 == options_.years) {
+                if (y + 1 == years) {
                     r.months.push_back(month);
                 }
+                total.intake += month.intake;
+                total.rain += month.rain;
+                total.evaporated += month.evaporated;
+                total.seeped += month.seeped;
+                total.bittern += month.bittern;
+                total.salt += month.salt;
+                total.stray_salt += month.stray_salt;
+                total.baume = month.baume;
+                total.depth = month.depth;
             }
+            r.years.push_back(total);
         }
         r.ponds = ponds_;
         r.taken_in = taken_in_;
@@ -144,7 +160,11 @@ class Runner {
     void day(int m, Month& month) {
         double t = temperature(m);
         const climate::Month& weather = climate_.months[static_cast<std::size_t>(m - 1)];
-        double rain = weather.rain / climate::days_in(m);
+        double month_rain = options_.record.empty()
+                                ? weather.rain
+                                : options_.record[static_cast<std::size_t>(year_)]
+                                      .rain[static_cast<std::size_t>(m - 1)];
+        double rain = month_rain / climate::days_in(m);
         for (std::size_t i = 0; i < ponds_.size(); ++i) {
             Pond& p = ponds_[i];
             double area = p.pond->area;
@@ -258,6 +278,7 @@ class Runner {
     std::array<double, ion_count> taken_in_{};
     std::array<double, ion_count> let_out_{};
     std::vector<double> brine_c_;
+    int year_ = 0;
 };
 
 }  // namespace

@@ -162,6 +162,29 @@ TEST_CASE("a crystallizer nearly dry takes brine a little short rather than stan
     CHECK(dried);
 }
 
+TEST_CASE("a run through a record of rain, year by year") {
+    wk::Works w = wk::parse(small);
+    std::vector<bl::risk::Year> record(3);
+    for (int y = 0; y < 3; ++y) {
+        record[static_cast<std::size_t>(y)].year = 2020 + y;
+        for (double& r : record[static_cast<std::size_t>(y)].rain) {
+            r = 0.01 * (1 + 4 * y);
+        }
+    }
+    sm::Options o;
+    o.record = record;
+    sm::Result r = sm::run(w, summer_and_winter(), o);
+    REQUIRE(r.years.size() == 3);
+    CHECK(r.years[0].month == 2020);
+    CHECK(r.years[2].month == 2022);
+    // the wettest year makes the least salt and gets the most rain
+    CHECK(r.years[2].rain > r.years[0].rain);
+    CHECK(r.years[2].salt < r.years[1].salt);
+    CHECK_THAT(r.years[0].rain, WithinRel(0.12 * (30 + 10 + 3) * 1e4, 1e-9));
+    // the last year's months are the last year's
+    CHECK_THAT(r.year().salt, WithinRel(r.years.back().salt, 1e-9));
+}
+
 TEST_CASE("runs that cannot be made") {
     wk::Works w = wk::parse(small);
     sm::Options o;

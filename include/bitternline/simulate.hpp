@@ -5,6 +5,7 @@
 
 #include "bitternline/climate.hpp"
 #include "bitternline/minerals.hpp"
+#include "bitternline/risk.hpp"
 #include "bitternline/seawater.hpp"
 #include "bitternline/works.hpp"
 
@@ -31,6 +32,9 @@ struct Options {
     /// How far short of its feeder's outlet strength, degrees Baume, a crystallizer that is nearly
     /// dry will take brine rather than stand empty.
     double slack = 3;
+    /// Rain year by year from a gauge's record in place of the climate's mean rain; when given,
+    /// the run lasts as many years as the record has.
+    std::vector<risk::Year> record;
 };
 
 /// A pond on a day: its brine and what lies on its floor.
@@ -70,6 +74,8 @@ struct Month {
 struct Result {
     std::vector<const works::Pond*> train;
     std::vector<Month> months;
+    /// Each year's totals, every year of the run in turn.
+    std::vector<Month> years;
     std::vector<Pond> ponds;
     /// The ponds as they stood at the start of the run.
     std::vector<Pond> start;
