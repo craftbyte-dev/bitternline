@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 38> commands{{
+constexpr std::array<Command, 39> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -359,6 +359,15 @@ constexpr std::array<Command, 38> commands{{
      "the\n"
      "brine and salt lost from the pond in a year.",
      seepage_command},
+    {"sensitivity", "the salt a works makes when its weather or its ponds differ",
+     "WORKS [--climate FILE] [--json]",
+     "Works out the salt the works can make as it stands, then under each of a set of changes: "
+     "rain\n"
+     "halved and half again, wind a fifth and sunshine a tenth either way, the air two degrees "
+     "warmer\n"
+     "and cooler and five points damper and drier, no seepage and twice it, and an intake a tenth\n"
+     "weaker. Gives each change's salt and how far it moves the crop.",
+     sensitivity_command},
     {"simulate", "a works run day by day through a year of its weather",
      "WORKS [--climate FILE] [--years N] [--record RAIN] [--cold] [--air] [--csv] [--json] [--svg "
      "FILE]",
@@ -439,7 +448,7 @@ constexpr std::array<Group, 6> groups{{
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "", "", "", "", ""}},
     {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
-    {"the log", {"log", "check", "budget", "biology", "report", "explain", "", ""}},
+    {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", ""}},
 }};
 
 void overview(std::ostream& out) {

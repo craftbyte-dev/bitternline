@@ -117,6 +117,16 @@ TEST_CASE("a works with a gap in its strengths") {
     CHECK_THROWS_WITH(cp::of(w, steady()), ContainsSubstring("no pond takes brine from 12.0 to"));
 }
 
+TEST_CASE("an intake pond takes the sea as it comes, however weak") {
+    std::string text =
+        pond("A", "intake", 100, 3.5, 25.7, "K") + pond("K", "crystallizer", 8, 25.7, 29, "");
+    wk::Works w = wk::parse(text);
+    w.intake = 30;
+    cp::Capacity cap = cp::of(w, steady());
+    CHECK(cap.salt > 0);
+    CHECK(cap.narrow_from < 3.5);
+}
+
 TEST_CASE("a works that never crystallizes makes no salt") {
     wk::Works w = wk::parse(pond("A", "concentrator", 100, 3.5, 12, ""));
     cp::Capacity cap = cp::of(w, steady());

@@ -110,6 +110,7 @@ int report_command(Args& args, Streams& io);
 int risk_command(Args& args, Streams& io);
 int season_command(Args& args, Streams& io);
 int seepage_command(Args& args, Streams& io);
+int sensitivity_command(Args& args, Streams& io);
 int simulate_command(Args& args, Streams& io);
 int sluice_command(Args& args, Streams& io);
 int temperature_command(Args& args, Streams& io);

@@ -8,6 +8,7 @@
 #include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/report.hpp"
+#include "bitternline/sensitivity.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/works.hpp"
 #include "commands.hpp"
@@ -253,6 +254,34 @@ int biology_command(Args& args, Streams& io) {
         return ok;
     }
     io.out << t.str();
+    return ok;
+}
+
+int sensitivity_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    std::vector<sensitivity::Case> cases = sensitivity::cases(w, works_climate(w, climate_path));
+    if (as_json) {
+        json::Value v = document("sensitivity");
+        json::Value list = json::Value::array();
+        for (const sensitivity::Case& x : cases) {
+            json::Value r = json::Value::object();
+            r.put("change", x.change).put("salt_t", x.salt / 1000).put("against", x.against);
+            list.add(r);
+        }
+        v.put("works", w.name).put("cases", list);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"change", "salt t", "against it %"});
+    for (const sensitivity::Case& x : cases) {
+        t.row({x.change, text::fixed(x.salt / 1000, 0),
+               x.change == cases.front().change ? "" : text::fixed(100 * x.against, 1)});
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << ", the salt it can make under each change\n\n"
+           << t.str();
     return ok;
 }
 

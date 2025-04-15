@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <map>
 
 #include "bitternline/activity.hpp"
 #include "bitternline/brine.hpp"
@@ -22,12 +23,31 @@ constexpr double year = 365.25;
 Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
     path::Options po{celsius, w.intake};
     double intake_be = brine::baume(brine::gravity20(w.intake));
+    // an intake pond, one nothing feeds that starts near the sea's strength, takes whatever the
+    // sea gives it, so it starts at the intake's strength
+    std::map<const works::Pond*, double> starts;
+    for (const works::Pond& p : w.ponds) {
+        starts[&p] = p.in;
+    }
+    for (const works::Pond* p : w.train()) {
+        bool fed = false;
+        for (const works::Pond& q : w.ponds) {
+            for (const std::string& f : q.feeds) {
+                fed = fed || text::lower(f) == text::lower(p->name);
+            }
+        }
+        bool intake = p->stage == works::Stage::intake || p->in <= intake_be + 1;
+        if (!fed && intake) {
+            starts[p] = std::min(p->in, intake_be);
+        }
+    }
+    auto in_of = [&](const works::Pond* p) { return starts.at(p); };
     // every strength a pond starts or ends at, and the path's water and brine at each
     std::vector<double> bounds;
     for (const works::Pond& p : w.ponds) {
-        bounds.push_back(std::max(p.in, intake_be));
+        bounds.push_back(std::max(in_of(&p), intake_be));
         bounds.push_back(std::max(p.out, intake_be));
-        bounds.push_back(std::max((p.in + p.out) / 2, intake_be));
+        bounds.push_back(std::max((in_of(&p) + p.out) / 2, intake_be));
     }
     std::sort(bounds.begin(), bounds.end());
     bounds.erase(std::unique(bounds.begin(), bounds.end(),
@@ -47,17 +67,17 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
     for (const works::Pond& p : w.ponds) {
         PondLoad l{};
         l.pond = &p;
-        const path::Stage& mid = at((p.in + p.out) / 2);
+        const path::Stage& mid = at((in_of(&p) + p.out) / 2);
         l.activity = activity::water_activity(mid.brine);
         l.evaporation = design::net_evaporation(c, l.activity);
-        l.water = (at(p.out).evaporated - at(p.in).evaporated) / 1000;
+        l.water = (at(p.out).evaporated - at(in_of(&p)).evaporated) / 1000;
         l.seawater = l.evaporation > 0 && l.water > 0 ? p.area * l.evaporation / l.water : 0;
         // brine seeping out halfway through the pond carries the ions of so much seawater
         l.lost = p.seepage * p.area * year / mid.volume;
         cap.ponds.push_back(l);
     }
-    auto covers = [](const PondLoad& l, double be) {
-        return l.pond->stage != works::Stage::bittern && l.pond->in - 1e-9 <= be &&
+    auto covers = [&](const PondLoad& l, double be) {
+        return l.pond->stage != works::Stage::bittern && in_of(l.pond) - 1e-9 <= be &&
                be <= l.pond->out + 1e-9;
     };
     // the works passes no more seawater than the band of strengths with the least room; bittern
@@ -89,7 +109,8 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
             if (covers(l, (from + b) / 2)) {
                 band.room += l.seawater;
                 // spread over the part of the pond's range above the intake's strength
-                band.lost += l.lost * (b - from) / (l.pond->out - std::max(l.pond->in, intake_be));
+                band.lost +=
+                    l.lost * (b - from) / (l.pond->out - std::max(in_of(l.pond), intake_be));
                 covered = true;
             }
         }
@@ -128,10 +149,10 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
     };
     // shared ponds work at the share of the band's room each one gives
     for (PondLoad& l : cap.ponds) {
-        double mid = (l.pond->in + l.pond->out) / 2;
+        double mid = (in_of(l.pond) + l.pond->out) / 2;
         double room = 0;
         for (const PondLoad& o : cap.ponds) {
-            if (o.pond->in - 1e-9 <= mid && mid <= o.pond->out + 1e-9) {
+            if (in_of(o.pond) - 1e-9 <= mid && mid <= o.pond->out + 1e-9) {
                 room += o.seawater;
             }
         }

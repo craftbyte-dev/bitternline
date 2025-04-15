@@ -51,6 +51,7 @@ add_executable(bitternline_tests
   season_test.cpp
   seawater_test.cpp
   seepage_test.cpp
+  sensitivity_test.cpp
   simulate_commands_test.cpp
   simulate_test.cpp
   sluice_test.cpp

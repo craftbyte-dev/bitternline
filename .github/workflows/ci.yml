@@ -175,6 +175,8 @@ jobs:
           expect 1 $bin liner --conductivity 2e-8 --target 1
           $bin check examples/south-lagoon.ini
           $bin budget examples/south-lagoon.ini
+          $bin sensitivity examples/south-lagoon.ini
+          $bin sensitivity examples/delta-flats.ini --json > out/sensitivity.json
           $bin biology
           $bin biology examples/south-lagoon.ini --json > out/biology.json
           $bin budget examples/south-lagoon.ini --json > out/budget.json
