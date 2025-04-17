@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 39> commands{{
+constexpr std::array<Command, 40> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -161,6 +161,15 @@ constexpr std::array<Command, 39> commands{{
      "the\n"
      "pond train, running a crystallizer, seepage and the bittern.",
      explain_command},
+    {"forecast", "the months a works' crystallizers will be harvested",
+     "WORKS [--climate FILE] [--lift LEN] [--json]",
+     "Runs the works for a year after one to settle, as simulate does, and follows the crust the\n"
+     "crystallizers' salt builds on their floors month by month, rain taking some back. Whenever "
+     "it\n"
+     "reaches --lift, 8 cm unless given, it is lifted. Gives each month's salt, the crust at its "
+     "end\n"
+     "and what was lifted, and the year's harvests.",
+     forecast_command},
     {"freeboard", "how high a dike must stand above the brine in a wind",
      "(--fetch LEN --depth LEN | --works FILE) --wind SPEED [--slope H] [--roughness SHARE] "
      "[--allowance LEN] [--json]",
@@ -447,7 +456,7 @@ constexpr std::array<Group, 6> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "", "", "", "", ""}},
-    {"salt", {"harvest", "purity", "wash", "grade", "iodize", "bittern", "", ""}},
+    {"salt", {"harvest", "forecast", "purity", "wash", "grade", "iodize", "bittern", ""}},
     {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", ""}},
 }};
 

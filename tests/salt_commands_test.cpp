@@ -162,3 +162,15 @@ TEST_CASE("iodize salt with iodate or iodide") {
     CHECK(run({"iodize", "--iodine", "30", "--loss", "100"}).code == bl::cli::usage);
     CHECK(run({"iodize", "--iodine", "500"}).code == bl::cli::failed);
 }
+
+TEST_CASE("forecast the example's harvest") {
+    Ran r = run({"forecast", example("south-lagoon.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks, its 27.0 ha of crystallizers lifted at "
+                                 "8 cm\n\nmonth  laid t  crust cm  lifted t\n"));
+    CHECK_THAT(r.out, ContainsSubstring("Jul     14684       0.0     46146\n"));
+    CHECK_THAT(r.out, ContainsSubstring("harvests  1, 46146 t lifted\n"));
+    Ran twice = run({"forecast", example("south-lagoon.ini"), "--lift", "4cm", "--json"});
+    CHECK_THAT(twice.out, ContainsSubstring("\"harvests\": 2"));
+    CHECK(run({"forecast"}).code == bl::cli::usage);
+}

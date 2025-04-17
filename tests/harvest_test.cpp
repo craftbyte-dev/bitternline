@@ -79,3 +79,22 @@ TEST_CASE("a stockpile as a long ridge with cone ends") {
     CHECK_THROWS_AS(hv::stack(1, 1250, 60), bl::DesignError);
     CHECK_THROWS_AS(hv::stack(1, 1250, 37, 0.5), bl::DesignError);
 }
+
+TEST_CASE("a year's harvests as the crust builds") {
+    // 1000 t a month on 2 ha builds about 3.3 cm a month, lifted at 8 cm
+    std::vector<double> salt(12, 1e6);
+    salt[11] = -2e6;
+    auto cal = hv::calendar(salt, 20000, 0.08);
+    REQUIRE(cal.size() == 12);
+    CHECK(cal[0].lifted == 0);
+    CHECK(cal[1].lifted == 0);
+    CHECK(cal[2].lifted > 0);
+    CHECK(cal[2].crust == 0);
+    double per_metre = 2165 * 0.7 * 20000;
+    CHECK_THAT(cal[0].crust, WithinRel(1e6 / per_metre, 1e-12));
+    CHECK_THAT(cal[2].lifted, WithinRel(3e6, 1e-12));
+    // rain takes the crust back, never below nothing
+    CHECK(cal[11].crust == 0);
+    CHECK_THROWS_AS(hv::calendar(salt, 20000, 0), bl::DesignError);
+    CHECK_THROWS_AS(hv::calendar(salt, 0, 0.08), bl::DesignError);
+}

@@ -155,6 +155,8 @@ jobs:
           $bin mix 26:100 33:100
           $bin rain 28 --depth 0.25 --rain 20 --crust 5cm --json > out/rain.json
           $bin log examples/south-lagoon-readings.csv --falling 2
+          $bin forecast examples/south-lagoon.ini
+          $bin forecast examples/delta-flats.ini --lift 5cm --json > out/forecast.json
           $bin purity
           $bin purity --crystallize 26-31 --json > out/purity.json
           $bin wash

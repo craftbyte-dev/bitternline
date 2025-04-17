@@ -8,6 +8,7 @@
 #include "bitternline/error.hpp"
 #include "bitternline/harvest.hpp"
 #include "bitternline/purity.hpp"
+#include "bitternline/simulate.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "bitternline/wash.hpp"
@@ -272,6 +273,59 @@ int harvest_command(Args& args, Streams& io) {
                                       " m high, " + text::fixed(st.length, 0) + " m of ridge"},
                 });
     facts(io.out, rows);
+    return ok;
+}
+
+int forecast_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    double lift = args.quantity("lift", units::Kind::length).value_or(0.08);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    double area = w.area(works::Stage::crystallizer);
+    if (!(area > 0)) {
+        throw UsageError("the works has no crystallizers to harvest");
+    }
+    simulate::Result r = simulate::run(w, works_climate(w, climate_path));
+    std::vector<double> salt;
+    for (const simulate::Month& m : r.months) {
+        salt.push_back(m.salt);
+    }
+    std::vector<harvest::Month> cal = harvest::calendar(salt, area, lift);
+    int harvests = 0;
+    double lifted = 0;
+    for (const harvest::Month& m : cal) {
+        harvests += m.lifted > 0 ? 1 : 0;
+        lifted += m.lifted;
+    }
+    if (as_json) {
+        json::Value v = document("forecast");
+        json::Value months = json::Value::array();
+        for (const harvest::Month& m : cal) {
+            json::Value row = json::Value::object();
+            row.put("month", m.month)
+                .put("laid_t", m.laid / 1000)
+                .put("crust_cm", 100 * m.crust)
+                .put("lifted_t", m.lifted / 1000);
+            months.add(row);
+        }
+        v.put("works", w.name)
+            .put("harvests", harvests)
+            .put("lifted_t", lifted / 1000)
+            .put("months", months);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"month", "laid t", "crust cm", "lifted t"});
+    for (const harvest::Month& m : cal) {
+        t.row({std::string(climate::month_name(m.month)), text::fixed(m.laid / 1000, 0),
+               text::fixed(100 * m.crust, 1), m.lifted > 0 ? text::fixed(m.lifted / 1000, 0) : ""});
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << ", its " << text::fixed(area / 1e4, 1)
+           << " ha of crystallizers lifted at " << text::fixed(100 * lift, 0) << " cm\n\n"
+           << t.str() << "\n";
+    facts(io.out, {{"harvests", std::to_string(harvests) + ", " + text::fixed(lifted / 1000, 0) +
+                                    " t lifted"}});
     return ok;
 }
 

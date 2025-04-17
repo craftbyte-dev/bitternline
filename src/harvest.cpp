@@ -54,6 +54,30 @@ Harvest season(double kilograms, double area, const Options& o) {
     return h;
 }
 
+std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area, double lift_at,
+                            double porosity) {
+    if (!(lift_at > 0)) {
+        throw DesignError("a crust is lifted at more than nothing thick");
+    }
+    double per_metre = crystal_density(Mineral::halite) * (1 - porosity) * area;
+    if (!(per_metre > 0)) {
+        throw DesignError("a crystallizer's area is more than nothing");
+    }
+    std::vector<Month> out;
+    double crust = 0;
+    for (std::size_t i = 0; i < monthly_salt.size(); ++i) {
+        Month m{static_cast<int>(i % 12) + 1, monthly_salt[i], 0, 0};
+        crust = std::max(0.0, crust + monthly_salt[i] / per_metre);
+        if (crust >= lift_at) {
+            m.lifted = crust * per_metre;
+            crust = 0;
+        }
+        m.crust = crust;
+        out.push_back(m);
+    }
+    return out;
+}
+
 Stockpile stack(double kilograms, double bulk, double repose, double width) {
     if (!(bulk > 500 && bulk < 2165)) {
         throw DesignError("stacked salt weighs between 500 and 2165 kg a cubic metre");

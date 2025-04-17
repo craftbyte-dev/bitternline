@@ -91,6 +91,7 @@ int design_command(Args& args, Streams& io);
 int dikes_command(Args& args, Streams& io);
 int evaporate_command(Args& args, Streams& io);
 int explain_command(Args& args, Streams& io);
+int forecast_command(Args& args, Streams& io);
 int freeboard_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int harvest_command(Args& args, Streams& io);

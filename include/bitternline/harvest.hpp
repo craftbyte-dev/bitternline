@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 namespace bl::harvest {
 
 /// How a season's salt is lifted, washed and stacked.
@@ -40,6 +42,23 @@ struct Harvest {
 /// A season's harvest of `kilograms` of salt laid on `area` square metres of crystallizer. Throws
 /// DesignError for an area or a weight that is not more than nothing, or shares out of range.
 Harvest season(double kilograms, double area, const Options& options = {});
+
+/// A month of a crystallizer's crop.
+struct Month {
+    int month;
+    /// The salt laid that month, less what rain took back, kilograms.
+    double laid;
+    /// The crust on the floor at the month's end, metres, after any harvest.
+    double crust;
+    /// The salt lifted that month, kilograms.
+    double lifted;
+};
+
+/// A year's harvests: the salt each month lays on so much crystallizer, the crust it builds, and
+/// a harvest whenever the crust reaches `lift_at` metres, which lifts all of it. Rain may take a
+/// crust back, never below nothing.
+std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area, double lift_at,
+                            double porosity = 0.3);
 
 /// A stockpile of salt laid as a long ridge with cone ends at its angle of repose.
 struct Stockpile {
