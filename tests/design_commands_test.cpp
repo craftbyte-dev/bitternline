@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -100,4 +103,25 @@ TEST_CASE("the delta works, its weak intake and its larger first ponds") {
     CHECK_THAT(r.out, ContainsSubstring("salt       67940 t a year, 11.34 kg a m3\n"
                                         "held back  between 2.2 and 3.4 Be\n"));
     CHECK(run({"check", example("delta-flats.ini")}).code == bl::cli::ok);
+}
+
+TEST_CASE("design and capacity draw their stages and ponds") {
+    auto dpath = (std::filesystem::temp_directory_path() / "bitternline-design.svg").string();
+    Ran d = run({"design", example("south-lagoon.csv"), "--production", "40000", "--svg", dpath});
+    CHECK(d.code == bl::cli::ok);
+    std::ifstream din(dpath);
+    std::string ds((std::istreambuf_iterator<char>(din)), std::istreambuf_iterator<char>());
+    CHECK_THAT(ds, ContainsSubstring("the area each stage needs for 40000 t a year"));
+    CHECK_THAT(ds, ContainsSubstring(">26-29 Be</text>"));
+    din.close();
+    std::filesystem::remove(dpath);
+    auto cpath = (std::filesystem::temp_directory_path() / "bitternline-capacity.svg").string();
+    Ran c = run({"capacity", example("south-lagoon.ini"), "--svg", cpath});
+    CHECK(c.code == bl::cli::ok);
+    std::ifstream cin(cpath);
+    std::string cs((std::istreambuf_iterator<char>(cin)), std::istreambuf_iterator<char>());
+    CHECK_THAT(cs, ContainsSubstring(">could serve</text>"));
+    CHECK_THAT(cs, ContainsSubstring(">B1</text>"));
+    cin.close();
+    std::filesystem::remove(cpath);
 }

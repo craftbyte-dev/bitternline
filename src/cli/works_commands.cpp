@@ -9,6 +9,7 @@
 #include "bitternline/error.hpp"
 #include "bitternline/report.hpp"
 #include "bitternline/sensitivity.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/works.hpp"
 #include "commands.hpp"
@@ -92,10 +93,28 @@ int ponds_command(Args& args, Streams& io) {
 int capacity_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     auto climate_path = args.option("climate");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     climate::Climate c = works_climate(w, climate_path);
     capacity::Capacity cap = capacity::of(w, c);
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "the seawater each pond could serve, and what it is asked to";
+        chart.y_label = "million m3 of seawater a year";
+        svg::Series room{"could serve", {}, {}, svg::colour(0), false, true};
+        svg::Series asked{"asked to", {}, {}, svg::colour(2), false, true};
+        for (std::size_t i = 0; i < cap.ponds.size(); ++i) {
+            const capacity::PondLoad& l = cap.ponds[i];
+            chart.x_names.push_back(l.pond->name);
+            room.x.push_back(static_cast<double>(i + 1));
+            room.y.push_back(l.seawater / 1e6);
+            asked.x.push_back(static_cast<double>(i + 1));
+            asked.y.push_back(l.used * l.seawater / 1e6);
+        }
+        chart.series = {room, asked};
+        save(*drawing, chart.str());
+    }
     bool short_of = w.production > 0 && cap.salt < w.production;
     if (as_json) {
         json::Value v = document("capacity");

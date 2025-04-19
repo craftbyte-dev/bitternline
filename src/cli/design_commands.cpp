@@ -8,6 +8,7 @@
 #include "bitternline/error.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/season.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "commands.hpp"
@@ -74,12 +75,28 @@ int design_command(Args& args, Streams& io) {
     o.dikes = percent(args, "dikes", 0);
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!production) {
         throw UsageError("give the salt to make a year with --production");
     }
     climate::Climate c = climate::load(words[0]);
     design::Plan p = design::plan(c, *production, o);
+    if (drawing) {
+        svg::Chart chart;
+        chart.title =
+            "the area each stage needs for " + text::fixed(*production / 1000, 0) + " t a year";
+        chart.y_label = "ha";
+        svg::Series area{"water surface", {}, {}, svg::colour(0), false, true};
+        for (std::size_t i = 0; i < p.stages.size(); ++i) {
+            const design::Stage& s = p.stages[i];
+            chart.x_names.push_back(text::fixed(s.from, 0) + "-" + text::fixed(s.to, 0) + " Be");
+            area.x.push_back(static_cast<double>(i + 1));
+            area.y.push_back(s.area / 1e4);
+        }
+        chart.series = {area};
+        save(*drawing, chart.str());
+    }
     double gypsum = kg(p.with_salt, Mineral::gypsum);
     double salt_per_ha = *production / (p.total_area() / 1e4);
 

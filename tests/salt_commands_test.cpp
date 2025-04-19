@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -173,4 +176,12 @@ TEST_CASE("forecast the example's harvest") {
     Ran twice = run({"forecast", example("south-lagoon.ini"), "--lift", "4cm", "--json"});
     CHECK_THAT(twice.out, ContainsSubstring("\"harvests\": 2"));
     CHECK(run({"forecast"}).code == bl::cli::usage);
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-forecast.svg").string();
+    CHECK(run({"forecast", example("south-lagoon.ini"), "--svg", path}).code == bl::cli::ok);
+    std::ifstream in(path);
+    std::string drawing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK_THAT(drawing, ContainsSubstring(">lifted here</text>"));
+    CHECK_THAT(drawing, ContainsSubstring(">before lifting</text>"));
+    in.close();
+    std::filesystem::remove(path);
 }

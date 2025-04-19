@@ -9,6 +9,7 @@
 #include "bitternline/harvest.hpp"
 #include "bitternline/purity.hpp"
 #include "bitternline/simulate.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "bitternline/wash.hpp"
@@ -280,6 +281,7 @@ int forecast_command(Args& args, Streams& io) {
     auto climate_path = args.option("climate");
     double lift = args.quantity("lift", units::Kind::length).value_or(0.08);
     bool as_json = args.flag("json");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     double area = w.area(works::Stage::crystallizer);
@@ -297,6 +299,27 @@ int forecast_command(Args& args, Streams& io) {
     for (const harvest::Month& m : cal) {
         harvests += m.lifted > 0 ? 1 : 0;
         lifted += m.lifted;
+    }
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "the crust on the crystallizer floors through the year";
+        chart.y_label = "cm";
+        chart.y_min = 0;
+        svg::Series crust{"crust at the month's end", {}, {}, svg::colour(0), false, false};
+        svg::Series grown{"before lifting", {}, {}, svg::colour(2), false, true};
+        double before = 0;
+        for (const harvest::Month& m : cal) {
+            chart.x_names.emplace_back(climate::month_name(m.month));
+            crust.x.push_back(m.month);
+            crust.y.push_back(100 * m.crust);
+            double per_metre = crystal_density(Mineral::halite) * 0.7 * area;
+            before = m.lifted > 0 ? 100 * m.lifted / per_metre : 0;
+            grown.x.push_back(m.month);
+            grown.y.push_back(before);
+        }
+        chart.series = {grown, crust};
+        chart.levels.push_back({100 * lift, "lifted here"});
+        save(*drawing, chart.str());
     }
     if (as_json) {
         json::Value v = document("forecast");

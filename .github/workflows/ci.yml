@@ -130,6 +130,8 @@ jobs:
           $bin ponds examples/south-lagoon.ini --json > out/ponds.json
           $bin capacity examples/south-lagoon.ini
           $bin capacity examples/south-lagoon.ini --json > out/capacity.json
+          $bin capacity examples/south-lagoon.ini --svg out/capacity.svg
+          $bin design examples/south-lagoon.csv --production 40000 --svg out/design.svg
           $bin seepage --conductivity 1e-8 --liner 0.5 --strength 25 --area 16ha
           $bin harvest examples/south-lagoon.ini
           $bin harvest --salt 5000 --area 4ha --first --json > out/harvest.json

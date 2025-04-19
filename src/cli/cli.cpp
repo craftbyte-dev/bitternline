@@ -58,7 +58,7 @@ constexpr std::array<Command, 40> commands{{
      "brine. Gives how far each balance fails to close.",
      budget_command},
     {"capacity", "the salt a works can make, and the ponds that hold it back",
-     "WORKS [--climate FILE] [--json]",
+     "WORKS [--climate FILE] [--json] [--svg FILE]",
      "Works out, on the climate named in the works file or given with --climate, the seawater "
      "each\n"
      "pond could serve in a year from the water it must take off each cubic metre and what the "
@@ -67,7 +67,8 @@ constexpr std::array<Command, 40> commands{{
      "ponds\n"
      "limits the works; gives that band, the seawater and salt a year, and the share of its room "
      "each\n"
-     "pond works at. Exits 3 when the works makes less than the production its file asks for.",
+     "pond works at. Exits 3 when the works makes less than the production its file asks for.\n"
+     "--svg draws the seawater each pond could serve beside what it is asked to.",
      capacity_command},
     {"check", "a works file reviewed for what will hurt it", "WORKS [--json]",
      "Reviews the ponds of a works file and names anything a salt maker should look at:\n"
@@ -119,7 +120,7 @@ constexpr std::array<Command, 40> commands{{
      correct_command},
     {"design", "the ponds a year's salt needs on a site's climate",
      "CLIMATE --production MASS [--intake STRENGTH] [--marks BE,BE,...] [--crystallize BE-BE] "
-     "[--albedo SHARE] [--csv] [--json]",
+     "[--seepage LEN] [--dikes PCT] [--albedo SHARE] [--csv] [--json] [--svg FILE]",
      "Lays out a train of ponds that makes --production of salt a year, in tonnes unless given, "
      "on\n"
      "the climate table's weather. The concentrators hand brine on at each of --marks, 7, 12 and "
@@ -130,7 +131,10 @@ constexpr std::array<Command, 40> commands{{
      "sun\n"
      "takes from its brine less the rain. Gives the seawater to take in, the salt a cubic metre "
      "and a\n"
-     "hectare give, the gypsum laid down with the salt and the bittern let out.",
+     "hectare give, the gypsum laid down with the salt and the bittern let out.\n"
+     "--seepage, a depth a day lost through every floor, makes each stage pass the seawater it\n"
+     "loses as well; --dikes is the share of the land dikes and channels take. --svg draws each\n"
+     "stage's area.",
      design_command},
     {"dikes", "the earth in the dikes of a works",
      "WORKS --wind SPEED [--crest LEN] [--slope H] [--settlement LEN] [--json]",
@@ -162,13 +166,14 @@ constexpr std::array<Command, 40> commands{{
      "pond train, running a crystallizer, seepage and the bittern.",
      explain_command},
     {"forecast", "the months a works' crystallizers will be harvested",
-     "WORKS [--climate FILE] [--lift LEN] [--json]",
+     "WORKS [--climate FILE] [--lift LEN] [--json] [--svg FILE]",
      "Runs the works for a year after one to settle, as simulate does, and follows the crust the\n"
      "crystallizers' salt builds on their floors month by month, rain taking some back. Whenever "
      "it\n"
      "reaches --lift, 8 cm unless given, it is lifted. Gives each month's salt, the crust at its "
      "end\n"
-     "and what was lifted, and the year's harvests.",
+     "and what was lifted, and the year's harvests.\n"
+     "--svg draws the crust through the year against the depth it is lifted at.",
      forecast_command},
     {"freeboard", "how high a dike must stand above the brine in a wind",
      "(--fetch LEN --depth LEN | --works FILE) --wind SPEED [--slope H] [--roughness SHARE] "
