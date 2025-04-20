@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 40> commands{{
+constexpr std::array<Command, 41> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -424,6 +424,13 @@ constexpr std::array<Command, 40> commands{{
      "takes in from the sun and the sky. Gives it beside the air's temperature, with the sunlight\n"
      "taken in and the heat carried off by evaporation and by the air.",
      temperature_command},
+    {"units", "the units each kind of quantity may be written in", "[--json]",
+     "Lists each kind of quantity the program reads, the units it may be written in, and the unit\n"
+     "a bare number is taken in: metres for a length, millimetres for a depth of water, hectares,\n"
+     "cubic metres, degrees Celsius, hours, tonnes and so on. Brine strengths are read on their "
+     "own,\n"
+     "as degrees Baume, sg, g/kg, ppt, g/L or kg/m3.",
+     units_command},
     {"wash", "salt washed of its bittern, and what washing costs",
      "[--crystallize BE-BE] [--liquor brine|seawater|fresh] [--ratio M3/T] [--efficiency PCT] "
      "[--fines PCT] [--json]",
@@ -462,7 +469,7 @@ constexpr std::array<Group, 6> groups{{
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "", "", "", "", ""}},
     {"salt", {"harvest", "forecast", "purity", "wash", "grade", "iodize", "bittern", ""}},
-    {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", ""}},
+    {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", "units"}},
 }};
 
 void overview(std::ostream& out) {
@@ -526,6 +533,16 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
             overview(out);
             return ok;
         }
+        if (words[1] == "--all") {
+            // every command's help in the order the overview lists them
+            bool first = true;
+            for (const std::string& n : listed_commands()) {
+                out << (first ? "" : "\n");
+                help(*find(n), out);
+                first = false;
+            }
+            return ok;
+        }
         const Command* c = find(words[1]);
         if (!c) {
             err << "bitternline: no command " << words[1] << "\n";
@@ -535,6 +552,13 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
         return ok;
     }
     if (name == "--version" || name == "version") {
+        if (words.size() == 2 && words[1] == "--json") {
+            json::Value v = document("version");
+            v.put("version", std::string(version))
+                .put("commands", static_cast<int>(commands.size()));
+            out << v.str();
+            return ok;
+        }
         out << "bitternline " << version << "\n";
         return ok;
     }

@@ -45,6 +45,27 @@ TEST_CASE("help, a command's help and the version") {
     CHECK(r.out == std::string("bitternline ") + bl::version + "\n");
 }
 
+TEST_CASE("every command's help at once, and the version as a document") {
+    Ran all = run({"help", "--all"});
+    CHECK(all.code == bl::cli::ok);
+    for (const std::string& name : bl::cli::all_commands()) {
+        CHECK_THAT(all.out, ContainsSubstring("usage: bitternline " + name + " "));
+    }
+    Ran v = run({"--version", "--json"});
+    CHECK_THAT(v.out, ContainsSubstring(std::string("\"version\": \"") + bl::version + "\""));
+    CHECK_THAT(v.out, ContainsSubstring("\"commands\": " +
+                                        std::to_string(bl::cli::all_commands().size())));
+}
+
+TEST_CASE("units lists every kind") {
+    Ran r = run({"units"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("area"));
+    CHECK_THAT(r.out, ContainsSubstring("m2 ha km2 acre acres ft2"));
+    CHECK_THAT(r.out, ContainsSubstring("A brine's strength is written as degrees Baume"));
+    CHECK_THAT(run({"units", "--json"}).out, ContainsSubstring("\"bare\": \"mm\""));
+}
+
 TEST_CASE("a mistyped command is named and the nearest offered") {
     Ran r = run({"convrt", "25"});
     CHECK(r.code == bl::cli::usage);

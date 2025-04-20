@@ -221,4 +221,36 @@ int seepage_command(Args& args, Streams& io) {
     return ok;
 }
 
+int units_command(Args& args, Streams& io) {
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    json::Value list = json::Value::array();
+    text::Table t({"kind", "a bare number is", "may be written in"});
+    for (units::Kind k : units::kinds) {
+        std::string names;
+        json::Value spelt = json::Value::array();
+        for (const std::string& n : units::spellings(k)) {
+            names += (names.empty() ? "" : " ") + n;
+            spelt.add(n);
+        }
+        t.row({units::name(k), units::bare_unit(k), names});
+        json::Value r = json::Value::object();
+        r.put("kind", std::string(units::name(k)))
+            .put("bare", units::bare_unit(k))
+            .put("units", spelt);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("units");
+        v.put("kinds", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << t.str()
+           << "\nA brine's strength is written as degrees Baume (25.7 or 25.7Be), a specific "
+              "gravity\n(1.215sg), grams in a kilogram (272g/kg or 272ppt), grams in a litre "
+              "(330g/L) or a\ndensity (1213kg/m3).\n";
+    return ok;
+}
+
 }  // namespace bl::cli

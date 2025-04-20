@@ -105,6 +105,9 @@ jobs:
           mkdir -p out
           $bin --version
           $bin help
+          $bin --version --json > out/version.json
+          $bin help --all > /dev/null
+          $bin units
           $bin convert 25.7
           $bin convert 1.2sg --json > out/convert.json
           $bin convert 330g/L --at 30 --scale rational

@@ -4,6 +4,7 @@
 #include <cctype>
 #include <cmath>
 #include <string>
+#include <utility>
 
 #include "bitternline/error.hpp"
 #include "bitternline/text.hpp"
@@ -30,6 +31,30 @@ struct Unit {
     double offset = 0;
 };
 
+// how a unit is written for people, where that differs from its lower case spelling
+std::string written(const char* spelling) {
+    static const std::array<std::pair<const char*, const char*>, 12> cased{{
+        {"c", "C"},
+        {"k", "K"},
+        {"f", "F"},
+        {"l", "L"},
+        {"l/s", "L/s"},
+        {"pa", "Pa"},
+        {"hpa", "hPa"},
+        {"kpa", "kPa"},
+        {"kw", "kW"},
+        {"mw", "MW"},
+        {"w", "W"},
+        {"kt", "kt"},
+    }};
+    for (const auto& [low, shown] : cased) {
+        if (std::string(low) == spelling) {
+            return shown;
+        }
+    }
+    return spelling;
+}
+
 constexpr double inch = 0.0254;
 constexpr double foot = 12 * inch;
 constexpr double acre = 4046.8564224;
@@ -55,7 +80,7 @@ constexpr std::array<Unit, 55> table{{
     {"ft2", Kind::area, foot* foot},
     {"m3", Kind::volume, 1},
     {"l", Kind::volume, 0.001},
-    {"ml", Kind::volume, 1000},
+    {"megalitres", Kind::volume, 1000},
     {"gal", Kind::volume, us_gallon},
     {"acreft", Kind::volume, acre* foot},
     {"c", Kind::temperature, 1},
@@ -174,6 +199,20 @@ double express(double held, std::string_view unit, Kind kind) {
         throw InputError(std::string(unit) + " is not a unit of " + name(kind));
     }
     return (held - u->offset) / u->factor;
+}
+
+std::vector<std::string> spellings(Kind kind) {
+    std::vector<std::string> out;
+    for (const Unit& u : table) {
+        if (u.kind == kind) {
+            out.push_back(written(u.spelling));
+        }
+    }
+    return out;
+}
+
+std::string bare_unit(Kind kind) {
+    return written(bare[static_cast<std::size_t>(kind)]);
 }
 
 const char* unit_of(Kind kind) {

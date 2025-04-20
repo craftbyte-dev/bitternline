@@ -2,6 +2,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace bl::units {
 
@@ -35,6 +36,15 @@ bool knows(std::string_view unit, Kind kind);
 
 /// A quantity in its held unit, expressed in another unit of the same kind.
 double express(double held, std::string_view unit, Kind kind);
+
+/// Every kind, in order.
+inline constexpr Kind kinds[] = {Kind::length,      Kind::depth,      Kind::area,     Kind::volume,
+                                 Kind::temperature, Kind::difference, Kind::time,     Kind::mass,
+                                 Kind::flow,        Kind::speed,      Kind::pressure, Kind::power};
+
+/// The units a kind may be written in, as spelt, and the one a bare number is taken in.
+std::vector<std::string> spellings(Kind kind);
+std::string bare_unit(Kind kind);
 
 /// The name of a kind, as "area".
 const char* name(Kind kind);

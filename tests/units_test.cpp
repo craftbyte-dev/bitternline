@@ -30,7 +30,9 @@ TEST_CASE("units written with the number") {
     CHECK_THAT(u::parse("35 cm", Kind::depth), WithinAbs(0.35, 1e-12));
     CHECK_THAT(u::parse("2.5 acres", Kind::area), WithinRel(10117.141056, 1e-12));
     CHECK_THAT(u::parse("1.2km2", Kind::area), WithinAbs(1.2e6, 1e-6));
-    CHECK_THAT(u::parse("3 ML", Kind::volume), WithinAbs(3000, 1e-9));
+    CHECK_THAT(u::parse("3 megalitres", Kind::volume), WithinAbs(3000, 1e-9));
+    // millilitres are not read at all, so they cannot be taken for megalitres
+    CHECK_THROWS_AS(u::parse("3 mL", Kind::volume), bl::InputError);
     CHECK_THAT(u::parse("86F", Kind::temperature), WithinAbs(30, 1e-12));
     CHECK_THAT(u::parse("300K", Kind::temperature), WithinAbs(26.85, 1e-12));
     CHECK_THAT(u::parse("9F", Kind::difference), WithinAbs(5, 1e-12));
@@ -71,4 +73,22 @@ TEST_CASE("times read best in their own unit") {
     CHECK(u::duration(6.5 * 3600) == "6.5 h");
     CHECK(u::duration(12 * u::day) == "12.0 d");
     CHECK(u::show(3 * u::day, Kind::time) == "3.0 d");
+}
+
+TEST_CASE("every kind's units, each of which it reads") {
+    for (Kind k : u::kinds) {
+        INFO(u::name(k));
+        auto names = u::spellings(k);
+        CHECK_FALSE(names.empty());
+        for (const std::string& n : names) {
+            CHECK(u::knows(n, k));
+            CHECK_NOTHROW(u::parse("1 " + n, k));
+        }
+        CHECK(u::knows(u::bare_unit(k), k));
+    }
+    CHECK(u::spellings(Kind::area) ==
+          std::vector<std::string>{"m2", "ha", "km2", "acre", "acres", "ft2"});
+    CHECK(u::bare_unit(Kind::depth) == "mm");
+    CHECK(u::bare_unit(Kind::temperature) == "C");
+    CHECK(u::bare_unit(Kind::pressure) == "kPa");
 }
