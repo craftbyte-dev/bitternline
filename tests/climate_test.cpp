@@ -81,6 +81,24 @@ TEST_CASE("radiation in place of sunshine, and no pan") {
     CHECK_THAT(c.wind_height, WithinAbs(2, 1e-12));
 }
 
+TEST_CASE("a climate table in Fahrenheit, knots and inches") {
+    std::string t = "month,temperature f,humidity %,wind kn,sunshine h,rain in,pan in\n";
+    for (int m = 1; m <= 12; ++m) {
+        t += std::to_string(m) + ",86,60,10,9,1,8\n";
+    }
+    cl::Climate c = cl::parse(t);
+    CHECK_THAT(c.months[0].temperature, WithinAbs(30, 1e-9));
+    CHECK_THAT(c.months[0].wind, WithinAbs(5.144444, 1e-5));
+    CHECK_THAT(c.months[0].rain, WithinAbs(0.0254, 1e-9));
+    CHECK_THAT(c.months[0].pan, WithinAbs(0.2032, 1e-9));
+    std::string both = "month,temperature c,temperature f,humidity %,wind m/s,sunshine h,rain mm\n";
+    CHECK_THROWS_WITH(cl::parse(both), ContainsSubstring("give temperature c or temperature f, not "
+                                                         "both"));
+    std::string none = "month,humidity %,wind m/s,sunshine h,rain mm\n";
+    CHECK_THROWS_WITH(cl::parse(none),
+                      ContainsSubstring("needs a temperature column, in one of c, f"));
+}
+
 TEST_CASE("what a climate table cannot say") {
     CHECK_THROWS_WITH(cl::parse(with("Mar,", "Feb,")),
                       ContainsSubstring("line 8: Feb comes twice"));

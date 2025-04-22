@@ -3,11 +3,14 @@
 #include <cmath>
 #include <fstream>
 #include <limits>
+#include <optional>
 #include <sstream>
+#include <vector>
 
 #include "bitternline/csv.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/text.hpp"
+#include "bitternline/units.hpp"
 
 namespace bl::climate {
 namespace {
@@ -127,10 +130,41 @@ Climate parse(std::string_view text) {
     particulars(text, c);
     csv::Table t = csv::parse(text);
     std::size_t month = t.column("month");
-    std::size_t temp = t.column("temperature c");
+    // a quantity may come in any of several units, its column named for the one it is in
+    struct Column {
+        std::size_t at;
+        std::string heading;
+        std::string unit;
+    };
+    auto one_of = [&](const char* quantity, const std::vector<std::string>& unit_names,
+                      bool needed) {
+        std::optional<Column> found;
+        for (const std::string& u : unit_names) {
+            std::string heading = std::string(quantity) + " " + u;
+            if (t.has(heading)) {
+                if (found) {
+                    throw InputError("give " + found->heading + " or " + heading + ", not both");
+                }
+                found = Column{t.column(heading), heading, u};
+            }
+        }
+        if (!found && needed) {
+            throw InputError("a climate needs a " + std::string(quantity) + " column, in one of " +
+                             [&] {
+                                 std::string list;
+                                 for (const std::string& u : unit_names) {
+                                     list += (list.empty() ? "" : ", ") + u;
+                                 }
+                                 return list;
+                             }());
+        }
+        return found;
+    };
+    Column temp = *one_of("temperature", {"c", "f"}, true);
     std::size_t rh = t.column("humidity %");
-    std::size_t wind = t.column("wind m/s");
-    std::size_t rain = t.column("rain mm");
+    Column wind = *one_of("wind", {"m/s", "km/h", "kn", "mph"}, true);
+    Column rain = *one_of("rain", {"mm", "in"}, true);
+    std::optional<Column> pan = one_of("pan", {"mm", "in"}, false);
     bool sun = t.has("sunshine h");
     bool rad = t.has("radiation mj/m2");
     if (sun == rad) {
@@ -138,7 +172,9 @@ Climate parse(std::string_view text) {
                              : "a climate needs a sunshine h or a radiation mj/m2 column");
     }
     std::size_t light = t.column(sun ? "sunshine h" : "radiation mj/m2");
-    bool pan = t.has("pan mm");
+    auto in_si = [&](std::size_t r, const Column& col, units::Kind kind) {
+        return units::held(t.number(r, col.at), col.unit, kind);
+    };
     std::array<bool, 12> seen{};
     for (std::size_t r = 0; r < t.size(); ++r) {
         int line = t.line(r);
@@ -149,15 +185,18 @@ Climate parse(std::string_view text) {
         }
         seen[i] = true;
         Month& mo = c.months[i];
-        mo.temperature = within(t.number(r, temp), -30, 50, "temperature c", line);
+        mo.temperature =
+            within(in_si(r, temp, units::Kind::temperature), -30, 50, "temperature c", line);
         mo.humidity = within(t.number(r, rh), 0, 100, "humidity %", line) / 100;
-        mo.wind = within(t.number(r, wind), 0, 30, "wind m/s", line);
+        mo.wind = within(in_si(r, wind, units::Kind::speed), 0, 30, "wind m/s", line);
         double l = t.number(r, light);
         mo.sunshine = sun ? within(l, 0, 24, "sunshine h", line) : nan;
         mo.radiation = rad ? within(l, 0, 40, "radiation mj/m2", line) : nan;
-        mo.rain = within(t.number(r, rain), 0, 3000, "rain mm", line) / 1000;
+        mo.rain =
+            within(1000 * in_si(r, rain, units::Kind::depth), 0, 3000, "rain mm", line) / 1000;
         mo.pan =
-            pan ? within(t.number(r, t.column("pan mm")), 0, 1000, "pan mm", line) / 1000 : nan;
+            pan ? within(1000 * in_si(r, *pan, units::Kind::depth), 0, 1000, "pan mm", line) / 1000
+                : nan;
     }
     for (std::size_t i = 0; i < seen.size(); ++i) {
         if (!seen[i]) {

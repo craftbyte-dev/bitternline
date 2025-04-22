@@ -193,6 +193,14 @@ double parse(std::string_view input, Kind kind) {
     return held;
 }
 
+double held(double value, std::string_view unit, Kind kind) {
+    const Unit* u = find(unit, kind);
+    if (!u) {
+        throw InputError(std::string(unit) + " is not a unit of " + name(kind));
+    }
+    return value * u->factor + u->offset;
+}
+
 double express(double held, std::string_view unit, Kind kind) {
     const Unit* u = find(unit, kind);
     if (!u) {

@@ -34,6 +34,10 @@ double parse(std::string_view text, Kind kind);
 /// Whether a unit is one a kind may be written in, as "ha" for an area.
 bool knows(std::string_view unit, Kind kind);
 
+/// A value in a unit of a kind, taken to its held unit. Throws InputError for a unit the kind
+/// is not written in.
+double held(double value, std::string_view unit, Kind kind);
+
 /// A quantity in its held unit, expressed in another unit of the same kind.
 double express(double held, std::string_view unit, Kind kind);
 

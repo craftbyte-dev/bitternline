@@ -92,3 +92,9 @@ TEST_CASE("every kind's units, each of which it reads") {
     CHECK(u::bare_unit(Kind::temperature) == "C");
     CHECK(u::bare_unit(Kind::pressure) == "kPa");
 }
+
+TEST_CASE("a value in a unit taken to its held unit") {
+    CHECK_THAT(u::held(86, "F", Kind::temperature), WithinAbs(30, 1e-12));
+    CHECK_THAT(u::held(2.5, "ha", Kind::area), WithinAbs(25000, 1e-9));
+    CHECK_THROWS_AS(u::held(1, "kg", Kind::area), bl::InputError);
+}

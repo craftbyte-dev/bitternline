@@ -52,8 +52,9 @@ std::string_view month_name(int month);
 
 /// Reads a climate table. Lines like "# latitude: 38.7" before or among the rows give the site,
 /// latitude, elevation and wind height. The columns are month (1 to 12, or Jan to Dec),
-/// temperature c, humidity %, wind m/s, sunshine h or radiation mj/m2, rain mm, and optionally
-/// pan mm. Every month comes once. Throws InputError naming the line of anything amiss.
+/// temperature c or f, humidity %, wind m/s, km/h, kn or mph, sunshine h or radiation mj/m2, rain
+/// mm or in, and optionally pan mm or in. Every month comes once. Throws InputError naming the
+/// line of anything amiss.
 Climate parse(std::string_view text);
 
 /// Reads a climate file; an InputError names the file.
