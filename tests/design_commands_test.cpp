@@ -125,3 +125,20 @@ TEST_CASE("design and capacity draw their stages and ponds") {
     cin.close();
     std::filesystem::remove(cpath);
 }
+
+TEST_CASE("design with stages that share the water evenly") {
+    Ran r = run(
+        {"design", example("south-lagoon.csv"), "--production", "40000", "--stages", "3", "--csv"});
+    CHECK(r.code == bl::cli::ok);
+    // three concentrator stages and the crystallizers
+    std::size_t rows = 0;
+    for (char ch : r.out) {
+        rows += ch == '\n' ? 1 : 0;
+    }
+    CHECK(rows == 6);
+    CHECK(run({"design", example("south-lagoon.csv"), "--production", "40000", "--stages", "3",
+               "--marks", "10"})
+              .code == bl::cli::usage);
+    CHECK(run({"design", example("south-lagoon.csv"), "--production", "40000", "--stages", "0"})
+              .code == bl::cli::usage);
+}

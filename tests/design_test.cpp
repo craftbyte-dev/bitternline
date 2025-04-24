@@ -117,6 +117,26 @@ TEST_CASE("seepage calls for more seawater and more ponds, and dikes for more la
     CHECK_THROWS_AS(ds::plan(c, 1e7, crowded), bl::DesignError);
 }
 
+TEST_CASE("concentrator stages that each take off an equal share of the water") {
+    cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
+    std::vector<double> marks = ds::even_marks(4);
+    REQUIRE(marks.size() == 3);
+    CHECK(marks[0] < marks[1]);
+    CHECK(marks[1] < marks[2]);
+    // most of the water goes early, so the first marks come close together near the intake
+    CHECK(marks[0] < 6);
+    CHECK(marks[2] < 12);
+    ds::Options o;
+    o.marks = marks;
+    ds::Plan p = ds::plan(c, 1e7, o);
+    for (std::size_t i = 1; i + 1 < p.stages.size(); ++i) {
+        CHECK_THAT(p.stages[i].water, WithinRel(p.stages[0].water, 0.02));
+    }
+    CHECK(ds::even_marks(1).empty());
+    CHECK_THROWS_AS(ds::even_marks(0), bl::DesignError);
+    CHECK_THROWS_AS(ds::even_marks(20), bl::DesignError);
+}
+
 TEST_CASE("what cannot be laid out") {
     cl::Climate c = steady(24, 0.65, 3.5, 9, 30);
     CHECK_THROWS_WITH(ds::plan(c, 0), ContainsSubstring("more than no salt"));

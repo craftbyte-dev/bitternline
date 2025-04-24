@@ -38,6 +38,35 @@ double Plan::crystallizer_area() const {
     return sum;
 }
 
+std::vector<double> even_marks(int stages, const Options& o) {
+    if (stages < 1 || stages > 12) {
+        throw DesignError("a train has from 1 to 12 concentrator stages, not " +
+                          std::to_string(stages));
+    }
+    double intake = brine::baume(brine::gravity20(o.intake));
+    // the water gone at fine steps of strength, read between them for each share
+    std::vector<double> steps;
+    for (double be = intake + 0.25; be < o.crystallize_in; be += 0.25) {
+        steps.push_back(be);
+    }
+    steps.push_back(o.crystallize_in);
+    std::vector<path::Stage> walk = path::evaporate(steps, {o.celsius, o.intake});
+    double total = walk.back().evaporated;
+    std::vector<double> marks;
+    for (int k = 1; k < stages; ++k) {
+        double want = total * k / stages;
+        for (std::size_t i = 1; i < walk.size(); ++i) {
+            if (walk[i].evaporated >= want) {
+                double f =
+                    (want - walk[i - 1].evaporated) / (walk[i].evaporated - walk[i - 1].evaporated);
+                marks.push_back(walk[i - 1].baume + f * (walk[i].baume - walk[i - 1].baume));
+                break;
+            }
+        }
+    }
+    return marks;
+}
+
 Plan plan(const climate::Climate& c, double production, const Options& o) {
     if (!(production > 0)) {
         throw DesignError("a works is laid out to make more than no salt");

@@ -48,6 +48,11 @@ struct Stage {
     double through;
 };
 
+/// The strengths, degrees Baume, at which `stages` concentrator stages each take off an equal
+/// share of the water between the intake and the crystallizers. Throws DesignError for fewer
+/// than one stage or more than twelve.
+std::vector<double> even_marks(int stages, const Options& options = {});
+
 /// A works laid out for a year's salt.
 struct Plan {
     std::vector<Stage> stages;

@@ -119,8 +119,9 @@ constexpr std::array<Command, 41> commands{{
      "unless given.",
      correct_command},
     {"design", "the ponds a year's salt needs on a site's climate",
-     "CLIMATE --production MASS [--intake STRENGTH] [--marks BE,BE,...] [--crystallize BE-BE] "
-     "[--seepage LEN] [--dikes PCT] [--albedo SHARE] [--csv] [--json] [--svg FILE]",
+     "CLIMATE --production MASS [--intake STRENGTH] [--marks BE,BE,... | --stages N] "
+     "[--crystallize BE-BE] [--seepage LEN] [--dikes PCT] [--albedo SHARE] [--csv] [--json] [--svg "
+     "FILE]",
      "Lays out a train of ponds that makes --production of salt a year, in tonnes unless given, "
      "on\n"
      "the climate table's weather. The concentrators hand brine on at each of --marks, 7, 12 and "
@@ -134,7 +135,9 @@ constexpr std::array<Command, 41> commands{{
      "hectare give, the gypsum laid down with the salt and the bittern let out.\n"
      "--seepage, a depth a day lost through every floor, makes each stage pass the seawater it\n"
      "loses as well; --dikes is the share of the land dikes and channels take. --svg draws each\n"
-     "stage's area.",
+     "stage's area.\n"
+     "--stages, in place of --marks, splits the concentrators into so many stages that each take\n"
+     "off an equal share of the water.",
      design_command},
     {"dikes", "the earth in the dikes of a works",
      "WORKS --wind SPEED [--crest LEN] [--slope H] [--settlement LEN] [--json]",

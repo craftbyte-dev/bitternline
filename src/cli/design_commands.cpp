@@ -48,12 +48,19 @@ int design_command(Args& args, Streams& io) {
     if (auto intake = args.option("intake")) {
         o.intake = strength_word(*intake, "--intake");
     }
-    if (auto marks = args.option("marks")) {
+    auto given = args.option("marks");
+    if (auto marks = given) {
         o.marks = marks->empty() || *marks == "none" ? std::vector<double>{}
                                                      : list_of_baume(*marks, "--marks");
     }
     if (auto w = args.option("crystallize")) {
         std::tie(o.crystallize_in, o.crystallize_out) = window(*w);
+    }
+    if (auto stages = args.whole("stages", 1, 12)) {
+        if (given) {
+            throw UsageError("give --marks or --stages, not both");
+        }
+        o.marks = design::even_marks(*stages, o);
     }
     if (auto albedo = args.number("albedo")) {
         if (!(*albedo >= 0 && *albedo < 1)) {
