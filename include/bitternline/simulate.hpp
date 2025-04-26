@@ -32,6 +32,9 @@ struct Options {
     /// How far short of its feeder's outlet strength, degrees Baume, a crystallizer that is nearly
     /// dry will take brine rather than stand empty.
     double slack = 3;
+    /// Let a pond's salt floor seal it: the seepage falls towards a tenth as the crust thickens,
+    /// most of the way in the first few centimetres.
+    bool seal = true;
     /// Rain year by year from a gauge's record in place of the climate's mean rain; when given,
     /// the run lasts as many years as the record has.
     std::vector<risk::Year> record;
@@ -79,6 +82,8 @@ struct Result {
     std::vector<Pond> ponds;
     /// The ponds as they stood at the start of the run.
     std::vector<Pond> start;
+    /// Cubic metres each pond lost through its floor over the last year, in the train's order.
+    std::vector<double> seeped;
     /// Moles of each ion taken in with seawater, and let out as bittern and seepage, over the
     /// whole run.
     std::array<double, ion_count> taken_in{};

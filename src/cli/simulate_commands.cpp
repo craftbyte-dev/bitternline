@@ -16,6 +16,7 @@ int simulate_command(Args& args, Streams& io) {
     }
     o.warm = !args.flag("cold");
     o.heat = !args.flag("air");
+    bool by_pond = args.flag("ponds");
     if (auto record = args.option("record")) {
         o.record = risk::load(*record);
     }
@@ -94,6 +95,11 @@ int simulate_command(Args& args, Streams& io) {
             months.add(row);
         }
         v.put("months", months);
+        json::Value seeped = json::Value::object();
+        for (std::size_t i = 0; i < r.train.size(); ++i) {
+            seeped.put(r.train[i]->name, r.seeped[i]);
+        }
+        v.put("seeped_m3", seeped);
         if (!o.record.empty()) {
             json::Value years = json::Value::array();
             for (const simulate::Month& m : r.years) {
@@ -147,6 +153,14 @@ int simulate_command(Args& args, Streams& io) {
            << "\n\n"
            << t.str() << "\nstrength at each month's end, Be\n\n"
            << s.str();
+    if (by_pond) {
+        text::Table pt({"pond", "Be", "depth m", "seeped m3", "brine C"});
+        for (std::size_t i = 0; i < r.train.size(); ++i) {
+            pt.row({r.train[i]->name, text::fixed(y.baume[i], 1), text::fixed(y.depth[i], 2),
+                    text::fixed(r.seeped[i], 0), text::fixed(y.celsius[i], 1)});
+        }
+        io.out << "\neach pond at the year's end\n\n" << pt.str();
+    }
     if (!o.record.empty()) {
         text::Table yt({"year", "rain m3", "intake m3", "salt t", "bittern m3"});
         for (const simulate::Month& m : r.years) {

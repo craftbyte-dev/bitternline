@@ -185,6 +185,24 @@ TEST_CASE("a run through a record of rain, year by year") {
     CHECK_THAT(r.year().salt, WithinRel(r.years.back().salt, 1e-9));
 }
 
+TEST_CASE("a crystallizer's salt floor seals it against seepage") {
+    std::string leaky = std::string(small) + "seepage = 2mm\n";
+    wk::Works w = wk::parse(leaky);
+    sm::Options sealing;
+    sealing.years = 1;
+    sm::Options open = sealing;
+    open.seal = false;
+    sm::Result a = sm::run(w, summer_and_winter(), sealing);
+    sm::Result b = sm::run(w, summer_and_winter(), open);
+    REQUIRE(a.seeped.size() == 3);
+    // the crystallizer leaks less once its salt floor has built up; the first pond's floor has no
+    // salt to seal it
+    CHECK(a.seeped[2] > 0);
+    CHECK(a.seeped[2] < b.seeped[2]);
+    CHECK_THAT(a.seeped[0], WithinRel(b.seeped[0], 1e-9));
+    CHECK_THAT(a.seeped[0] + a.seeped[1] + a.seeped[2], WithinRel(a.year().seeped, 1e-9));
+}
+
 TEST_CASE("runs that cannot be made") {
     wk::Works w = wk::parse(small);
     sm::Options o;

@@ -9,6 +9,7 @@
 #include "bitternline/brine.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/evaporation.hpp"
+#include "bitternline/harvest.hpp"
 #include "bitternline/heat.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/text.hpp"
@@ -83,6 +84,8 @@ class Runner {
         r.start = ponds_;
         int years =
             options_.record.empty() ? options_.years : static_cast<int>(options_.record.size());
+        years_ = years;
+        seeped_.assign(ponds_.size(), 0);
         for (int y = 0; y < years; ++y) {
             year_ = y;
             Month total{};
@@ -122,6 +125,7 @@ class Runner {
         }
         r.ponds = ponds_;
         r.taken_in = taken_in_;
+        r.seeped = seeped_;
         r.let_out = let_out_;
         return r;
     }
@@ -143,6 +147,16 @@ class Runner {
     }
 
     bool ready(const Pond& p) const { return p.baume() >= p.pond->out - 1e-9; }
+
+    // the share of its seepage a pond still loses through the salt it has laid on its floor
+    double sealed(const Pond& p) const {
+        if (!options_.seal) {
+            return 1;
+        }
+        double kg = p.floor[halite] * molar_mass(Mineral::halite) / 1000;
+        double crust = harvest::crust(kg, p.pond->area);
+        return 0.1 + 0.9 * std::exp(-crust / 0.02);
+    }
 
     // each pond's brine temperature for the month, from its heat balance or the air's
     void warm(int m) {
@@ -181,9 +195,12 @@ class Runner {
             p.brine.dilute(rain * area * 1000);
             month.rain += rain * area;
             if (p.pond->seepage > 0) {
-                double v = std::min(p.pond->seepage * area, 0.5 * p.volume(t));
+                double v = std::min(p.pond->seepage * area * sealed(p), 0.5 * p.volume(t));
                 count(let_out_, draw(p, v, t));
                 month.seeped += v;
+                if (year_ + 1 == years_) {
+                    seeped_[i] += v;
+                }
             }
             settle(p.brine, p.floor, brine_c_[i]);
         }
@@ -279,6 +296,8 @@ class Runner {
     std::array<double, ion_count> let_out_{};
     std::vector<double> brine_c_;
     int year_ = 0;
+    int years_ = 1;
+    std::vector<double> seeped_;
 };
 
 }  // namespace

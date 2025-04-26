@@ -70,6 +70,19 @@ TEST_CASE("simulate gives each pond's brine temperature, or the air's") {
     CHECK(air.out != heated.out);
 }
 
+TEST_CASE("simulate pond by pond at the year's end") {
+    Ran r = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--ponds"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("\neach pond at the year's end\n\n"
+                                        "pond    Be  depth m  seeped m3  brine C\n"));
+    // the intake and the first concentrator leak a millimetre a day for the year
+    CHECK_THAT(r.out, ContainsSubstring("I1     4."));
+    CHECK_THAT(r.out, ContainsSubstring("  219000  "));
+    CHECK_THAT(r.out, ContainsSubstring("  255500  "));
+    Ran j = run({"simulate", example("south-lagoon.ini"), "--years", "1", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"seeped_m3\": {\n    \"I1\": 219000.0"));
+}
+
 TEST_CASE("simulate finds salt coming down before the crystallizers") {
     std::string path = crowded_works();
     Ran r = run({"simulate", path, "--years", "1"});
