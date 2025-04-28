@@ -98,3 +98,21 @@ TEST_CASE("a year's harvests as the crust builds") {
     CHECK_THROWS_AS(hv::calendar(salt, 20000, 0), bl::DesignError);
     CHECK_THROWS_AS(hv::calendar(salt, 0, 0.08), bl::DesignError);
 }
+
+TEST_CASE("the ground a stockpile takes and the salt the rain carries off it") {
+    hv::Stockpile s = hv::stack(2.5e7, 1250, 37, 20);
+    double ground = hv::footprint(s);
+    CHECK_THAT(ground, WithinRel(s.length * 20 + 3.14159265358979323846 * 100, 1e-12));
+    // half a metre of rain on it, a quarter of what it could dissolve
+    double lost = hv::rain_loss(s, 0.5);
+    CHECK_THAT(lost, WithinRel(0.5 * ground * 1000 * 0.36 * 0.25, 1e-12));
+    // about one per cent of an uncovered pile in a year, as piles left open are seen to lose
+    CHECK(lost / 2.5e7 > 0.005);
+    CHECK(lost / 2.5e7 < 0.05);
+    hv::Stockpile heap = hv::stack(5e5);
+    CHECK(heap.length == 0);
+    CHECK(hv::footprint(heap) > 0);
+    CHECK(hv::rain_loss(s, 0) == 0);
+    CHECK_THROWS_AS(hv::rain_loss(s, -1), bl::DesignError);
+    CHECK_THROWS_AS(hv::rain_loss(s, 0.5, 20, 37, 2), bl::DesignError);
+}

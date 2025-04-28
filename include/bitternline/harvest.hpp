@@ -73,4 +73,14 @@ struct Stockpile {
 /// degrees, on a base so many metres wide.
 Stockpile stack(double kilograms, double bulk = 1250, double repose = 37, double width = 20);
 
+/// The ground a stockpile stands on, square metres: its ridge and the circle of its cone ends,
+/// or the cone alone for a heap too small for a ridge.
+double footprint(const Stockpile& s, double width = 20, double repose = 37);
+
+/// The salt rain carries off an uncovered stockpile, kilograms: the rain falling on its footprint
+/// runs off saturated to a share `wetting` of what it could dissolve, as a crust soon forms that
+/// sheds most of it.
+double rain_loss(const Stockpile& s, double rain, double width = 20, double repose = 37,
+                 double wetting = 0.25);
+
 }  // namespace bl::harvest

@@ -162,6 +162,8 @@ jobs:
           $bin log examples/south-lagoon-readings.csv --falling 2
           $bin forecast examples/south-lagoon.ini
           $bin forecast examples/delta-flats.ini --lift 5cm --json > out/forecast.json
+          $bin stack --salt 27000 --climate examples/south-lagoon.csv
+          $bin stack --salt 27000 --covered --json > out/stack.json
           $bin purity
           $bin purity --crystallize 26-31 --json > out/purity.json
           $bin wash

@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 41> commands{{
+constexpr std::array<Command, 42> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -423,6 +423,15 @@ constexpr std::array<Command, 41> commands{{
      "much\n"
      "through at the starting flow.",
      sluice_command},
+    {"stack", "a stockpile of salt, the ground it takes and what rain carries off it",
+     "--salt MASS [--bulk KG/M3] [--width LEN] [--rain LEN | --climate FILE] [--covered] [--json]",
+     "Lays --salt as a ridge on a base --width wide, 20 m unless given, at --bulk, 1250 kg/m3 "
+     "unless\n"
+     "given, standing at 37 degrees, and gives its volume, height, ridge and the ground it takes.\n"
+     "With --rain, a year's rain, or the year's rain of a --climate table, gives the salt it "
+     "carries\n"
+     "off the uncovered pile; --covered keeps all of it.",
+     stack_command},
     {"temperature", "how warm a pond's brine runs, month by month",
      "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
      "Finds, for each month's mean day, the temperature at which a pond of fresh water, or of "
@@ -476,7 +485,7 @@ constexpr std::array<Group, 6> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "", "", "", "", ""}},
-    {"salt", {"harvest", "forecast", "purity", "wash", "grade", "iodize", "bittern", ""}},
+    {"salt", {"harvest", "forecast", "stack", "purity", "wash", "grade", "iodize", "bittern"}},
     {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", "units"}},
 }};
 

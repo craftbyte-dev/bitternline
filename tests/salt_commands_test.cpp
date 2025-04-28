@@ -185,3 +185,21 @@ TEST_CASE("forecast the example's harvest") {
     in.close();
     std::filesystem::remove(path);
 }
+
+TEST_CASE("stack a season's salt in the open and under cover") {
+    Ran r = run({"stack", "--salt", "27000", "--climate", example("south-lagoon.csv")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "salt         27000 t, 21600 m3\n"
+          "stockpile    7.5 m high, 276 m of ridge on a 20 m base\n"
+          "ground       5838 m2\n"
+          "rain         438 mm a year\n"
+          "carried off  230 t, 0.9 per cent of the pile\n");
+    Ran covered = run({"stack", "--salt", "27000", "--rain", "438", "--covered"});
+    CHECK_THAT(covered.out, ContainsSubstring("carried off  nothing, the pile is covered\n"));
+    Ran j = run({"stack", "--salt", "27000", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"rain_loss_t\": 0.0"));
+    CHECK(run({"stack"}).code == bl::cli::usage);
+    CHECK(run({"stack", "--salt", "1", "--rain", "1", "--climate", example("south-lagoon.csv")})
+              .code == bl::cli::usage);
+}

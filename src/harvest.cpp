@@ -105,4 +105,25 @@ Stockpile stack(double kilograms, double bulk, double repose, double width) {
     return s;
 }
 
+double footprint(const Stockpile& s, double width, double repose) {
+    if (s.length == 0) {
+        double r = s.height / std::tan(repose * units::pi / 180);
+        return units::pi * r * r;
+    }
+    return s.length * width + units::pi * width * width / 4;
+}
+
+double rain_loss(const Stockpile& s, double rain, double width, double repose, double wetting) {
+    if (!(rain >= 0)) {
+        throw DesignError("rain is no less than nothing");
+    }
+    if (!(wetting >= 0 && wetting <= 1)) {
+        throw DesignError("the share of the runoff that dissolves salt is from 0 to 1");
+    }
+    // a kilogram of water dissolves about 0.36 kg of salt before it is saturated
+    constexpr double dissolves = 0.36;
+    double lost = rain * footprint(s, width, repose) * 1000 * dissolves * wetting;
+    return std::min(lost, s.volume * 1250);
+}
+
 }  // namespace bl::harvest

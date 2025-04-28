@@ -352,4 +352,54 @@ int forecast_command(Args& args, Streams& io) {
     return ok;
 }
 
+int stack_command(Args& args, Streams& io) {
+    auto salt = args.quantity("salt", units::Kind::mass);
+    double bulk = args.number("bulk").value_or(1250);
+    double width = args.quantity("width", units::Kind::length).value_or(20);
+    auto rain = args.quantity("rain", units::Kind::depth);
+    auto climate_path = args.option("climate");
+    bool covered = args.flag("covered");
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!salt) {
+        throw UsageError("give the --salt to stack");
+    }
+    if (rain && climate_path) {
+        throw UsageError("give the --rain or a --climate, not both");
+    }
+    if (climate_path) {
+        rain = climate::load(*climate_path).annual_rain();
+    }
+    harvest::Stockpile st = harvest::stack(*salt, bulk, 37, width);
+    double ground = harvest::footprint(st, width);
+    double lost = rain && !covered ? harvest::rain_loss(st, *rain, width) : 0;
+    if (as_json) {
+        json::Value v = document("stockpile");
+        v.put("salt_t", *salt / 1000)
+            .put("volume_m3", st.volume)
+            .put("height_m", st.height)
+            .put("length_m", st.length)
+            .put("footprint_m2", ground)
+            .put("covered", covered)
+            .put("rain_loss_t", lost / 1000);
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"salt", text::fixed(*salt / 1000, 0) + " t, " + text::fixed(st.volume, 0) + " m3"},
+        {"stockpile", text::fixed(st.height, 1) + " m high, " + text::fixed(st.length, 0) +
+                          " m of ridge on a " + text::fixed(width, 0) + " m base"},
+        {"ground", text::fixed(ground, 0) + " m2"},
+    };
+    if (rain) {
+        rows.emplace_back("rain", text::fixed(1000 * *rain, 0) + " mm a year");
+        rows.emplace_back("carried off", covered ? std::string("nothing, the pile is covered")
+                                                 : text::fixed(lost / 1000, 0) + " t, " +
+                                                       text::fixed(100 * lost / *salt, 1) +
+                                                       " per cent of the pile");
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
 }  // namespace bl::cli
