@@ -152,6 +152,8 @@ jobs:
           $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv
           $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --strength 27 --json > out/risk.json
           expect 3 $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --strength 27 --below 650
+          $bin scenario examples/south-lagoon.csv --warmer 2 --rain 0.8 --out out/warmer.csv
+          $bin capacity examples/south-lagoon.ini --climate out/warmer.csv
           $bin pan examples/south-lagoon.csv
           $bin pan examples/south-lagoon.csv --json > out/pan.json
           expect 1 $bin pan examples/monsoon-flats.csv

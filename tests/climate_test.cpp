@@ -99,6 +99,39 @@ TEST_CASE("a climate table in Fahrenheit, knots and inches") {
                       ContainsSubstring("needs a temperature column, in one of c, f"));
 }
 
+TEST_CASE("a climate written out reads back as itself") {
+    cl::Climate c = cl::parse(coast);
+    cl::Climate back = cl::parse(cl::str(c));
+    CHECK(back.site == c.site);
+    CHECK_THAT(back.latitude, WithinAbs(c.latitude, 1e-9));
+    CHECK_THAT(back.wind_height, WithinAbs(c.wind_height, 1e-9));
+    for (std::size_t i = 0; i < 12; ++i) {
+        CHECK_THAT(back.months[i].temperature, WithinAbs(c.months[i].temperature, 1e-9));
+        CHECK_THAT(back.months[i].humidity, WithinAbs(c.months[i].humidity, 1e-9));
+        CHECK_THAT(back.months[i].rain, WithinAbs(c.months[i].rain, 1e-9));
+        CHECK_THAT(back.months[i].pan, WithinAbs(c.months[i].pan, 1e-9));
+    }
+}
+
+TEST_CASE("a climate shifted warmer, drier and windier") {
+    cl::Climate c = cl::parse(coast);
+    cl::Shift s;
+    s.warmer = 2;
+    s.rain = 0.8;
+    s.wind = 1.1;
+    s.humidity = 40;
+    cl::Climate w = cl::shifted(c, s);
+    CHECK_THAT(w.months[6].temperature, WithinAbs(29.1, 1e-9));
+    CHECK_THAT(w.months[0].rain, WithinAbs(0.062 * 0.8, 1e-12));
+    CHECK_THAT(w.months[0].wind, WithinAbs(4.6 * 1.1, 1e-12));
+    // humidity is kept within its bounds, and nobody measured the new climate's pan
+    CHECK_THAT(w.months[0].humidity, WithinAbs(1, 1e-12));
+    CHECK(std::isnan(w.annual_pan()));
+    cl::Shift bad;
+    bad.rain = -1;
+    CHECK_THROWS_AS(cl::shifted(c, bad), bl::InputError);
+}
+
 TEST_CASE("what a climate table cannot say") {
     CHECK_THROWS_WITH(cl::parse(with("Mar,", "Feb,")),
                       ContainsSubstring("line 8: Feb comes twice"));

@@ -163,3 +163,19 @@ TEST_CASE("risk over the example's record of rain") {
     CHECK(run({"risk", example("south-lagoon.csv"), example("south-lagoon.csv")}).code ==
           bl::cli::failed);
 }
+
+TEST_CASE("scenario writes a changed climate the other commands read") {
+    Ran r = run({"scenario", example("south-lagoon.csv"), "--warmer", "2", "--rain", "0.8"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("# site: south lagoon changed\n# latitude: 37.50\n"));
+    CHECK_THAT(r.out, ContainsSubstring("\nJan,13.50,77.0,4.60,5.10,49.6\n"));
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-warmer.csv").string();
+    CHECK(run({"scenario", example("south-lagoon.csv"), "--warmer", "2", "--out", path}).code ==
+          bl::cli::ok);
+    Ran warm = run({"penman", path, "--json"});
+    Ran now = run({"penman", example("south-lagoon.csv"), "--json"});
+    CHECK(warm.code == bl::cli::ok);
+    CHECK(warm.out != now.out);
+    std::filesystem::remove(path);
+    CHECK(run({"scenario", example("south-lagoon.csv"), "--rain", "-1"}).code == bl::cli::failed);
+}

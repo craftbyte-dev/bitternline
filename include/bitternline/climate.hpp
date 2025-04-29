@@ -57,6 +57,24 @@ std::string_view month_name(int month);
 /// line of anything amiss.
 Climate parse(std::string_view text);
 
+/// A change to a climate, month by month.
+struct Shift {
+    /// Kelvin added to every month's air.
+    double warmer = 0;
+    /// What each month's rain, wind and sunshine or radiation are multiplied by.
+    double rain = 1;
+    double wind = 1;
+    double sun = 1;
+    /// Points of relative humidity added, kept within 0 to 100.
+    double humidity = 0;
+};
+
+/// The climate under a change; a pan reading is dropped, as nothing measured it.
+Climate shifted(const Climate& c, const Shift& shift);
+
+/// The climate written as a table parse reads back.
+std::string str(const Climate& c);
+
 /// Reads a climate file; an InputError names the file.
 Climate load(const std::string& path);
 

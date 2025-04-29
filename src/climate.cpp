@@ -1,5 +1,6 @@
 #include "bitternline/climate.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <fstream>
 #include <limits>
@@ -205,6 +206,46 @@ Climate parse(std::string_view text) {
         }
     }
     return c;
+}
+
+Climate shifted(const Climate& c, const Shift& shift) {
+    if (!(shift.rain >= 0 && shift.wind >= 0 && shift.sun >= 0)) {
+        throw InputError("rain, wind and sun are multiplied by no less than nothing");
+    }
+    Climate out = c;
+    for (Month& m : out.months) {
+        m.temperature += shift.warmer;
+        m.rain *= shift.rain;
+        m.wind *= shift.wind;
+        m.sunshine *= shift.sun;
+        m.radiation *= shift.sun;
+        m.humidity = std::clamp(m.humidity + shift.humidity / 100, 0.0, 1.0);
+        m.pan = nan;
+    }
+    return out;
+}
+
+std::string str(const Climate& c) {
+    bool sun = std::isnan(c.months[0].radiation);
+    bool pan = !std::isnan(c.annual_pan());
+    std::string out;
+    if (!c.site.empty()) {
+        out += "# site: " + c.site + "\n";
+    }
+    out += "# latitude: " + text::fixed(c.latitude, 2) + "\n";
+    out += "# elevation: " + text::fixed(c.elevation, 1) + "\n";
+    out += "# wind height: " + text::fixed(c.wind_height, 1) + "\n";
+    out += std::string("month,temperature c,humidity %,wind m/s,") +
+           (sun ? "sunshine h" : "radiation mj/m2") + ",rain mm" + (pan ? ",pan mm" : "") + "\n";
+    for (int m = 1; m <= 12; ++m) {
+        const Month& mo = c.months[static_cast<std::size_t>(m - 1)];
+        out += std::string(month_name(m)) + "," + text::fixed(mo.temperature, 2) + "," +
+               text::fixed(100 * mo.humidity, 1) + "," + text::fixed(mo.wind, 2) + "," +
+               text::fixed(sun ? mo.sunshine : mo.radiation, 2) + "," +
+               text::fixed(1000 * mo.rain, 1) + (pan ? "," + text::fixed(1000 * mo.pan, 1) : "") +
+               "\n";
+    }
+    return out;
 }
 
 Climate load(const std::string& path) {

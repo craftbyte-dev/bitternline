@@ -170,4 +170,27 @@ int penman_command(Args& args, Streams& io) {
     return ok;
 }
 
+int scenario_command(Args& args, Streams& io) {
+    climate::Shift shift;
+    shift.warmer = args.quantity("warmer", units::Kind::difference).value_or(0);
+    shift.rain = args.number("rain").value_or(1);
+    shift.wind = args.number("wind").value_or(1);
+    shift.sun = args.number("sun").value_or(1);
+    shift.humidity = args.number("humidity").value_or(0);
+    auto out = args.option("out");
+    std::vector<std::string> words = args.finish(1, 1);
+    climate::Climate c = climate::load(words[0]);
+    climate::Climate changed = climate::shifted(c, shift);
+    if (!changed.site.empty()) {
+        changed.site += " changed";
+    }
+    std::string text = climate::str(changed);
+    if (out) {
+        save(*out, text);
+        return ok;
+    }
+    io.out << text;
+    return ok;
+}
+
 }  // namespace bl::cli
