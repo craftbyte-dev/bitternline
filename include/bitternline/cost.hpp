@@ -1,0 +1,40 @@
+#pragma once
+
+#include <string>
+#include <vector>
+
+#include "bitternline/climate.hpp"
+#include "bitternline/works.hpp"
+
+namespace bl::cost {
+
+/// What a works' running costs, in whatever money the prices are given in.
+struct Prices {
+    /// A kilowatt hour of electricity.
+    double energy = 0.15;
+    /// How far seawater is lifted into the works, metres, and the pumps' efficiency.
+    double intake_lift = 2;
+    double efficiency = 0.7;
+    /// The harvester's rate, tonnes an hour, and an hour of it with its driver.
+    double harvest_rate = 150;
+    double harvest_hour = 120;
+    /// Washing a tonne of salt.
+    double wash = 1.5;
+    /// Keeping up a kilometre of dike for a year, and the wind it is built for, m/s.
+    double dike_km = 2000;
+    double wind = 15;
+};
+
+/// One line of the costs.
+struct Item {
+    std::string what;
+    /// The year's cost.
+    double cost;
+};
+
+/// The year's costs of running a works at its capacity on its climate: pumping its seawater in,
+/// lifting brine between ponds whose floors the file gives, harvesting and washing its salt, and
+/// keeping up its dikes. Throws DesignError for prices below nothing.
+std::vector<Item> year(const works::Works& w, const climate::Climate& c, const Prices& p = {});
+
+}  // namespace bl::cost

@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 43> commands{{
+constexpr std::array<Command, 44> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -118,6 +118,16 @@ constexpr std::array<Command, 43> commands{{
      "for each degree. --glass is the expansion of the hydrometer's glass, 0.000025 per kelvin\n"
      "unless given.",
      correct_command},
+    {"cost", "what running a works costs in a year, and a tonne",
+     "WORKS [--climate FILE] [--energy PRICE] [--intake-lift LEN] [--harvest-rate T/H] "
+     "[--harvest-hour PRICE] [--wash PRICE] [--dike-km PRICE] [--json]",
+     "Works out a year's running costs with the works at its capacity: pumping the seawater in up\n"
+     "--intake-lift, 2 m unless given, and lifting brine between ponds, at --energy a kWh (0.15);\n"
+     "harvesting at --harvest-rate tonnes an hour (150) for --harvest-hour an hour (120); washing "
+     "at\n"
+     "--wash a tonne (1.5); and keeping up the dikes at --dike-km a kilometre (2000). Gives each,\n"
+     "the year's sum and the cost of a tonne stacked, in the money the prices are in.",
+     cost_command},
     {"design", "the ponds a year's salt needs on a site's climate",
      "CLIMATE --production MASS [--intake STRENGTH] [--marks BE,BE,... | --stages N] "
      "[--crystallize BE-BE] [--seepage LEN] [--dikes PCT] [--albedo SHARE] [--csv] [--json] [--svg "
@@ -493,7 +503,7 @@ constexpr std::array<Group, 6> groups{{
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"building it", {"liner", "dikes", "lifts", "", "", "", "", ""}},
+    {"building it", {"liner", "dikes", "lifts", "cost", "", "", "", ""}},
     {"salt", {"harvest", "forecast", "stack", "purity", "wash", "grade", "iodize", "bittern"}},
     {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", "units"}},
 }};

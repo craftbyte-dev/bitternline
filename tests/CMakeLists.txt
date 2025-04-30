@@ -20,6 +20,7 @@ add_executable(bitternline_tests
   cli_test.cpp
   climate_commands_test.cpp
   climate_test.cpp
+  cost_test.cpp
   csv_test.cpp
   date_test.cpp
   design_commands_test.cpp

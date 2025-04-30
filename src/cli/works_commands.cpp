@@ -6,7 +6,9 @@
 #include "bitternline/check.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
+#include "bitternline/cost.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/harvest.hpp"
 #include "bitternline/report.hpp"
 #include "bitternline/sensitivity.hpp"
 #include "bitternline/svg.hpp"
@@ -300,6 +302,55 @@ int sensitivity_command(Args& args, Streams& io) {
                x.change == cases.front().change ? "" : text::fixed(100 * x.against, 1)});
     }
     io.out << (w.name.empty() ? words[0] : w.name) << ", the salt it can make under each change\n\n"
+           << t.str();
+    return ok;
+}
+
+int cost_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    cost::Prices p;
+    p.energy = args.number("energy").value_or(p.energy);
+    p.intake_lift = args.quantity("intake-lift", units::Kind::length).value_or(p.intake_lift);
+    p.harvest_rate = args.number("harvest-rate").value_or(p.harvest_rate);
+    p.harvest_hour = args.number("harvest-hour").value_or(p.harvest_hour);
+    p.wash = args.number("wash").value_or(p.wash);
+    p.dike_km = args.number("dike-km").value_or(p.dike_km);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    climate::Climate c = works_climate(w, climate_path);
+    std::vector<cost::Item> items = cost::year(w, c, p);
+    capacity::Capacity cap = capacity::of(w, c);
+    double area = w.area(works::Stage::crystallizer);
+    double dry = area > 0 && cap.salt > 0 ? harvest::season(cap.salt, area).dry / 1000 : 0;
+    double total = 0;
+    for (const cost::Item& i : items) {
+        total += i.cost;
+    }
+    double per = dry > 0 ? total / dry : 0;
+    if (as_json) {
+        json::Value v = document("cost");
+        json::Value list = json::Value::array();
+        for (const cost::Item& i : items) {
+            json::Value r = json::Value::object();
+            r.put("item", i.what).put("cost", i.cost);
+            list.add(r);
+        }
+        v.put("works", w.name)
+            .put("salt_t", dry)
+            .put("total", total)
+            .put("per_tonne", per)
+            .put("items", list);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"", "a year", "a tonne"});
+    for (const cost::Item& i : items) {
+        t.row({i.what, text::fixed(i.cost, 0), text::fixed(dry > 0 ? i.cost / dry : 0, 2)});
+    }
+    t.row({"all of it", text::fixed(total, 0), text::fixed(per, 2)});
+    io.out << (w.name.empty() ? words[0] : w.name) << " at its capacity, " << text::fixed(dry, 0)
+           << " t stacked dry a year\n\n"
            << t.str();
     return ok;
 }

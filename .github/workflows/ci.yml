@@ -181,6 +181,8 @@ jobs:
           $bin liner --conductivity 2e-9 --target 1 --area 9ha
           $bin dikes examples/south-lagoon.ini --wind 15
           $bin lifts examples/south-lagoon.ini
+          $bin cost examples/south-lagoon.ini
+          $bin cost examples/delta-flats.ini --energy 0.1 --json > out/cost.json
           $bin lifts examples/south-lagoon.ini --json > out/lifts.json
           $bin dikes examples/delta-flats.ini --wind 20 --json > out/dikes.json
           expect 1 $bin liner --conductivity 2e-8 --target 1
