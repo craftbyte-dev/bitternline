@@ -166,6 +166,10 @@ Climate parse(std::string_view text) {
     Column wind = *one_of("wind", {"m/s", "km/h", "kn", "mph"}, true);
     Column rain = *one_of("rain", {"mm", "in"}, true);
     std::optional<Column> pan = one_of("pan", {"mm", "in"}, false);
+    std::optional<std::size_t> intake;
+    if (t.has("intake ppt")) {
+        intake = t.column("intake ppt");
+    }
     bool sun = t.has("sunshine h");
     bool rad = t.has("radiation mj/m2");
     if (sun == rad) {
@@ -198,6 +202,9 @@ Climate parse(std::string_view text) {
         mo.pan =
             pan ? within(1000 * in_si(r, *pan, units::Kind::depth), 0, 1000, "pan mm", line) / 1000
                 : nan;
+        if (intake) {
+            mo.intake = within(t.number(r, *intake), 1, 300, "intake ppt", line);
+        }
     }
     for (std::size_t i = 0; i < seen.size(); ++i) {
         if (!seen[i]) {
@@ -228,6 +235,7 @@ Climate shifted(const Climate& c, const Shift& shift) {
 std::string str(const Climate& c) {
     bool sun = std::isnan(c.months[0].radiation);
     bool pan = !std::isnan(c.annual_pan());
+    bool intake = !std::isnan(c.months[0].intake);
     std::string out;
     if (!c.site.empty()) {
         out += "# site: " + c.site + "\n";
@@ -236,14 +244,15 @@ std::string str(const Climate& c) {
     out += "# elevation: " + text::fixed(c.elevation, 1) + "\n";
     out += "# wind height: " + text::fixed(c.wind_height, 1) + "\n";
     out += std::string("month,temperature c,humidity %,wind m/s,") +
-           (sun ? "sunshine h" : "radiation mj/m2") + ",rain mm" + (pan ? ",pan mm" : "") + "\n";
+           (sun ? "sunshine h" : "radiation mj/m2") + ",rain mm" + (pan ? ",pan mm" : "") +
+           (intake ? ",intake ppt" : "") + "\n";
     for (int m = 1; m <= 12; ++m) {
         const Month& mo = c.months[static_cast<std::size_t>(m - 1)];
         out += std::string(month_name(m)) + "," + text::fixed(mo.temperature, 2) + "," +
                text::fixed(100 * mo.humidity, 1) + "," + text::fixed(mo.wind, 2) + "," +
                text::fixed(sun ? mo.sunshine : mo.radiation, 2) + "," +
                text::fixed(1000 * mo.rain, 1) + (pan ? "," + text::fixed(1000 * mo.pan, 1) : "") +
-               "\n";
+               (intake ? "," + text::fixed(mo.intake, 2) : "") + "\n";
     }
     return out;
 }

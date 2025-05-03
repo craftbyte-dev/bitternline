@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <limits>
 #include <string>
 #include <string_view>
 
@@ -23,6 +24,9 @@ struct Month {
     double rain;
     /// What a class A pan lost over the month, metres, or not a number when not measured.
     double pan;
+    /// The salinity of the water the intake draws that month, g/kg, or not a number when the
+    /// table does not give it and the works' own intake strength holds.
+    double intake = std::numeric_limits<double>::quiet_NaN();
 };
 
 /// A site's climate, month by month, January first.
@@ -53,7 +57,8 @@ std::string_view month_name(int month);
 /// Reads a climate table. Lines like "# latitude: 38.7" before or among the rows give the site,
 /// latitude, elevation and wind height. The columns are month (1 to 12, or Jan to Dec),
 /// temperature c or f, humidity %, wind m/s, km/h, kn or mph, sunshine h or radiation mj/m2, rain
-/// mm or in, and optionally pan mm or in. Every month comes once. Throws InputError naming the
+/// mm or in, optionally pan mm or in, and intake ppt for an intake whose strength changes
+/// through the year. Every month comes once. Throws InputError naming the
 /// line of anything amiss.
 Climate parse(std::string_view text);
 

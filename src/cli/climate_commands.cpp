@@ -41,16 +41,39 @@ int climate_command(Args& args, Streams& io) {
         io.out << v.str();
         return ok;
     }
-    text::Table t({"month", "air C", "humidity %", "wind m/s", sun ? "sun h" : "solar MJ/m2",
-                   "rain mm", "pan mm"});
+    bool intake = !std::isnan(c.months[0].intake);
+    std::vector<std::string> heading{
+        "month",   "air C", "humidity %", "wind m/s", sun ? "sun h" : "solar MJ/m2",
+        "rain mm", "pan mm"};
+    if (intake) {
+        heading.emplace_back("intake g/kg");
+    }
+    text::Table t(heading);
     for (int m = 1; m <= 12; ++m) {
         const climate::Month& mo = c.months[static_cast<std::size_t>(m - 1)];
-        t.row({std::string(climate::month_name(m)), text::fixed(mo.temperature, 1),
-               text::fixed(100 * mo.humidity, 0), text::fixed(mo.wind, 1),
-               text::fixed(sun ? mo.sunshine : mo.radiation, 1), mm(mo.rain), mm(mo.pan)});
+        std::vector<std::string> row{std::string(climate::month_name(m)),
+                                     text::fixed(mo.temperature, 1),
+                                     text::fixed(100 * mo.humidity, 0),
+                                     text::fixed(mo.wind, 1),
+                                     text::fixed(sun ? mo.sunshine : mo.radiation, 1),
+                                     mm(mo.rain),
+                                     mm(mo.pan)};
+        if (intake) {
+            row.push_back(text::fixed(mo.intake, 1));
+        }
+        t.row(row);
     }
-    t.row({"year", text::fixed(c.mean_temperature(), 1), "", "", "", mm(c.annual_rain()),
-           mm(c.annual_pan())});
+    std::vector<std::string> year{"year",
+                                  text::fixed(c.mean_temperature(), 1),
+                                  "",
+                                  "",
+                                  "",
+                                  mm(c.annual_rain()),
+                                  mm(c.annual_pan())};
+    if (intake) {
+        year.emplace_back("");
+    }
+    t.row(year);
     io.out << (c.site.empty() ? words[0] : c.site) << ", latitude " << text::fixed(c.latitude, 1)
            << ", wind measured at " << text::fixed(c.wind_height, 0) << " m\n\n"
            << t.str();

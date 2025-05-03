@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <string>
 
@@ -172,6 +173,7 @@ class Runner {
     }
 
     void day(int m, Month& month) {
+        intake_ = climate_.months[static_cast<std::size_t>(m - 1)].intake;
         double t = temperature(m);
         const climate::Month& weather = climate_.months[static_cast<std::size_t>(m - 1)];
         double month_rain = options_.record.empty()
@@ -261,8 +263,10 @@ class Runner {
             }
         }
         if (sources.empty()) {
-            double kg = want * brine::density(works_.intake, t);
-            Brine sea = scaled(Brine::seawater(works_.intake), kg);
+            // the month's own intake strength when the climate gives one
+            double s = std::isnan(intake_) ? works_.intake : intake_;
+            double kg = want * brine::density(s, t);
+            Brine sea = scaled(Brine::seawater(s), kg);
             count(taken_in_, sea);
             p.brine.add(sea);
             month.intake += want;
@@ -296,6 +300,7 @@ class Runner {
     std::array<double, ion_count> let_out_{};
     std::vector<double> brine_c_;
     int year_ = 0;
+    double intake_ = std::numeric_limits<double>::quiet_NaN();
     int years_ = 1;
     std::vector<double> seeped_;
 };

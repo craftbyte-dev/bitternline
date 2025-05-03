@@ -99,6 +99,22 @@ TEST_CASE("a climate table in Fahrenheit, knots and inches") {
                       ContainsSubstring("needs a temperature column, in one of c, f"));
 }
 
+TEST_CASE("an intake whose strength changes through the year") {
+    std::string t = "month,temperature c,humidity %,wind m/s,sunshine h,rain mm,intake ppt\n";
+    for (int m = 1; m <= 12; ++m) {
+        t += std::to_string(m) + ",20,60,3,8,10," + (m <= 3 ? "18" : "36") + "\n";
+    }
+    cl::Climate c = cl::parse(t);
+    CHECK_THAT(c.months[0].intake, WithinAbs(18, 1e-12));
+    CHECK_THAT(c.months[6].intake, WithinAbs(36, 1e-12));
+    CHECK(std::isnan(cl::parse(coast).months[0].intake));
+    std::string bad = t;
+    bad.replace(bad.find(",18\n"), 4, ",900\n");
+    CHECK_THROWS_WITH(cl::parse(bad), ContainsSubstring("intake ppt is from 1 to 300"));
+    // and it is written back out
+    CHECK_THAT(cl::parse(cl::str(c)).months[0].intake, WithinAbs(18, 1e-9));
+}
+
 TEST_CASE("a climate written out reads back as itself") {
     cl::Climate c = cl::parse(coast);
     cl::Climate back = cl::parse(cl::str(c));

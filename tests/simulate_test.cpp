@@ -203,6 +203,22 @@ TEST_CASE("a crystallizer's salt floor seals it against seepage") {
     CHECK_THAT(a.seeped[0] + a.seeped[1] + a.seeped[2], WithinRel(a.year().seeped, 1e-9));
 }
 
+TEST_CASE("an intake thinned in winter brings in less salt") {
+    wk::Works w = wk::parse(small);
+    cl::Climate steady_sea = summer_and_winter();
+    cl::Climate lagoon = summer_and_winter();
+    for (std::size_t i = 0; i < 12; ++i) {
+        lagoon.months[i].intake = i < 4 || i > 9 ? 15 : 35.16504;
+    }
+    sm::Options o;
+    o.years = 1;
+    o.warm = false;
+    sm::Result sea = sm::run(w, steady_sea, o);
+    sm::Result thin = sm::run(w, lagoon, o);
+    auto na = static_cast<std::size_t>(bl::Ion::Na);
+    CHECK(thin.taken_in[na] < sea.taken_in[na]);
+}
+
 TEST_CASE("runs that cannot be made") {
     wk::Works w = wk::parse(small);
     sm::Options o;
