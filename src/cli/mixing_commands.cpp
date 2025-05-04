@@ -106,4 +106,46 @@ int rain_command(Args& args, Streams& io) {
     return ok;
 }
 
+int outfall_command(Args& args, Streams& io) {
+    double excess = args.number("excess").value_or(2);
+    auto sea_word = args.option("sea");
+    auto volume = args.quantity("volume", units::Kind::volume);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    double bittern =
+        words.empty() ? brine::from_baume(29) : strength_word(words[0], "the bittern's strength");
+    double sea = sea_word ? strength_word(*sea_word, "--sea") : brine::seawater_salinity;
+    mixing::Outfall o = mixing::outfall(bittern, excess, sea);
+    // by volume, the seawater to mix a cubic metre of bittern into
+    double per_m3 = o.dilution * brine::density(bittern, 20) / brine::density(sea, 20);
+    if (as_json) {
+        json::Value v = document("outfall");
+        v.put("bittern_g_per_kg", bittern)
+            .put("excess_g_per_kg", excess)
+            .put("dilution", o.dilution)
+            .put("seawater_m3_per_m3", per_m3)
+            .put("heavier_kg_per_m3", o.heavier);
+        if (volume) {
+            v.put("seawater_m3", per_m3 * *volume);
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"bittern", brine::show_strength(bittern)},
+        {"mixed into", text::fixed(o.dilution, 0) + " parts of seawater by weight, " +
+                           text::fixed(per_m3, 0) + " m3 a m3"},
+        {"comes to",
+         text::fixed(o.salinity, 2) + " g/kg, " + text::fixed(excess, 1) + " over the sea"},
+        {"still heavier", text::fixed(o.heavier, 2) + " kg/m3, so it sinks to the bed"},
+    };
+    if (volume) {
+        rows.emplace_back("a year", text::fixed(per_m3 * *volume / 1e6, 1) +
+                                        " million m3 of seawater for " + text::fixed(*volume, 0) +
+                                        " m3 of bittern");
+    }
+    facts(io.out, rows);
+    return ok;
+}
+
 }  // namespace bl::cli

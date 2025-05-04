@@ -235,6 +235,7 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"lifts", works},
         {"stack", "--salt", "1000", "--rain", "400"},
         {"units"},
+        {"outfall", "30"},
         {"sensitivity", works},
         {"liner", "--conductivity", "2e-9", "--target", "1", "--area", "1"},
         {"dikes", works, "--wind", "15"},

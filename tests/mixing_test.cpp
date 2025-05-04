@@ -64,3 +64,19 @@ TEST_CASE("what cannot be mixed or rained on") {
     CHECK_THROWS_AS(mx::rain_on(35, 0, 0.01), bl::DesignError);
     CHECK_THROWS_AS(mx::rain_on(35, 0.2, -0.01), bl::DesignError);
 }
+
+TEST_CASE("bittern mixed back into the sea") {
+    double b = br::from_baume(30);
+    mx::Outfall o = mx::outfall(b, 2);
+    CHECK_THAT((b + o.dilution * 35.16504) / (1 + o.dilution), WithinAbs(37.16504, 1e-9));
+    CHECK_THAT(o.salinity, WithinAbs(37.16504, 1e-12));
+    // a bittern of 30 Be wants some 140 parts of sea to come within 2 g/kg
+    CHECK(o.dilution > 100);
+    CHECK(o.dilution < 200);
+    // what is left still sinks, a kilogram and a half a cubic metre heavier
+    CHECK(o.heavier > 1);
+    CHECK(o.heavier < 2);
+    CHECK(mx::outfall(b, 5).dilution < o.dilution);
+    CHECK_THROWS_WITH(mx::outfall(36, 2), ContainsSubstring("needs no mixing"));
+    CHECK_THROWS_AS(mx::outfall(b, 0), bl::DesignError);
+}

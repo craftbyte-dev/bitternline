@@ -48,4 +48,19 @@ struct Rained {
 /// salt back from the crust until it is saturated again or the crust is gone.
 Rained rain_on(double salinity, double depth, double rain, double crust = 0, double celsius = 25);
 
+/// Bittern let back into the sea.
+struct Outfall {
+    /// Parts of seawater each part of bittern, by weight, must be mixed into.
+    double dilution;
+    /// The mixture's salinity, g/kg, and how much denser it is than the sea, kg/m3, so how
+    /// readily the plume sinks to the bed.
+    double salinity;
+    double heavier;
+};
+
+/// The mixing that brings bittern of a salinity within `excess` g/kg of the sea's: the sea at
+/// `sea` g/kg, both at a temperature. Throws DesignError for an excess that is not more than
+/// nothing, or a bittern no stronger than the sea.
+Outfall outfall(double bittern, double excess = 2, double sea = 35.16504, double celsius = 20);
+
 }  // namespace bl::mixing

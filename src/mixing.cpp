@@ -80,4 +80,22 @@ Rained rain_on(double salinity, double depth, double rain, double crust, double 
     return r;
 }
 
+Outfall outfall(double bittern, double excess, double sea, double celsius) {
+    if (!(excess > 0)) {
+        throw DesignError("the excess over the sea is more than nothing");
+    }
+    if (!(bittern > sea + excess)) {
+        throw DesignError("a bittern of " + text::fixed(bittern, 1) +
+                          " g/kg needs no mixing to come within " + text::fixed(excess, 1) +
+                          " g/kg of the sea");
+    }
+    // salts are kept: (b + N s) / (1 + N) = s + excess
+    double target = sea + excess;
+    Outfall o{};
+    o.dilution = (bittern - target) / excess;
+    o.salinity = target;
+    o.heavier = brine::density(target, celsius) - brine::density(sea, celsius);
+    return o;
+}
+
 }  // namespace bl::mixing

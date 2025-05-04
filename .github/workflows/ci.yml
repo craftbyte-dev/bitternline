@@ -175,6 +175,8 @@ jobs:
           $bin iodize --iodine 30
           $bin iodize --iodine 50 --form KI --rate 25 --json > out/iodize.json
           $bin bittern --volume 85000 --to 35
+          $bin outfall 30 --volume 95000
+          $bin outfall --excess 5 --json > out/outfall.json
           $bin freeboard --wind 15 --fetch 400 --depth 0.25
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15
           $bin sluice --weir 1.2 --head 0.15 --tail 0.05 --volume 5000

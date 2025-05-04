@@ -13,7 +13,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 44> commands{{
+constexpr std::array<Command, 45> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -284,6 +284,16 @@ constexpr std::array<Command, 44> commands{{
      "lays\n"
      "down: a magnesium bittern run into a brine near saturation salts it out.",
      mix_command},
+    {"outfall", "the mixing bittern needs before it goes back to the sea",
+     "[STRENGTH] [--excess G/KG] [--sea STRENGTH] [--volume VOLUME] [--json]",
+     "Works out how many parts of seawater each part of bittern, of a strength, 29 Be unless "
+     "given,\n"
+     "must be mixed into for the mixture to come within --excess grams a kilogram of the sea, 2\n"
+     "unless given, the sea at --sea, standard seawater unless given. Gives how much denser the\n"
+     "mixture still is than the sea, so how readily it sinks, and with --volume, the bittern let "
+     "out\n"
+     "in a year, the seawater to mix it into.",
+     outfall_command},
     {"pan", "Penman's evaporation set beside a site's pan readings",
      "CLIMATE [--albedo SHARE] [--json]",
      "Sets each month's evaporation from fresh water by Penman's equation beside the class A "
@@ -496,7 +506,7 @@ struct Group {
     std::array<std::string_view, 8> names;
 };
 
-constexpr std::array<Group, 6> groups{{
+constexpr std::array<Group, 7> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather",
@@ -504,7 +514,8 @@ constexpr std::array<Group, 6> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "cost", "", "", "", ""}},
-    {"salt", {"harvest", "forecast", "stack", "purity", "wash", "grade", "iodize", "bittern"}},
+    {"salt", {"harvest", "forecast", "stack", "purity", "wash", "grade", "iodize", ""}},
+    {"the bittern", {"bittern", "outfall", "", "", "", "", "", ""}},
     {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", "units"}},
 }};
 

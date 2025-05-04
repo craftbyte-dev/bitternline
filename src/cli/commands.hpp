@@ -102,6 +102,7 @@ int liner_command(Args& args, Streams& io);
 int log_command(Args& args, Streams& io);
 int minerals_command(Args& args, Streams& io);
 int mix_command(Args& args, Streams& io);
+int outfall_command(Args& args, Streams& io);
 int pan_command(Args& args, Streams& io);
 int penman_command(Args& args, Streams& io);
 int ponds_command(Args& args, Streams& io);

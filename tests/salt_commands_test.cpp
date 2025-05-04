@@ -203,3 +203,18 @@ TEST_CASE("stack a season's salt in the open and under cover") {
     CHECK(run({"stack", "--salt", "1", "--rain", "1", "--climate", example("south-lagoon.csv")})
               .code == bl::cli::usage);
 }
+
+TEST_CASE("outfall mixes the bittern back into the sea") {
+    Ran r = run({"outfall", "30", "--volume", "95000"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK(r.out ==
+          "bittern        30.0 Be (1.2609 sg, 326.8 g/kg)\n"
+          "mixed into     145 parts of seawater by weight, 178 m3 a m3\n"
+          "comes to       37.17 g/kg, 2.0 over the sea\n"
+          "still heavier  1.43 kg/m3, so it sinks to the bed\n"
+          "a year         16.9 million m3 of seawater for 95000 m3 of bittern\n");
+    Ran j = run({"outfall", "--excess", "5", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"excess_g_per_kg\": 5.0"));
+    CHECK(run({"outfall", "3.5"}).code == bl::cli::failed);
+    CHECK(run({"outfall", "--sea", "salty"}).code == bl::cli::usage);
+}
