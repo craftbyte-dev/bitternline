@@ -88,6 +88,7 @@ add_library(bitternline_cli
   src/cli/readings_commands.cpp
   src/cli/salt_commands.cpp
   src/cli/simulate_commands.cpp
+  src/cli/table.cpp
   src/cli/weather_commands.cpp
   src/cli/works_commands.cpp)
 add_library(bitternline::cli ALIAS bitternline_cli)

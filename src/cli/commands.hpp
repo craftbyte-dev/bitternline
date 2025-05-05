@@ -1,8 +1,10 @@
 #pragma once
 
+#include <array>
 #include <istream>
 #include <optional>
 #include <ostream>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,6 +34,16 @@ struct Command {
     std::string_view details;
     int (*run)(Args&, Streams&);
 };
+
+/// Commands under a title, as the overview lists them; an empty name leaves a gap.
+struct Group {
+    std::string_view title;
+    std::array<std::string_view, 8> names;
+};
+
+/// Every command the program has, in name order, and the groups the overview lists them in.
+std::span<const Command> command_table();
+std::span<const Group> group_table();
 
 /// Labels and values printed one to a line, the values lined up after the longest label.
 void facts(std::ostream& out, const std::vector<std::pair<std::string, std::string>>& rows);
