@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.3.0
+
+- Designs allow for seepage, for the land dikes take, and for concentrator stages that share the
+  water evenly; sites set side by side; a works on hot delta flats with a weak intake.
+- A year's water and salt balance, the life each pond supports, how the crop moves when the
+  weather or the ponds differ, and the running cost of a works and of a tonne.
+- The simulation runs through a record of rain year by year, takes the intake's strength month by
+  month, lets salt floors seal crystallizers, feeds a nearly dry crystallizer slightly weaker
+  brine, and reports pond by pond.
+- Floor heights for the ponds and the lifts between them, the clay a floor needs, and the earth
+  in the dikes.
+- A harvest calendar, the stockpile and what rain carries off it, and the mixing bittern needs
+  before it goes back to the sea.
+- Climate tables in Fahrenheit, knots and inches, changed climates written for the other
+  commands, and the units every quantity reads.
+- Every reader fuzzed, the chemistry's properties checked over random brines, and every JSON
+  document parsed back.
+
 ## 0.2.0
 
 - The drying season of a site, the temperature a pond's brine runs at from its heat balance,

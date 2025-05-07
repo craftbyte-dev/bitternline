@@ -52,11 +52,24 @@ fetched for the tests.
 | | `wash` | salt washed of its bittern, and what washing costs |
 | | `grade` | the grades of salt a crystallizer's crop is fit for |
 | | `iodize` | the iodate or iodide to add, and the dosing to add it |
-| | `bittern` | what the bittern carries out, and what more evaporation lays down |
+| | `forecast` | the months a works' crystallizers will be harvested |
+| | `stack` | a stockpile of salt, the ground it takes and what rain carries off it |
+| | `compare` | sites set side by side for making salt |
+| | `scenario` | a site's climate changed, written as a new table |
+| building it | `liner` | the clay a pond's floor needs to hold its seepage down |
+| | `dikes` | the earth in the dikes of a works |
+| | `lifts` | where brine runs down between ponds and where it must be pumped up |
+| | `cost` | what running a works costs in a year, and a tonne |
+| the bittern | `bittern` | what the bittern carries out, and what more evaporation lays down |
+| | `outfall` | the mixing bittern needs before it goes back to the sea |
 | the log | `log` | a log of hydrometer readings, corrected and checked pond by pond |
 | | `check` | a works file reviewed for what will hurt it |
+| | `budget` | a year's water and salt balance for a works |
+| | `biology` | the life each pond's brine supports, and what it does for the works |
+| | `sensitivity` | the salt a works makes when its weather or its ponds differ |
 | | `report` | a works written up as a Markdown document |
 | | `explain` | short notes on the ideas the program rests on |
+| | `units` | the units each kind of quantity may be written in |
 
 `bitternline help COMMAND` says what each one does and takes. Most take `--json` for a document
 whose keys name their units, and the tables take `--csv`. The program exits 0 when done, 1 when

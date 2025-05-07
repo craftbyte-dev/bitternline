@@ -53,6 +53,7 @@ int evaporate_command(Args& args, Streams& io) {
     }
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    bool ions = args.flag("ions");
     auto drawing = args.option("svg");
     double intake_be = brine::baume(brine::gravity20(o.salinity));
     std::vector<double> marks = marks_option(args, intake_be);
@@ -77,6 +78,43 @@ int evaporate_command(Args& args, Streams& io) {
         save(*drawing, chart.str());
     }
 
+    if (ions) {
+        // each ion's grams in a kilogram of the brine, strength by strength
+        std::vector<std::string> heading{"Be"};
+        for (std::size_t i = 0; i < ion_count; ++i) {
+            heading.push_back(std::string(symbol(static_cast<Ion>(i))) + " g/kg");
+        }
+        text::Table t(heading);
+        for (const path::Stage& st : stages) {
+            std::vector<std::string> row{text::fixed(st.baume, 1)};
+            for (std::size_t i = 0; i < ion_count; ++i) {
+                auto ion = static_cast<Ion>(i);
+                row.push_back(
+                    text::fixed(st.brine.moles(ion) * molar_mass(ion) / st.brine.mass(), 3));
+            }
+            t.row(row);
+        }
+        if (as_json) {
+            json::Value v = document("ions");
+            json::Value rows = json::Value::array();
+            for (const path::Stage& st : stages) {
+                json::Value r = json::Value::object();
+                r.put("baume", st.baume).put("ions", ions_json(st.brine));
+                rows.add(r);
+            }
+            v.put("temperature_c", o.celsius).put("stages", rows);
+            io.out << v.str();
+            return ok;
+        }
+        if (csv) {
+            io.out << t.csv();
+            return ok;
+        }
+        io.out << "the ions of the brine as seawater evaporates at " << text::fixed(o.celsius, 0)
+               << " C\n\n"
+               << t.str();
+        return ok;
+    }
     if (as_json) {
         json::Value v = document("evaporation");
         v.put("temperature_c", o.celsius)

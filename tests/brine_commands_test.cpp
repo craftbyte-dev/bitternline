@@ -187,3 +187,19 @@ TEST_CASE("evaporate draws the brine left and the water gone") {
     in.close();
     std::filesystem::remove(path);
 }
+
+TEST_CASE("evaporate shows each ion along the path") {
+    Ran r = run({"evaporate", "--ions", "--marks", "10,25.7,30,34"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("the ions of the brine as seawater evaporates at 25 C\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("Na g/kg"));
+    CHECK_THAT(r.out, ContainsSubstring("\n 3.5   10.790   0.399    1.285    0.412"));
+    // the calcium has gone into gypsum by the time salt comes, the magnesium stayed
+    CHECK_THAT(r.out, ContainsSubstring("\n25.7   84.880   3.675   11.821    0.481"));
+    Ran j = run({"evaporate", "--ions", "--marks", "25.7", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"ions\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"Mg_g_per_kg\": 11.82"));
+    Ran c = run({"evaporate", "--ions", "--marks", "25.7", "--csv"});
+    CHECK_THAT(c.out, StartsWith("Be,Na g/kg,K g/kg,Mg g/kg,Ca g/kg,Sr g/kg,Cl g/kg,SO4 g/kg,"
+                                 "HCO3 g/kg,Br g/kg\n3.5,10.790,"));
+}

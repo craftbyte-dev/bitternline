@@ -143,6 +143,9 @@ jobs:
           $bin simulate examples/south-lagoon.ini --years 1 --svg out/simulate.svg
           $bin simulate examples/south-lagoon.ini --record examples/south-lagoon-rain.csv --json > out/record.json
           $bin evaporate --svg out/evaporate.svg
+          $bin evaporate --ions --marks 10,25.7,30,34
+          $bin evaporate --ions --json > out/ions.json
+          $bin explain heat
           $bin season examples/monsoon-flats.csv --strength 25
           $bin temperature examples/south-lagoon.csv --strength 27
           $bin compare examples/south-lagoon.csv examples/monsoon-flats.csv examples/delta-flats.csv

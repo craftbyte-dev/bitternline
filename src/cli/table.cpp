@@ -152,8 +152,8 @@ constexpr std::array<Command, 45> commands{{
      "the whole works' earth.",
      dikes_command},
     {"evaporate", "a cubic metre of seawater taken through the strengths of a pond train",
-     "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--csv] [--json] [--svg "
-     "FILE]",
+     "[--marks BE,BE,...] [--intake STRENGTH] [--at TEMP] [--per VOLUME] [--ions] [--csv] [--json] "
+     "[--svg FILE]",
      "Evaporates seawater at --at, 25 C unless given, and stops at each of --marks, degrees Baume\n"
      "rising, from 5 to 33 unless given. At each it gives the brine's gravity, salinity and how\n"
      "many times stronger than seawater it is, the brine left and the water gone, and the "
@@ -161,14 +161,17 @@ constexpr std::array<Command, 45> commands{{
      "gypsum, salt and bittern salts laid down since the strength before. --per scales it to a\n"
      "volume of seawater taken in; --intake is the strength of that seawater. --svg draws the "
      "brine\n"
-     "left and the water gone against the strength.",
+     "left and the water gone against the strength.\n"
+     "--ions gives instead each ion's grams in a kilogram of the brine at each strength.",
      evaporate_command},
     {"explain", "short notes on the ideas the program rests on", "[TOPIC] [--all] [--json]",
      "With no topic, lists the topics. With one, prints its note; --all prints every note in "
      "turn.\n"
      "The topics are degrees Baume, the order salts come out, water activity, Penman's equation, "
      "the\n"
-     "pond train, running a crystallizer, seepage and the bittern.",
+     "pond train, running a crystallizer, seepage, how warm a pond runs, washing the salt, letting "
+     "the\n"
+     "bittern out and the bittern itself.",
      explain_command},
     {"forecast", "the months a works' crystallizers will be harvested",
      "WORKS [--climate FILE] [--lift LEN] [--json] [--svg FILE]",

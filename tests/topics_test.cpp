@@ -32,6 +32,8 @@ TEST_CASE("every topic has a name, a title and a note of whole lines") {
         }
     }
     CHECK(bl::topics::find(" Baume ").has_value());
+    CHECK(bl::topics::all().size() == 11);
+    CHECK(bl::topics::find("heat").has_value());
     CHECK_FALSE(bl::topics::find("tides").has_value());
 }
 

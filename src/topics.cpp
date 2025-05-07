@@ -63,6 +63,24 @@ const std::vector<Topic>& all() {
          "has already worked on, and its salts are lost to every pond after it; what seeps out of\n"
          "a crystallizer takes salt the works had nearly made. Old crystallizers seal themselves\n"
          "with their salt floor."},
+        {"heat", "how warm a pond runs",
+         "A pond takes in sunlight and the sky's long wave radiation, and gives heat back by its\n"
+         "own radiation, by evaporating and to the air. It settles at the temperature where these\n"
+         "balance. A strong brine evaporates less, so less of its heat goes that way and it runs\n"
+         "warmer: a crystallizer stands a few degrees above the air in summer. The warmth matters\n"
+         "because warm brine holds more salt, and the simulation takes each pond's temperature\n"
+         "from its own balance month by month."},
+        {"washing", "washing the salt",
+         "Salt lifted from a crystallizer carries the bittern its crust held, and with it the\n"
+         "magnesium and sulphate that make it bitter and damp. Rinsing it displaces most of that\n"
+         "bittern and carries off fine gypsum. Brine already saturated with salt washes without\n"
+         "dissolving any; seawater or fresh water dissolve salt on the way and leave their own\n"
+         "salts in the film the crystals keep, so a works washes with its own saturated brine."},
+        {"outfall", "letting the bittern out",
+         "Bittern let straight into the sea is far denser than it and runs along the bed as a\n"
+         "heavy plume. Mixed into enough seawater first, a hundred and more parts for a bittern\n"
+         "near 30 Be, it comes within a gram or two a kilogram of the sea and is still a little\n"
+         "heavier, so the mixing is done where currents carry the plume away."},
         {"bittern", "the bittern",
          "The bittern is what is left when the salt has come out: a heavy brine rich in magnesium\n"
          "chloride and sulphate, potassium and bromide. Most works let it back to the sea well\n"
