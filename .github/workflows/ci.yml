@@ -120,6 +120,8 @@ jobs:
           $bin evaporate --intake 6 --at 35 --json > out/evaporate.json
           $bin minerals
           $bin minerals --at 40 --json > out/minerals.json
+          $bin minerals --zones
+          $bin minerals --zones --cuts 25-28-36.5 --json > out/zones.json
           $bin activity 25.7 --humidity 60
           $bin activity 30 --humidity 70 --json > out/activity.json
           $bin climate examples/south-lagoon.csv

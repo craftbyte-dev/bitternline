@@ -158,6 +158,60 @@ int evaporate_command(Args& args, Streams& io) {
     return ok;
 }
 
+namespace {
+
+// what a cubic metre of seawater lays down in each zone of the train, kg
+int zones(const path::Options& o, const std::string& word, bool as_json, Streams& io) {
+    std::vector<double> cuts;
+    for (const std::string& w : text::split(word, '-')) {
+        auto v = text::number(w);
+        if (!v) {
+            throw UsageError("--cuts is three strengths, as 25.7-29-35, not " + word);
+        }
+        cuts.push_back(*v);
+    }
+    if (cuts.size() != 3) {
+        throw UsageError("--cuts is three strengths, as 25.7-29-35, not " + word);
+    }
+    std::vector<path::Stage> s = path::evaporate(cuts, o);
+    const char* names[] = {"concentrators", "crystallizers", "bittern ponds"};
+    json::Value list = json::Value::array();
+    text::Table t({"mineral", "concentrators kg", "crystallizers kg", "bittern ponds kg"});
+    for (std::size_t k = 0; k < mineral_count; ++k) {
+        auto m = static_cast<Mineral>(k);
+        json::Value r = json::Value::object();
+        r.put("mineral", std::string(name(m)));
+        std::vector<std::string> row{std::string(name(m))};
+        for (std::size_t z = 0; z < 3; ++z) {
+            double laid = kg(s[z + 1].laid, m);
+            row.push_back(text::fixed(laid, 3));
+            r.put(std::string(names[z]) + "_kg", laid);
+        }
+        t.row(row);
+        list.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("zones");
+        v.put("cuts_baume", [&] {
+            json::Value a = json::Value::array();
+            for (double c : cuts) {
+                a.add(c);
+            }
+            return a;
+        }());
+        v.put("minerals", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "where a cubic metre of seawater's minerals come down: concentrators to "
+           << text::fixed(cuts[0], 1) << " Be, crystallizers to " << text::fixed(cuts[1], 1)
+           << ", bittern ponds to " << text::fixed(cuts[2], 1) << "\n\n"
+           << t.str();
+    return ok;
+}
+
+}  // namespace
+
 int minerals_command(Args& args, Streams& io) {
     path::Options o;
     o.celsius = args.quantity("at", units::Kind::temperature).value_or(25);
@@ -165,7 +219,12 @@ int minerals_command(Args& args, Streams& io) {
         o.salinity = strength_word(*intake, "--intake");
     }
     bool as_json = args.flag("json");
+    bool zoned = args.flag("zones");
+    std::string cuts = args.option("cuts").value_or("25.7-29-35");
     args.finish(0, 0);
+    if (zoned) {
+        return zones(o, cuts, as_json, io);
+    }
     json::Value list = json::Value::array();
     text::Table t({"mineral", "formula", "starts at Be", "crystal kg/m3"});
     for (std::size_t i = 0; i < mineral_count; ++i) {

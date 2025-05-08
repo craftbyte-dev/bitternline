@@ -264,10 +264,12 @@ constexpr std::array<Command, 45> commands{{
      "named too. Exits 3 when anything is named.",
      log_command},
     {"minerals", "where each mineral starts to come out of evaporating seawater",
-     "[--at TEMP] [--intake STRENGTH] [--json]",
+     "[--at TEMP] [--intake STRENGTH] [--zones [--cuts IN-OUT-END]] [--json]",
      "Lists calcite, gypsum, halite and the bittern salts in the order they come out, each with "
      "the\n"
-     "strength at which it starts at --at, 25 C unless given.",
+     "strength at which it starts at --at, 25 C unless given. --zones splits instead what a cubic\n"
+     "metre of seawater lays down between the concentrators, the crystallizers and the bittern\n"
+     "ponds, cut at the strengths of --cuts, 25.7-29-35 unless given.",
      minerals_command},
     {"mix", "brines from several ponds poured together, and what they lay down",
      "STRENGTH:VOLUME STRENGTH:VOLUME [...] [--at TEMP] [--json]",

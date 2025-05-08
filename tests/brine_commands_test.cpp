@@ -203,3 +203,16 @@ TEST_CASE("evaporate shows each ion along the path") {
     CHECK_THAT(c.out, StartsWith("Be,Na g/kg,K g/kg,Mg g/kg,Ca g/kg,Sr g/kg,Cl g/kg,SO4 g/kg,"
                                  "HCO3 g/kg,Br g/kg\n3.5,10.790,"));
 }
+
+TEST_CASE("minerals by the zone of the train they come down in") {
+    Ran r = run({"minerals", "--zones"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("where a cubic metre of seawater's minerals come down: "
+                                 "concentrators to 25.7 Be, crystallizers to 29.0, bittern ponds "
+                                 "to 35.0\n\n"));
+    CHECK_THAT(r.out, ContainsSubstring("halite"));
+    Ran own = run({"minerals", "--zones", "--cuts", "25-28-33", "--json"});
+    CHECK_THAT(own.out, ContainsSubstring("\"crystallizers_kg\": "));
+    CHECK(run({"minerals", "--zones", "--cuts", "25-28"}).code == bl::cli::usage);
+    CHECK(run({"minerals", "--zones", "--cuts", "a-b-c"}).code == bl::cli::usage);
+}
