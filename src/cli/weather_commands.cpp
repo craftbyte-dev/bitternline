@@ -18,6 +18,7 @@ int season_command(Args& args, Streams& io) {
     auto strength = args.option("strength");
     double albedo = args.number("albedo").value_or(0.08);
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(albedo >= 0 && albedo < 1)) {
         throw UsageError("--albedo is a share from 0 up to 1");
@@ -55,6 +56,10 @@ int season_command(Args& args, Streams& io) {
         auto i = static_cast<std::size_t>(m - 1);
         t.row({std::string(climate::month_name(m)), mm(s.evaporation[i]), mm(s.rain[i]),
                mm(s.evaporation[i] - s.rain[i]), season::within(s, m) ? "drying" : ""});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << "the drying season at " << (c.site.empty() ? words[0] : c.site);
     if (strength) {
@@ -163,6 +168,7 @@ int risk_command(Args& args, Streams& io) {
     auto strength = args.option("strength");
     auto below = args.quantity("below", units::Kind::depth);
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(2, 2);
     climate::Climate c = climate::load(words[0]);
     std::vector<risk::Year> record = risk::load(words[1]);
@@ -204,6 +210,10 @@ int risk_command(Args& args, Streams& io) {
     text::Table t({"year", "rain mm", "net mm"});
     for (const risk::Outcome& o : s.years) {
         t.row({std::to_string(o.year), mm(o.rain), mm(o.net)});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return code;
     }
     io.out << s.years.size() << " years of rain at " << (c.site.empty() ? words[0] : c.site)
            << "\n\n"

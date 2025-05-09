@@ -13,6 +13,7 @@ int log_command(Args& args, Streams& io) {
     int days = args.whole("days", 2, 366).value_or(7);
     double falling = args.number("falling").value_or(0.3);
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(falling > 0)) {
         throw UsageError("--falling is degrees Baume a day, more than nothing");
@@ -56,6 +57,10 @@ int log_command(Args& args, Streams& io) {
                text::fixed(brine::baume(p.last.shown), 1), text::fixed(p.last.celsius, 1),
                text::fixed(p.last.baume, 1), text::fixed(p.rate, 2),
                p.in ? text::fixed(*p.in, 1) + "-" + text::fixed(*p.out, 1) : ""});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return any ? findings : ok;
     }
     io.out << log.size() << " readings from " << log.front().date.str() << " to "
            << log.back().date.str() << "\n\n"

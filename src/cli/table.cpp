@@ -50,7 +50,7 @@ constexpr std::array<Command, 45> commands{{
      "brine. Gives how far each balance fails to close.",
      budget_command},
     {"capacity", "the salt a works can make, and the ponds that hold it back",
-     "WORKS [--climate FILE] [--json] [--svg FILE]",
+     "WORKS [--climate FILE] [--csv] [--json] [--svg FILE]",
      "Works out, on the climate named in the works file or given with --climate, the seawater "
      "each\n"
      "pond could serve in a year from the water it must take off each cubic metre and what the "
@@ -142,7 +142,7 @@ constexpr std::array<Command, 45> commands{{
      "off an equal share of the water.",
      design_command},
     {"dikes", "the earth in the dikes of a works",
-     "WORKS --wind SPEED [--crest LEN] [--slope H] [--settlement LEN] [--json]",
+     "WORKS --wind SPEED [--crest LEN] [--slope H] [--settlement LEN] [--csv] [--json]",
      "Takes each pond of a works file as a square of its area sharing its dikes with its "
      "neighbours,\n"
      "so half its perimeter is its own, and builds them high enough for its working depth, the\n"
@@ -174,7 +174,7 @@ constexpr std::array<Command, 45> commands{{
      "bittern out and the bittern itself.",
      explain_command},
     {"forecast", "the months a works' crystallizers will be harvested",
-     "WORKS [--climate FILE] [--lift LEN] [--json] [--svg FILE]",
+     "WORKS [--climate FILE] [--lift LEN] [--csv] [--json] [--svg FILE]",
      "Runs the works for a year after one to settle, as simulate does, and follows the crust the\n"
      "crystallizers' salt builds on their floors month by month, rain taking some back. Whenever "
      "it\n"
@@ -235,7 +235,7 @@ constexpr std::array<Command, 45> commands{{
      "an hour, and the compound a day.",
      iodize_command},
     {"lifts", "where brine runs down between ponds and where it must be pumped up",
-     "WORKS [--climate FILE] [--efficiency PCT] [--json]",
+     "WORKS [--climate FILE] [--efficiency PCT] [--csv] [--json]",
      "For each transfer between ponds whose floors the works file gives, sets the receiving "
      "pond's\n"
      "surface against the giving one's: below it, the brine runs down by gravity; above it, it "
@@ -252,7 +252,7 @@ constexpr std::array<Command, 45> commands{{
      "conductivity. With --area, gives the clay to bring in.",
      liner_command},
     {"log", "a log of hydrometer readings, corrected and checked pond by pond",
-     "READINGS [--works FILE] [--days N] [--falling BE] [--json]",
+     "READINGS [--works FILE] [--days N] [--falling BE] [--csv] [--json]",
      "Reads a log of readings, each with its date, pond, what the hydrometer showed and the "
      "brine's\n"
      "temperature, and corrects each to 20 C. For each pond gives the last reading as read and as\n"
@@ -311,7 +311,8 @@ constexpr std::array<Command, 45> commands{{
      "given.\n"
      "--svg draws each month's evaporation and rain as bars.",
      penman_command},
-    {"ponds", "the ponds of a works file in the order brine runs through them", "WORKS [--json]",
+    {"ponds", "the ponds of a works file in the order brine runs through them",
+     "WORKS [--csv] [--json]",
      "Reads a works file and lists its ponds in the order brine flows through them, each with its\n"
      "stage, water surface, working depth, the strengths it takes brine in and lets it out at, "
      "the\n"
@@ -362,7 +363,7 @@ constexpr std::array<Command, 45> commands{{
      "up, and a year run day by day after one to settle. Prints it, or writes it to --out.",
      report_command},
     {"risk", "how a record of years of rain would have gone for a pond",
-     "CLIMATE RECORD [--strength STRENGTH] [--below LEN] [--json]",
+     "CLIMATE RECORD [--strength STRENGTH] [--below LEN] [--csv] [--json]",
      "Takes the site's mean evaporation from a pond of fresh water, or of brine at --strength, "
      "and\n"
      "each year of a record of monthly rain, columns year, month and rain mm, and gives each "
@@ -382,7 +383,7 @@ constexpr std::array<Command, 45> commands{{
      "the relative humidity. Prints it, or writes it to --out, for the other commands to read.",
      scenario_command},
     {"season", "the months that dry a pond, and the longest run of them",
-     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
+     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json]",
      "Works out each month's evaporation from a pond of fresh water, or of brine at --strength, "
      "and\n"
      "the rain on it, marks the months the sun takes more than the rain gives, and finds the "
@@ -402,7 +403,7 @@ constexpr std::array<Command, 45> commands{{
      "brine and salt lost from the pond in a year.",
      seepage_command},
     {"sensitivity", "the salt a works makes when its weather or its ponds differ",
-     "WORKS [--climate FILE] [--json]",
+     "WORKS [--climate FILE] [--csv] [--json]",
      "Works out the salt the works can make as it stands, then under each of a set of changes: "
      "rain\n"
      "halved and half again, wind a fifth and sunshine a tenth either way, the air two degrees "

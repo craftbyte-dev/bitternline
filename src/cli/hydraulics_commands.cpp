@@ -277,6 +277,7 @@ int dikes_command(Args& args, Streams& io) {
     section.settlement =
         args.quantity("settlement", units::Kind::length).value_or(section.settlement);
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     if (!wind) {
         throw UsageError("give the --wind the dikes must stand");
@@ -306,6 +307,10 @@ int dikes_command(Args& args, Streams& io) {
         io.out << v.str();
         return ok;
     }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
+    }
     io.out << (w.name.empty() ? words[0] : w.name) << ", dikes against a wind of "
            << text::fixed(*wind, 1) << " m/s\n\n"
            << t.str();
@@ -316,6 +321,7 @@ int lifts_command(Args& args, Streams& io) {
     auto climate_path = args.option("climate");
     auto efficiency = args.number("efficiency");
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     if (efficiency && !(*efficiency > 0 && *efficiency <= 100)) {
         throw UsageError("--efficiency is a percentage, more than nothing and at most 100");
@@ -343,6 +349,10 @@ int lifts_command(Args& args, Streams& io) {
         json::Value v = document("lifts");
         v.put("works", w.name).put("energy_kwh", total / 3.6e6).put("transfers", list);
         io.out << v.str();
+        return ok;
+    }
+    if (csv) {
+        io.out << table.csv();
         return ok;
     }
     io.out << (w.name.empty() ? words[0] : w.name) << " at its capacity\n\n" << table.str();

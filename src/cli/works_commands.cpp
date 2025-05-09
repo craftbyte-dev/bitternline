@@ -44,6 +44,7 @@ climate::Climate works_climate(const works::Works& w, const std::optional<std::s
 
 int ponds_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     std::vector<const works::Pond*> train = w.train();
@@ -78,6 +79,10 @@ int ponds_command(Args& args, Streams& io) {
                text::fixed(p->depth, 2), text::fixed(p->in, 1), text::fixed(p->out, 1),
                text::fixed(p->area * p->depth, 0), joined(p->feeds)});
     }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
+    }
     io.out << (w.name.empty() ? words[0] : w.name) << ": " << w.ponds.size() << " ponds, "
            << text::fixed(w.total_area() / 1e4, 1) << " ha of water\n\n"
            << t.str() << "\n";
@@ -94,6 +99,7 @@ int ponds_command(Args& args, Streams& io) {
 
 int capacity_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     auto climate_path = args.option("climate");
     auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
@@ -153,6 +159,10 @@ int capacity_command(Args& args, Streams& io) {
                text::fixed(l.pond->area / 1e4, 1), text::fixed(l.activity, 3),
                text::fixed(1000 * l.evaporation, 0), text::fixed(l.water, 3),
                text::fixed(l.seawater, 0), text::fixed(100 * l.used, 0)});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return short_of ? findings : ok;
     }
     io.out << (w.name.empty() ? words[0] : w.name) << " on the weather of "
            << (c.site.empty() ? "its climate" : c.site) << "\n\n"
@@ -281,6 +291,7 @@ int biology_command(Args& args, Streams& io) {
 int sensitivity_command(Args& args, Streams& io) {
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     std::vector<sensitivity::Case> cases = sensitivity::cases(w, works_climate(w, climate_path));
@@ -300,6 +311,10 @@ int sensitivity_command(Args& args, Streams& io) {
     for (const sensitivity::Case& x : cases) {
         t.row({x.change, text::fixed(x.salt / 1000, 0),
                x.change == cases.front().change ? "" : text::fixed(100 * x.against, 1)});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << (w.name.empty() ? words[0] : w.name) << ", the salt it can make under each change\n\n"
            << t.str();

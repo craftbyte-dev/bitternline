@@ -240,3 +240,42 @@ TEST_CASE("dikes of the example works") {
     CHECK(run({"dikes", example("south-lagoon.ini"), "--wind", "15", "--crest", "0"}).code ==
           bl::cli::failed);
 }
+
+TEST_CASE("ponds and capacity as spreadsheets") {
+    Ran p = run({"ponds", example("south-lagoon.ini"), "--csv"});
+    CHECK(p.code == bl::cli::ok);
+    CHECK_THAT(p.out, StartsWith("pond,stage,area ha,depth m,in Be,out Be,brine m3,feeds\n"
+                                 "I1,intake,60.0,0.80,3.5,5.0,480000,P1\n"));
+    CHECK_THAT(p.out, ContainsSubstring("\nP4,concentrator,17.0,0.40,20.0,25.0,68000,\"C1, C2, "
+                                        "C3\"\n"));
+    Ran c = run({"capacity", example("south-lagoon.ini"), "--csv"});
+    CHECK(c.code == bl::cli::ok);
+    CHECK_THAT(c.out, StartsWith("pond,stage,area ha,water activity,net evaporation mm,water off "
+                                 "m3/m3,serves m3,used %\nI1,intake,60.0,0.976,1311,"));
+    CHECK(c.out.find("held back") == std::string::npos);
+}
+
+TEST_CASE("every table command writes a spreadsheet with --csv") {
+    struct Case {
+        std::vector<std::string> words;
+        std::string head;
+    };
+    std::vector<Case> cases{
+        {{"season", example("south-lagoon.csv")}, "month,evaporation mm,rain mm,net mm,season\n"},
+        {{"risk", example("south-lagoon.csv"), example("south-lagoon-rain.csv")},
+         "year,rain mm,net mm\n2001,"},
+        {{"sensitivity", example("south-lagoon.ini")}, "change,salt t,against it %\n"},
+        {{"dikes", example("south-lagoon.ini"), "--wind", "15"},
+         "pond,height m,length m,earth m3\nI1,"},
+        {{"lifts", example("south-lagoon.ini")}, "from,to,head m,brine m3,how,energy kWh\n"},
+        {{"forecast", example("south-lagoon.ini")}, "month,laid t,crust cm,lifted t\nJan,"},
+        {{"log", example("south-lagoon-readings.csv")}, "pond,readings,last,read Be,at C,"},
+    };
+    for (Case c : cases) {
+        c.words.push_back("--csv");
+        INFO(c.words.front());
+        Ran r = run(c.words);
+        CHECK((r.code == bl::cli::ok || r.code == bl::cli::findings));
+        CHECK_THAT(r.out, StartsWith(c.head));
+    }
+}

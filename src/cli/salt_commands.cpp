@@ -281,6 +281,7 @@ int forecast_command(Args& args, Streams& io) {
     auto climate_path = args.option("climate");
     double lift = args.quantity("lift", units::Kind::length).value_or(0.08);
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
@@ -343,6 +344,10 @@ int forecast_command(Args& args, Streams& io) {
     for (const harvest::Month& m : cal) {
         t.row({std::string(climate::month_name(m.month)), text::fixed(m.laid / 1000, 0),
                text::fixed(100 * m.crust, 1), m.lifted > 0 ? text::fixed(m.lifted / 1000, 0) : ""});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
     }
     io.out << (w.name.empty() ? words[0] : w.name) << ", its " << text::fixed(area / 1e4, 1)
            << " ha of crystallizers lifted at " << text::fixed(100 * lift, 0) << " cm\n\n"
