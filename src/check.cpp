@@ -1,5 +1,7 @@
 #include "bitternline/check.hpp"
 
+#include <algorithm>
+
 #include "bitternline/brine.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/text.hpp"
@@ -56,6 +58,68 @@ std::vector<Finding> review(const works::Works& w) {
                     ", from a later stage");
             }
         }
+    }
+    // ponds no other feeds, and where the crystallizers' bittern goes
+    double intake = brine::baume(brine::gravity20(w.intake));
+    bool idle_bittern = false;
+    bool bittern_to_sea = false;
+    for (const works::Pond& p : w.ponds) {
+        bool fed = false;
+        for (const works::Pond& q : w.ponds) {
+            for (const std::string& f : q.feeds) {
+                fed = fed || text::lower(f) == text::lower(p.name);
+            }
+        }
+        if (!fed && p.stage == Stage::bittern) {
+            out.push_back({p.name, "is a bittern pond no crystallizer lets its bittern into"});
+            idle_bittern = true;
+        } else if (!fed && p.stage != Stage::intake && p.in > intake + 1) {
+            out.push_back({p.name, "takes brine in at " + be(p.in) +
+                                       ", but no pond feeds it and the sea is only " + be(intake)});
+        }
+        if (p.stage == Stage::crystallizer && p.feeds.empty()) {
+            bittern_to_sea = true;
+        }
+        if (p.stage == Stage::concentrator && p.depth < 0.15) {
+            out.push_back({p.name, "is worked " + text::fixed(100 * p.depth, 0) +
+                                       " cm deep, so a week of strong sun can dry it out"});
+        }
+    }
+    // floor heights given for some ponds but not all
+    std::size_t floored = 0;
+    for (const works::Pond& p : w.ponds) {
+        floored += p.floor ? 1 : 0;
+    }
+    if (floored > 0 && floored < w.ponds.size()) {
+        for (const works::Pond& p : w.ponds) {
+            if (!p.floor) {
+                out.push_back({p.name, "gives no floor height, where " + std::to_string(floored) +
+                                           " other ponds do"});
+            }
+        }
+    }
+    // crystallizers fed side by side should be near one size, or they fill and drain apart
+    for (const works::Pond& p : w.ponds) {
+        double largest = 0;
+        for (const std::string& f : p.feeds) {
+            const works::Pond& q = w.pond(f);
+            if (q.stage == Stage::crystallizer) {
+                largest = std::max(largest, q.area);
+            }
+        }
+        for (const std::string& f : p.feeds) {
+            const works::Pond& q = w.pond(f);
+            if (q.stage == Stage::crystallizer && q.area < 0.5 * largest) {
+                out.push_back({q.name,
+                               "is under half the size of the crystallizers fed beside "
+                               "it, so it fills and drains out of step with them"});
+            }
+        }
+    }
+    if (idle_bittern && bittern_to_sea) {
+        out.push_back({"",
+                       "crystallizers let their bittern to the sea while a bittern pond "
+                       "stands idle"});
     }
     double crystallizers = w.area(Stage::crystallizer);
     if (crystallizers == 0) {

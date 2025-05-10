@@ -68,8 +68,12 @@ constexpr std::array<Command, 45> commands{{
      "too\n"
      "weak or run on past 30 Be, ponds worked too deep or too shallow for their stage, floors "
      "losing\n"
-     "more than 3 mm a day, a crystallizer area outside a twentieth to a fifth of the works, and\n"
-     "brine run back to an earlier stage. Exits 3 when it names anything.",
+     "more than 3 mm a day, a crystallizer area outside a twentieth to a fifth of the works, brine "
+     "run\n"
+     "back to an earlier stage, ponds nothing feeds that are not intakes, a bittern pond no\n"
+     "crystallizer lets into, and bittern let to the sea while a bittern pond stands idle. Exits "
+     "3\n"
+     "when it names anything.",
      check_command},
     {"climate", "a site's climate month by month", "FILE [--json]",
      "Reads a climate table and shows each month's temperature, humidity, wind, sunshine or\n"

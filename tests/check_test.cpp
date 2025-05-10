@@ -61,6 +61,30 @@ TEST_CASE("weak brine fed to a crystallizer, and a works with none") {
     CHECK(says(ck::review(none), "", "no crystallizer"));
 }
 
+TEST_CASE("ponds nobody feeds, an idle bittern pond and a shallow concentrator") {
+    wk::Works w = wk::parse(pond("A", "concentrator", 30, 0.1, 3.5, 12, "B") +
+                            pond("B", "concentrator", 10, 0.4, 12, 25, "K") +
+                            pond("K", "crystallizer", 3, 0.25, 25, 29, "") +
+                            pond("M", "concentrator", 5, 0.4, 18, 24, "") +
+                            pond("Z", "bittern", 2, 0.5, 29, 33, ""));
+    auto found = ck::review(w);
+    CHECK(says(found, "A", "a week of strong sun can dry it out"));
+    CHECK(says(found, "M", "no pond feeds it"));
+    CHECK(says(found, "Z", "no crystallizer lets its bittern into"));
+    CHECK(says(found, "", "while a bittern pond stands idle"));
+    CHECK_FALSE(says(found, "A", "no pond feeds it"));
+}
+
+TEST_CASE("floors given for some ponds only, and crystallizers of uneven size") {
+    wk::Works w = wk::parse(pond("A", "concentrator", 30, 0.5, 3.5, 25, "K1, K2", "floor = 1\n") +
+                            pond("K1", "crystallizer", 4, 0.25, 25, 29, "", "floor = 0.5\n") +
+                            pond("K2", "crystallizer", 1.5, 0.25, 25, 29, ""));
+    auto found = ck::review(w);
+    CHECK(says(found, "K2", "gives no floor height, where 2 other ponds do"));
+    CHECK(says(found, "K2", "fills and drains out of step"));
+    CHECK_FALSE(says(found, "K1", "out of step"));
+}
+
 TEST_CASE("check names the faults and exits with findings") {
     testing::Ran r = testing::run({"check", testing::example("south-lagoon.ini")});
     CHECK(r.code == bl::cli::ok);
