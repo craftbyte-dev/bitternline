@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 45> commands{{
+constexpr std::array<Command, 46> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -238,6 +238,15 @@ constexpr std::array<Command, 45> commands{{
      "and\n"
      "an hour, and the compound a day.",
      iodize_command},
+    {"levels", "the evaporation a pond's falling level shows, beside Penman's",
+     "LEVELS --works FILE [--climate FILE] [--csv] [--json]",
+     "Reads a log of staff gauge levels, columns date, pond and level mm, taken with the gates "
+     "shut,\n"
+     "and fits each pond's fall a day. Sets it beside what Penman's equation gives the pond's "
+     "brine in\n"
+     "the month most readings were taken, less the rain and with the seepage the works file gives\n"
+     "it, and gives the measured fall over the predicted one, to calibrate the evaporation by.",
+     levels_command},
     {"lifts", "where brine runs down between ponds and where it must be pumped up",
      "WORKS [--climate FILE] [--efficiency PCT] [--csv] [--json]",
      "For each transfer between ponds whose floors the works file gives, sets the receiving "
@@ -493,7 +502,7 @@ constexpr std::array<Command, 45> commands{{
      wash_command},
 }};
 
-constexpr std::array<Group, 7> groups{{
+constexpr std::array<Group, 8> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weather",
@@ -503,7 +512,8 @@ constexpr std::array<Group, 7> groups{{
     {"building it", {"liner", "dikes", "lifts", "cost", "", "", "", ""}},
     {"salt", {"harvest", "forecast", "stack", "purity", "wash", "grade", "iodize", ""}},
     {"the bittern", {"bittern", "outfall", "", "", "", "", "", ""}},
-    {"the log", {"log", "check", "budget", "biology", "sensitivity", "report", "explain", "units"}},
+    {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
+    {"about", {"explain", "units", "", "", "", "", "", ""}},
 }};
 
 }  // namespace

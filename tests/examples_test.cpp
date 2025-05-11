@@ -40,7 +40,7 @@ TEST_CASE("every example climate table reads") {
         // logs of readings and records of rain are read by their own commands; every other
         // table is a climate
         if (e.path().extension() != ".csv" || name.find("-readings") != std::string::npos ||
-            name.find("-rain") != std::string::npos) {
+            name.find("-rain") != std::string::npos || name.find("-levels") != std::string::npos) {
             continue;
         }
         INFO(name);

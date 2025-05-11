@@ -39,6 +39,7 @@ add_library(bitternline_core
   src/ini.cpp
   src/iodize.cpp
   src/json.cpp
+  src/levels.cpp
   src/lifts.cpp
   src/minerals.cpp
   src/mixing.cpp
