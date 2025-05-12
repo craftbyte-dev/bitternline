@@ -124,6 +124,7 @@ int purity_command(Args& args, Streams& io);
 int rain_command(Args& args, Streams& io);
 int report_command(Args& args, Streams& io);
 int risk_command(Args& args, Streams& io);
+int rotation_command(Args& args, Streams& io);
 int scenario_command(Args& args, Streams& io);
 int season_command(Args& args, Streams& io);
 int seepage_command(Args& args, Streams& io);

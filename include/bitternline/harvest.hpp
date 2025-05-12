@@ -60,6 +60,18 @@ struct Month {
 std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area, double lift_at,
                             double porosity = 0.3);
 
+/// One crystallizer's turn in a harvest.
+struct Turn {
+    /// Its crop, kilograms, and the days from the harvest's start it begins and ends on.
+    double crop;
+    double from;
+    double to;
+};
+
+/// Lifts crops one after another with a harvester that lifts `rate` kilograms a day, and gives
+/// each its turn. Throws DesignError for a rate that is not more than nothing.
+std::vector<Turn> rotation(const std::vector<double>& crops, double rate);
+
 /// A stockpile of salt laid as a long ridge with cone ends at its angle of repose.
 struct Stockpile {
     /// Cubic metres of salt.

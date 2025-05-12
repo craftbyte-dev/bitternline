@@ -116,3 +116,14 @@ TEST_CASE("the ground a stockpile takes and the salt the rain carries off it") {
     CHECK_THROWS_AS(hv::rain_loss(s, -1), bl::DesignError);
     CHECK_THROWS_AS(hv::rain_loss(s, 0.5, 20, 37, 2), bl::DesignError);
 }
+
+TEST_CASE("crystallizers lifted in turn") {
+    auto turns = hv::rotation({3e6, 1.5e6, 3e6}, 1e6);
+    REQUIRE(turns.size() == 3);
+    CHECK(turns[0].from == 0);
+    CHECK_THAT(turns[0].to, WithinAbs(3, 1e-12));
+    CHECK_THAT(turns[1].from, WithinAbs(3, 1e-12));
+    CHECK_THAT(turns[2].to, WithinAbs(7.5, 1e-12));
+    CHECK(hv::rotation({}, 1).empty());
+    CHECK_THROWS_AS(hv::rotation({1}, 0), bl::DesignError);
+}

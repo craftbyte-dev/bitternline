@@ -1,13 +1,17 @@
 #include <optional>
 #include <string>
 
+#include "bitternline/activity.hpp"
 #include "bitternline/bittern.hpp"
 #include "bitternline/brine.hpp"
 #include "bitternline/capacity.hpp"
 #include "bitternline/cli.hpp"
+#include "bitternline/date.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/harvest.hpp"
+#include "bitternline/path.hpp"
 #include "bitternline/purity.hpp"
+#include "bitternline/season.hpp"
 #include "bitternline/simulate.hpp"
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
@@ -405,6 +409,77 @@ int stack_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return ok;
+}
+
+int rotation_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    double rate = args.number("rate").value_or(1200);
+    std::string start_word = args.option("start").value_or("2025-08-01");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    date::Date start{};
+    try {
+        start = date::parse(start_word);
+    } catch (const InputError& e) {
+        throw UsageError("--start: " + e.detail());
+    }
+    works::Works w = works::load(words[0]);
+    climate::Climate c = works_climate(w, climate_path);
+    capacity::Capacity cap = capacity::of(w, c);
+    double area = w.area(works::Stage::crystallizer);
+    if (!(area > 0)) {
+        throw UsageError("the works has no crystallizers to harvest");
+    }
+    std::vector<const works::Pond*> crystallizers;
+    std::vector<double> crops;
+    for (const works::Pond* p : w.train()) {
+        if (p->stage == works::Stage::crystallizer) {
+            crystallizers.push_back(p);
+            crops.push_back(cap.salt * p->area / area);
+        }
+    }
+    std::vector<harvest::Turn> turns = harvest::rotation(crops, rate * 1000);
+    // the season of a crystallizer's brine ends on the last day of its last drying month
+    double aw = activity::water_activity(path::brine_at(brine::from_baume(27), {25, w.intake}));
+    season::Season s = season::of(c, aw);
+    date::Date end = start;
+    bool late = false;
+    if (s.months > 0 && s.months < 12) {
+        int y = start.year + (s.last < start.month ? 1 : 0);
+        end = date::Date{y, s.last, date::days_in(y, s.last)};
+        late = start.serial() + static_cast<long>(turns.back().to) > end.serial();
+    }
+    if (as_json) {
+        json::Value v = document("rotation");
+        json::Value list = json::Value::array();
+        for (std::size_t i = 0; i < turns.size(); ++i) {
+            json::Value r = json::Value::object();
+            r.put("pond", crystallizers[i]->name)
+                .put("crop_t", turns[i].crop / 1000)
+                .put("from",
+                     date::from_serial(start.serial() + static_cast<long>(turns[i].from)).str())
+                .put("to",
+                     date::from_serial(start.serial() + static_cast<long>(turns[i].to)).str());
+            list.add(r);
+        }
+        v.put("works", w.name).put("rate_t_per_day", rate).put("late", late).put("turns", list);
+        io.out << v.str();
+        return late ? findings : ok;
+    }
+    text::Table t({"crystallizer", "crop t", "from", "to"});
+    for (std::size_t i = 0; i < turns.size(); ++i) {
+        t.row({crystallizers[i]->name, text::fixed(turns[i].crop / 1000, 0),
+               date::from_serial(start.serial() + static_cast<long>(turns[i].from)).str(),
+               date::from_serial(start.serial() + static_cast<long>(turns[i].to)).str()});
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << ", lifted at " << text::fixed(rate, 0)
+           << " t a day from " << start.str() << "\n\n"
+           << t.str() << "\n";
+    if (s.months > 0 && s.months < 12) {
+        io.out << (late ? "finding: the harvest runs past " : "done before ") << end.str()
+               << ", the end of the drying season\n";
+    }
+    return late ? findings : ok;
 }
 
 }  // namespace bl::cli

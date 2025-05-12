@@ -78,6 +78,20 @@ std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area
     return out;
 }
 
+std::vector<Turn> rotation(const std::vector<double>& crops, double rate) {
+    if (!(rate > 0)) {
+        throw DesignError("a harvester lifts more than nothing a day");
+    }
+    std::vector<Turn> out;
+    double day = 0;
+    for (double crop : crops) {
+        double days = std::max(0.0, crop) / rate;
+        out.push_back({crop, day, day + days});
+        day += days;
+    }
+    return out;
+}
+
 Stockpile stack(double kilograms, double bulk, double repose, double width) {
     if (!(bulk > 500 && bulk < 2165)) {
         throw DesignError("stacked salt weighs between 500 and 2165 kg a cubic metre");

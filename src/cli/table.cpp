@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 46> commands{{
+constexpr std::array<Command, 47> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -387,6 +387,17 @@ constexpr std::array<Command, 46> commands{{
      "falls\n"
      "short of it, and exits 3 when any does.",
      risk_command},
+    {"rotation", "the order and days a works' crystallizers are harvested in",
+     "WORKS [--climate FILE] [--rate T/DAY] [--start DATE] [--json]",
+     "Shares the salt the works can make among its crystallizers by their areas and lifts them "
+     "one\n"
+     "after another at --rate tonnes a day, 1200 unless given, from --start, 1 August unless "
+     "given\n"
+     "(written 2025-08-01). Gives each crystallizer's crop and the days it is harvested on, and\n"
+     "whether the last of it is lifted before the drying season ends and the rains come; exits 3 "
+     "when\n"
+     "it is not.",
+     rotation_command},
     {"scenario", "a site's climate changed, written as a new table",
      "CLIMATE [--warmer K] [--rain SHARE] [--wind SHARE] [--sun SHARE] [--humidity POINTS] [--out "
      "FILE]",
@@ -510,7 +521,7 @@ constexpr std::array<Group, 8> groups{{
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "cost", "", "", "", ""}},
-    {"salt", {"harvest", "forecast", "stack", "purity", "wash", "grade", "iodize", ""}},
+    {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
     {"the bittern", {"bittern", "outfall", "", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
     {"about", {"explain", "units", "", "", "", "", "", ""}},

@@ -173,6 +173,9 @@ jobs:
           $bin levels examples/south-lagoon-levels.csv --works examples/south-lagoon.ini
           $bin levels examples/south-lagoon-levels.csv --works examples/south-lagoon.ini --json > out/levels.json
           $bin forecast examples/south-lagoon.ini
+          $bin rotation examples/south-lagoon.ini
+          $bin rotation examples/delta-flats.ini --rate 800 --json > out/rotation.json
+          expect 3 $bin rotation examples/south-lagoon.ini --rate 300
           $bin forecast examples/delta-flats.ini --lift 5cm --json > out/forecast.json
           $bin stack --salt 27000 --climate examples/south-lagoon.csv
           $bin stack --salt 27000 --covered --json > out/stack.json

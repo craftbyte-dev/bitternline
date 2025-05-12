@@ -218,3 +218,19 @@ TEST_CASE("outfall mixes the bittern back into the sea") {
     CHECK(run({"outfall", "3.5"}).code == bl::cli::failed);
     CHECK(run({"outfall", "--sea", "salty"}).code == bl::cli::usage);
 }
+
+TEST_CASE("rotation lifts the crystallizers in turn before the rains") {
+    Ran r = run({"rotation", example("south-lagoon.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks, lifted at 1200 t a day from 2025-08-01"
+                                 "\n\ncrystallizer  crop t  from        to\n"
+                                 "C1             11222  2025-08-01  2025-08-10\n"));
+    CHECK_THAT(r.out, ContainsSubstring("done before 2025-10-31, the end of the drying season\n"));
+    Ran slow = run({"rotation", example("south-lagoon.ini"), "--rate", "300"});
+    CHECK(slow.code == bl::cli::findings);
+    CHECK_THAT(slow.out, ContainsSubstring("finding: the harvest runs past 2025-10-31"));
+    Ran j = run({"rotation", example("south-lagoon.ini"), "--start", "2025-07-15", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"from\": \"2025-07-15\""));
+    CHECK(run({"rotation", example("south-lagoon.ini"), "--start", "August"}).code ==
+          bl::cli::usage);
+}
