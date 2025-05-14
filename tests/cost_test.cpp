@@ -27,6 +27,10 @@ TEST_CASE("a year's running costs for the example works") {
     auto more = co::year(w, c, dear);
     CHECK_THAT(more[0].cost, WithinRel(2 * items[0].cost, 1e-9));
     CHECK_THAT(more[2].cost, WithinRel(items[2].cost, 1e-9));
+    // with the sea's level in the works file the intake's lift is the works' own, not the price's
+    co::Prices high;
+    high.intake_lift = 10;
+    CHECK_THAT(co::year(w, c, high)[0].cost, WithinRel(items[0].cost, 1e-9));
     co::Prices bad;
     bad.harvest_rate = 0;
     CHECK_THROWS_AS(co::year(w, c, bad), bl::DesignError);

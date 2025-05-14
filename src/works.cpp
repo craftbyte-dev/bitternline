@@ -199,7 +199,15 @@ Works parse(std::string_view text, const std::string& folder) {
                 throw InputError("[works] is given twice", s.line());
             }
             seen = true;
-            s.only({"name", "climate", "intake", "production"});
+            s.only({"name", "climate", "intake", "production", "sea"});
+            if (s.has("sea")) {
+                double sea = quantity(s, "sea", units::Kind::length);
+                if (!(sea > -50 && sea < 50)) {
+                    throw InputError("sea is a level from -50 to 50 m about the works' datum",
+                                     s.line("sea"));
+                }
+                w.sea = sea;
+            }
             w.name = s.get("name");
             if (s.has("climate")) {
                 std::filesystem::path c(s.get("climate"));

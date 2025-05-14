@@ -165,6 +165,15 @@ TEST_CASE("a pond's floor above the works' datum") {
                ContainsSubstring("floor is a height from -50 to 50 m"));
 }
 
+TEST_CASE("the sea's level above the works' datum") {
+    wk::Works w = wk::parse(with("production = 12000t\n", "production = 12000t\nsea = -0.5\n"));
+    REQUIRE(w.sea.has_value());
+    CHECK_THAT(*w.sea, WithinAbs(-0.5, 1e-12));
+    CHECK_FALSE(wk::parse(flats).sea.has_value());
+    CHECK_THAT(message(with("production = 12000t\n", "production = 12000t\nsea = 99\n")),
+               ContainsSubstring("sea is a level from -50 to 50 m"));
+}
+
 TEST_CASE("brine that goes round in a loop") {
     // a ring whose strengths do not meet is caught on its strengths
     std::string ring =

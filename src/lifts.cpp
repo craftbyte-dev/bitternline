@@ -17,6 +17,37 @@ std::vector<Transfer> transfers(const works::Works& w, const climate::Climate& c
     }
     capacity::Capacity cap = capacity::of(w, c);
     std::vector<Transfer> out;
+    if (w.sea) {
+        // seawater into the ponds nothing feeds, the works' intake shared by the room of each
+        auto root = [&](const works::Pond* p) {
+            for (const works::Pond& q : w.ponds) {
+                for (const std::string& f : q.feeds) {
+                    if (f == p->name) {
+                        return false;
+                    }
+                }
+            }
+            return p->stage != works::Stage::bittern;
+        };
+        double room = 0;
+        for (const capacity::PondLoad& l : cap.ponds) {
+            room += root(l.pond) ? l.seawater : 0;
+        }
+        for (const capacity::PondLoad& l : cap.ponds) {
+            const works::Pond* p = l.pond;
+            if (!root(p) || !p->floor || room <= 0) {
+                continue;
+            }
+            Transfer t{};
+            t.from = nullptr;
+            t.to = p;
+            t.head = *p->floor + p->depth - *w.sea;
+            t.volume = cap.seawater * l.seawater / room;
+            double rho = brine::density(w.intake, 25);
+            t.energy = t.head > 0 ? rho * units::gravity * t.head * t.volume / efficiency : 0;
+            out.push_back(t);
+        }
+    }
     for (const works::Pond* p : w.train()) {
         if (!p->floor) {
             continue;

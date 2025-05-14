@@ -21,13 +21,20 @@ std::vector<Item> year(const works::Works& w, const climate::Climate& c, const P
     capacity::Capacity cap = capacity::of(w, c);
     constexpr double kwh = 3.6e6;
     std::vector<Item> out;
-    double intake_j =
-        brine::density(w.intake, 25) * units::gravity * p.intake_lift * cap.seawater / p.efficiency;
-    out.push_back({"pumping the seawater in", intake_j / kwh * p.energy});
+    // with the sea's level known the intake's lift is the works' own; otherwise it is the price's
+    std::vector<lifts::Transfer> lifts = lifts::transfers(w, c, p.efficiency);
+    double intake_j = 0;
     double lifted_j = 0;
-    for (const lifts::Transfer& t : lifts::transfers(w, c, p.efficiency)) {
-        lifted_j += t.energy;
+    bool from_sea = false;
+    for (const lifts::Transfer& t : lifts) {
+        (t.from ? lifted_j : intake_j) += t.energy;
+        from_sea = from_sea || !t.from;
     }
+    if (!from_sea) {
+        intake_j = brine::density(w.intake, 25) * units::gravity * p.intake_lift * cap.seawater /
+                   p.efficiency;
+    }
+    out.push_back({"pumping the seawater in", intake_j / kwh * p.energy});
     out.push_back({"lifting brine between ponds", lifted_j / kwh * p.energy});
     double area = w.area(works::Stage::crystallizer);
     double dry = area > 0 && cap.salt > 0 ? harvest::season(cap.salt, area).dry : 0;

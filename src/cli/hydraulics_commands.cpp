@@ -334,11 +334,12 @@ int lifts_command(Args& args, Streams& io) {
     json::Value list = json::Value::array();
     for (const lifts::Transfer& x : t) {
         total += x.energy;
-        table.row({x.from->name, x.to->name, text::fixed(x.head, 2), text::fixed(x.volume, 0),
+        std::string from = x.from ? x.from->name : "sea";
+        table.row({from, x.to->name, text::fixed(x.head, 2), text::fixed(x.volume, 0),
                    x.head > 0 ? "pumped" : "by gravity",
                    x.head > 0 ? text::fixed(x.energy / 3.6e6, 0) : ""});
         json::Value r = json::Value::object();
-        r.put("from", x.from->name)
+        r.put("from", from)
             .put("to", x.to->name)
             .put("head_m", x.head)
             .put("brine_m3", x.volume)

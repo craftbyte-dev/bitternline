@@ -48,6 +48,8 @@ struct Works {
     double intake;
     /// The salt it is asked to make in a year, kilograms, or nothing when not asked.
     double production;
+    /// The sea's mean level above the works' datum, metres, if the file gives it.
+    std::optional<double> sea;
     std::vector<Pond> ponds;
 
     /// The pond of a name; an InputError when there is none.
@@ -63,7 +65,8 @@ struct Works {
     double total_area() const;
 };
 
-/// Reads a works file: one [works] section with name, climate, intake and production, and a
+/// Reads a works file: one [works] section with name, climate, intake, production and sea, the
+/// sea's mean level above the works' datum, and a
 /// [pond NAME] section for each pond with stage, area, depth, in, out, feeds, seepage and floor,
 /// the height of its floor above the works' datum. Throws
 /// InputError naming the line of anything amiss: a key it does not take, a value it cannot read,
