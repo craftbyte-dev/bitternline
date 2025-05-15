@@ -99,6 +99,7 @@ class Runner {
                 double stray = halite_on(ponds_, false);
                 warm(m);
                 for (int d = 0; d < climate::days_in(m); ++d) {
+                    day_ = d;
                     day(m, month);
                 }
                 month.salt = halite_on(ponds_, true) - crystallized;
@@ -181,6 +182,14 @@ class Runner {
                                 : options_.record[static_cast<std::size_t>(year_)]
                                       .rain[static_cast<std::size_t>(m - 1)];
         double rain = month_rain / climate::days_in(m);
+        // on rain days the month's rain falls in so many showers, spread through it
+        double showers = weather.rain_days;
+        if (!std::isnan(showers)) {
+            int days = climate::days_in(m);
+            auto before = static_cast<long>(std::floor(day_ * showers / days));
+            auto after = static_cast<long>(std::floor((day_ + 1) * showers / days));
+            rain = showers > 0 && after > before ? month_rain / showers : 0;
+        }
         for (std::size_t i = 0; i < ponds_.size(); ++i) {
             Pond& p = ponds_[i];
             double area = p.pond->area;
@@ -300,6 +309,7 @@ class Runner {
     std::array<double, ion_count> let_out_{};
     std::vector<double> brine_c_;
     int year_ = 0;
+    int day_ = 0;
     double intake_ = std::numeric_limits<double>::quiet_NaN();
     int years_ = 1;
     std::vector<double> seeped_;

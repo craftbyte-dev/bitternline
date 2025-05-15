@@ -48,6 +48,10 @@ int climate_command(Args& args, Streams& io) {
     if (intake) {
         heading.emplace_back("intake g/kg");
     }
+    bool showers = !std::isnan(c.months[0].rain_days);
+    if (showers) {
+        heading.emplace_back("rain days");
+    }
     text::Table t(heading);
     for (int m = 1; m <= 12; ++m) {
         const climate::Month& mo = c.months[static_cast<std::size_t>(m - 1)];
@@ -61,6 +65,9 @@ int climate_command(Args& args, Streams& io) {
         if (intake) {
             row.push_back(text::fixed(mo.intake, 1));
         }
+        if (showers) {
+            row.push_back(text::fixed(mo.rain_days, 0));
+        }
         t.row(row);
     }
     std::vector<std::string> year{"year",
@@ -72,6 +79,13 @@ int climate_command(Args& args, Streams& io) {
                                   mm(c.annual_pan())};
     if (intake) {
         year.emplace_back("");
+    }
+    if (showers) {
+        double days = 0;
+        for (const climate::Month& mo : c.months) {
+            days += mo.rain_days;
+        }
+        year.push_back(text::fixed(days, 0));
     }
     t.row(year);
     io.out << (c.site.empty() ? words[0] : c.site) << ", latitude " << text::fixed(c.latitude, 1)

@@ -219,6 +219,27 @@ TEST_CASE("an intake thinned in winter brings in less salt") {
     CHECK(thin.taken_in[na] < sea.taken_in[na]);
 }
 
+TEST_CASE("the month's rain in a few showers takes back more salt than a little each day") {
+    wk::Works w = wk::parse(small);
+    cl::Climate daily = summer_and_winter();
+    cl::Climate showers = summer_and_winter();
+    for (cl::Month& m : showers.months) {
+        m.rain_days = 2;
+    }
+    sm::Options o;
+    o.years = 1;
+    sm::Result a = sm::run(w, daily, o);
+    sm::Result b = sm::run(w, showers, o);
+    // the same rain over the year either way
+    CHECK_THAT(b.year().rain, WithinRel(a.year().rain, 1e-9));
+    CHECK(b.year().salt != a.year().salt);
+    cl::Climate dry = summer_and_winter();
+    for (cl::Month& m : dry.months) {
+        m.rain_days = 0;
+    }
+    CHECK(sm::run(w, dry, o).year().rain == 0);
+}
+
 TEST_CASE("runs that cannot be made") {
     wk::Works w = wk::parse(small);
     sm::Options o;

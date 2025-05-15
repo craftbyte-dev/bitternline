@@ -179,3 +179,18 @@ TEST_CASE("scenario writes a changed climate the other commands read") {
     std::filesystem::remove(path);
     CHECK(run({"scenario", example("south-lagoon.csv"), "--rain", "-1"}).code == bl::cli::failed);
 }
+
+TEST_CASE("climate shows the rain days a table gives") {
+    auto path = std::filesystem::temp_directory_path() / "bitternline-showers.csv";
+    std::ofstream out(path, std::ios::binary);
+    out << "# site: showery coast\nmonth,temperature c,humidity %,wind m/s,sunshine h,rain mm,"
+           "rain days\n";
+    for (int m = 1; m <= 12; ++m) {
+        out << m << ",20,60,3,8,30,4\n";
+    }
+    out.close();
+    Ran r = run({"climate", path.string()});
+    CHECK_THAT(r.out, ContainsSubstring("rain days"));
+    CHECK_THAT(r.out, ContainsSubstring("      48\n"));
+    std::filesystem::remove(path);
+}

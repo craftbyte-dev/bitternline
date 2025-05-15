@@ -115,6 +115,20 @@ TEST_CASE("an intake whose strength changes through the year") {
     CHECK_THAT(cl::parse(cl::str(c)).months[0].intake, WithinAbs(18, 1e-9));
 }
 
+TEST_CASE("the days a month rains on") {
+    std::string t = "month,temperature c,humidity %,wind m/s,sunshine h,rain mm,rain days\n";
+    for (int m = 1; m <= 12; ++m) {
+        t += std::to_string(m) + ",20,60,3,8,30,4\n";
+    }
+    cl::Climate c = cl::parse(t);
+    CHECK_THAT(c.months[0].rain_days, WithinAbs(4, 1e-12));
+    CHECK(std::isnan(cl::parse(coast).months[0].rain_days));
+    std::string bad = t;
+    bad.replace(bad.find(",30,4\n"), 6, ",30,40\n");
+    CHECK_THROWS_WITH(cl::parse(bad), ContainsSubstring("rain days is a whole number"));
+    CHECK_THAT(cl::parse(cl::str(c)).months[5].rain_days, WithinAbs(4, 1e-12));
+}
+
 TEST_CASE("a climate written out reads back as itself") {
     cl::Climate c = cl::parse(coast);
     cl::Climate back = cl::parse(cl::str(c));
