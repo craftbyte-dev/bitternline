@@ -4,6 +4,7 @@
 #include "bitternline/activity.hpp"
 #include "bitternline/bittern.hpp"
 #include "bitternline/brine.hpp"
+#include "bitternline/byproducts.hpp"
 #include "bitternline/capacity.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/date.hpp"
@@ -480,6 +481,38 @@ int rotation_command(Args& args, Streams& io) {
                << ", the end of the drying season\n";
     }
     return late ? findings : ok;
+}
+
+int byproducts_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
+    std::vector<std::string> words = args.finish(1, 1);
+    works::Works w = works::load(words[0]);
+    std::vector<byproducts::Product> products = byproducts::of(w, works_climate(w, climate_path));
+    if (as_json) {
+        json::Value v = document("byproducts");
+        json::Value list = json::Value::array();
+        for (const byproducts::Product& p : products) {
+            json::Value r = json::Value::object();
+            r.put("product", p.name).put("tonnes", p.tonnes);
+            list.add(r);
+        }
+        v.put("works", w.name).put("products", list);
+        io.out << v.str();
+        return ok;
+    }
+    text::Table t({"product", "t a year"});
+    for (const byproducts::Product& p : products) {
+        t.row({p.name, text::fixed(p.tonnes, p.tonnes < 10 ? 2 : 0)});
+    }
+    if (csv) {
+        io.out << t.csv();
+        return ok;
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << " at its capacity, besides its salt\n\n"
+           << t.str();
+    return ok;
 }
 
 }  // namespace bl::cli

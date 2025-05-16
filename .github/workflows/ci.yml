@@ -189,6 +189,8 @@ jobs:
           $bin iodize --iodine 50 --form KI --rate 25 --json > out/iodize.json
           $bin bittern --volume 85000 --to 35
           $bin outfall 30 --volume 95000
+          $bin byproducts examples/south-lagoon.ini
+          $bin byproducts examples/delta-flats.ini --json > out/byproducts.json
           $bin outfall --excess 5 --json > out/outfall.json
           $bin freeboard --wind 15 --fetch 400 --depth 0.25
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15

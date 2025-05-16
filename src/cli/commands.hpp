@@ -92,6 +92,7 @@ int activity_command(Args& args, Streams& io);
 int biology_command(Args& args, Streams& io);
 int bittern_command(Args& args, Streams& io);
 int budget_command(Args& args, Streams& io);
+int byproducts_command(Args& args, Streams& io);
 int capacity_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);
 int climate_command(Args& args, Streams& io);

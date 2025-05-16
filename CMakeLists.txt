@@ -23,6 +23,7 @@ add_library(bitternline_core
   src/biology.cpp
   src/bittern.cpp
   src/brine.cpp
+  src/byproducts.cpp
   src/capacity.cpp
   src/check.cpp
   src/climate.cpp

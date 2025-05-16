@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 47> commands{{
+constexpr std::array<Command, 48> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -49,6 +49,17 @@ constexpr std::array<Command, 47> commands{{
      "the\n"
      "brine. Gives how far each balance fails to close.",
      budget_command},
+    {"byproducts", "what a works could draw off besides its salt",
+     "WORKS [--climate FILE] [--csv] [--json]",
+     "Works out, with the works at its capacity on its climate, the tonnes a year of: the gypsum\n"
+     "its concentrators lay, half of it dug out clean; dry brine shrimp cysts, 20 kg a hectare of "
+     "the\n"
+     "ponds whose brine holds 70 to 200 g/L; and from the bittern its crystallizers let out, "
+     "magnesia\n"
+     "made with lime from nine tenths of its magnesium, potash from three fifths of its "
+     "potassium,\n"
+     "and bromine stripped from most of its bromide.",
+     byproducts_command},
     {"capacity", "the salt a works can make, and the ponds that hold it back",
      "WORKS [--climate FILE] [--csv] [--json] [--svg FILE]",
      "Works out, on the climate named in the works file or given with --climate, the seawater "
@@ -522,7 +533,7 @@ constexpr std::array<Group, 8> groups{{
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "lifts", "cost", "", "", "", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
-    {"the bittern", {"bittern", "outfall", "", "", "", "", "", ""}},
+    {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
     {"about", {"explain", "units", "", "", "", "", "", ""}},
 }};
