@@ -25,6 +25,30 @@ struct Prices {
     double wind = 15;
 };
 
+/// What a works uses in a year to run at its capacity.
+struct Use {
+    /// Electricity to pump its seawater in and to lift brine between its ponds, kWh.
+    double intake_kwh;
+    double lift_kwh;
+    /// The harvester's hours, the salt stacked dry, tonnes, and the kilometres of its dikes.
+    double harvest_hours;
+    double salt;
+    double dike_km;
+};
+
+/// The year's use of a works at its capacity on its climate, the intake's lift its own when the
+/// works file gives the sea's level and the price's when not.
+Use use(const works::Works& w, const climate::Climate& c, const Prices& p = {});
+
+/// What burning and generating cost the air.
+struct Emissions {
+    /// Kilograms of carbon dioxide for each kWh drawn from the grid, and for each litre of
+    /// diesel the harvester burns, and the litres it burns an hour.
+    double grid = 0.4;
+    double diesel = 2.68;
+    double litres_an_hour = 35;
+};
+
 /// One line of the costs.
 struct Item {
     std::string what;

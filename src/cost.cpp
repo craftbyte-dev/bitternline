@@ -10,7 +10,9 @@
 
 namespace bl::cost {
 
-std::vector<Item> year(const works::Works& w, const climate::Climate& c, const Prices& p) {
+namespace {
+
+void check(const Prices& p) {
     if (!(p.energy >= 0 && p.intake_lift >= 0 && p.harvest_hour >= 0 && p.wash >= 0 &&
           p.dike_km >= 0)) {
         throw DesignError("prices and lifts are no less than nothing");
@@ -18,9 +20,14 @@ std::vector<Item> year(const works::Works& w, const climate::Climate& c, const P
     if (!(p.efficiency > 0 && p.efficiency <= 1) || !(p.harvest_rate > 0)) {
         throw DesignError("a pump's efficiency and a harvester's rate are more than nothing");
     }
+}
+
+}  // namespace
+
+Use use(const works::Works& w, const climate::Climate& c, const Prices& p) {
+    check(p);
     capacity::Capacity cap = capacity::of(w, c);
     constexpr double kwh = 3.6e6;
-    std::vector<Item> out;
     // with the sea's level known the intake's lift is the works' own; otherwise it is the price's
     std::vector<lifts::Transfer> lifts = lifts::transfers(w, c, p.efficiency);
     double intake_j = 0;
@@ -34,18 +41,27 @@ std::vector<Item> year(const works::Works& w, const climate::Climate& c, const P
         intake_j = brine::density(w.intake, 25) * units::gravity * p.intake_lift * cap.seawater /
                    p.efficiency;
     }
-    out.push_back({"pumping the seawater in", intake_j / kwh * p.energy});
-    out.push_back({"lifting brine between ponds", lifted_j / kwh * p.energy});
+    Use u{};
+    u.intake_kwh = intake_j / kwh;
+    u.lift_kwh = lifted_j / kwh;
     double area = w.area(works::Stage::crystallizer);
-    double dry = area > 0 && cap.salt > 0 ? harvest::season(cap.salt, area).dry : 0;
-    out.push_back({"harvesting", dry / 1000 / p.harvest_rate * p.harvest_hour});
-    out.push_back({"washing", dry / 1000 * p.wash});
-    double km = 0;
+    u.salt = area > 0 && cap.salt > 0 ? harvest::season(cap.salt, area).dry / 1000 : 0;
+    u.harvest_hours = u.salt / p.harvest_rate;
     for (const earthworks::Dike& d : earthworks::dikes(w, p.wind)) {
-        km += d.length / 1000;
+        u.dike_km += d.length / 1000;
     }
-    out.push_back({"keeping up the dikes", km * p.dike_km});
-    return out;
+    return u;
+}
+
+std::vector<Item> year(const works::Works& w, const climate::Climate& c, const Prices& p) {
+    Use u = use(w, c, p);
+    return {
+        {"pumping the seawater in", u.intake_kwh * p.energy},
+        {"lifting brine between ponds", u.lift_kwh * p.energy},
+        {"harvesting", u.harvest_hours * p.harvest_hour},
+        {"washing", u.salt * p.wash},
+        {"keeping up the dikes", u.dike_km * p.dike_km},
+    };
 }
 
 }  // namespace bl::cost

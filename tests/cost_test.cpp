@@ -52,3 +52,27 @@ TEST_CASE("cost lists the year's costs and the cost of a tonne") {
         testing::run({"cost", testing::example("south-lagoon.ini"), "--harvest-rate", "0"}).code ==
         bl::cli::failed);
 }
+
+TEST_CASE("what a works uses in a year") {
+    bl::works::Works w = bl::works::load(testing::example("south-lagoon.ini"));
+    bl::climate::Climate c = bl::climate::load(w.climate);
+    co::Use u = co::use(w, c);
+    CHECK(u.intake_kwh > u.lift_kwh);
+    CHECK(u.salt > 20000);
+    CHECK_THAT(u.harvest_hours, WithinRel(u.salt / 150, 1e-12));
+    CHECK(u.dike_km > 5);
+    auto items = co::year(w, c);
+    CHECK_THAT(items[0].cost, WithinRel(u.intake_kwh * 0.15, 1e-12));
+}
+
+TEST_CASE("carbon from pumping and harvesting") {
+    testing::Ran r = testing::run({"carbon", testing::example("south-lagoon.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("south lagoon saltworks at its capacity, "));
+    CHECK_THAT(r.out, ContainsSubstring("kg a tonne of salt"));
+    testing::Ran green =
+        testing::run({"carbon", testing::example("south-lagoon.ini"), "--grid", "0", "--json"});
+    CHECK_THAT(green.out, ContainsSubstring("\"pumping_t\": 0.0"));
+    CHECK(testing::run({"carbon", testing::example("south-lagoon.ini"), "--grid", "-1"}).code ==
+          bl::cli::usage);
+}

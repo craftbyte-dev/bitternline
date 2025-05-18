@@ -370,4 +370,45 @@ int cost_command(Args& args, Streams& io) {
     return ok;
 }
 
+int carbon_command(Args& args, Streams& io) {
+    auto climate_path = args.option("climate");
+    cost::Emissions e;
+    e.grid = args.number("grid").value_or(e.grid);
+    e.diesel = args.number("diesel").value_or(e.diesel);
+    e.litres_an_hour = args.number("litres").value_or(e.litres_an_hour);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!(e.grid >= 0 && e.diesel >= 0 && e.litres_an_hour >= 0)) {
+        throw UsageError("--grid, --diesel and --litres are no less than nothing");
+    }
+    works::Works w = works::load(words[0]);
+    cost::Use u = cost::use(w, works_climate(w, climate_path));
+    double pumping = (u.intake_kwh + u.lift_kwh) * e.grid;
+    double harvesting = u.harvest_hours * e.litres_an_hour * e.diesel;
+    double total = pumping + harvesting;
+    double per = u.salt > 0 ? total / u.salt : 0;
+    if (as_json) {
+        json::Value v = document("carbon");
+        v.put("works", w.name)
+            .put("pumping_t", pumping / 1000)
+            .put("harvesting_t", harvesting / 1000)
+            .put("total_t", total / 1000)
+            .put("kg_per_tonne", per);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << " at its capacity, " << text::fixed(u.salt, 0)
+           << " t stacked dry a year\n\n";
+    facts(io.out, {
+                      {"pumping", text::fixed(pumping / 1000, 1) + " t of carbon dioxide from " +
+                                      text::fixed(u.intake_kwh + u.lift_kwh, 0) + " kWh"},
+                      {"harvesting", text::fixed(harvesting / 1000, 1) + " t from " +
+                                         text::fixed(u.harvest_hours * e.litres_an_hour, 0) +
+                                         " litres of diesel"},
+                      {"all of it", text::fixed(total / 1000, 1) + " t a year, " +
+                                        text::fixed(per, 2) + " kg a tonne of salt"},
+                  });
+    return ok;
+}
+
 }  // namespace bl::cli

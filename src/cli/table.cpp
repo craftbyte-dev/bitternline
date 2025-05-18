@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 48> commands{{
+constexpr std::array<Command, 49> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -73,6 +73,16 @@ constexpr std::array<Command, 48> commands{{
      "pond works at. Exits 3 when the works makes less than the production its file asks for.\n"
      "--svg draws the seawater each pond could serve beside what it is asked to.",
      capacity_command},
+    {"carbon", "the carbon dioxide a works puts into the air, a year and a tonne",
+     "WORKS [--climate FILE] [--grid KG/KWH] [--diesel KG/L] [--litres L/H] [--json]",
+     "Works out, with the works at its capacity, the carbon dioxide from the electricity its "
+     "pumps\n"
+     "draw, at --grid kilograms a kWh (0.4 unless given), and from the diesel its harvesters "
+     "burn,\n"
+     "--litres an hour (35) at --diesel kilograms a litre (2.68). Gives each, the year's sum and "
+     "the\n"
+     "kilograms for each tonne of salt stacked.",
+     carbon_command},
     {"check", "a works file reviewed for what will hurt it", "WORKS [--json]",
      "Reviews the ponds of a works file and names anything a salt maker should look at:\n"
      "concentrators passing brine on past the strength salt starts at, crystallizers fed brine "
@@ -531,7 +541,7 @@ constexpr std::array<Group, 8> groups{{
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"building it", {"liner", "dikes", "lifts", "cost", "", "", "", ""}},
+    {"building it", {"liner", "dikes", "lifts", "cost", "carbon", "", "", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},

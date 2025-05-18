@@ -94,6 +94,7 @@ int bittern_command(Args& args, Streams& io);
 int budget_command(Args& args, Streams& io);
 int byproducts_command(Args& args, Streams& io);
 int capacity_command(Args& args, Streams& io);
+int carbon_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);
 int climate_command(Args& args, Streams& io);
 int compare_command(Args& args, Streams& io);

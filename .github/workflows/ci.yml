@@ -199,6 +199,8 @@ jobs:
           $bin dikes examples/south-lagoon.ini --wind 15
           $bin lifts examples/south-lagoon.ini
           $bin cost examples/south-lagoon.ini
+          $bin carbon examples/south-lagoon.ini
+          $bin carbon examples/delta-flats.ini --grid 0.2 --json > out/carbon.json
           $bin cost examples/delta-flats.ini --energy 0.1 --json > out/cost.json
           $bin lifts examples/south-lagoon.ini --json > out/lifts.json
           $bin dikes examples/delta-flats.ini --wind 20 --json > out/dikes.json
