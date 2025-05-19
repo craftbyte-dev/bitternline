@@ -134,6 +134,7 @@ int sensitivity_command(Args& args, Streams& io);
 int simulate_command(Args& args, Streams& io);
 int sluice_command(Args& args, Streams& io);
 int stack_command(Args& args, Streams& io);
+int survey_command(Args& args, Streams& io);
 int temperature_command(Args& args, Streams& io);
 int units_command(Args& args, Streams& io);
 int wash_command(Args& args, Streams& io);

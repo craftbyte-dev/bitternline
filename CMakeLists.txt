@@ -56,6 +56,7 @@ add_library(bitternline_core
   src/sensitivity.cpp
   src/simulate.cpp
   src/sluice.cpp
+  src/survey.cpp
   src/svg.cpp
   src/text.cpp
   src/topics.cpp

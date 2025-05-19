@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 49> commands{{
+constexpr std::array<Command, 50> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -503,6 +503,17 @@ constexpr std::array<Command, 49> commands{{
      "carries\n"
      "off the uncovered pile; --covered keeps all of it.",
      stack_command},
+    {"survey", "what a survey of a pond's floor says of working it",
+     "SURVEY --area AREA --depth LEN [--tolerance LEN] [--json]",
+     "Reads spot heights of a pond's floor, columns x m, y m and floor m, each standing for an "
+     "equal\n"
+     "share of the pond's --area, and gives the floor's mean height and spread, the share that "
+     "stands\n"
+     "out of brine worked --depth over the mean, the share lying more than --tolerance, 2 cm "
+     "unless\n"
+     "given, below it where brine stands when drained, and the earth to cut and fill to bring the\n"
+     "floor within the tolerance. Exits 3 when any of the floor stands dry.",
+     survey_command},
     {"temperature", "how warm a pond's brine runs, month by month",
      "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
      "Finds, for each month's mean day, the temperature at which a pond of fresh water, or of "
@@ -541,7 +552,7 @@ constexpr std::array<Group, 8> groups{{
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"building it", {"liner", "dikes", "lifts", "cost", "carbon", "", "", ""}},
+    {"building it", {"liner", "dikes", "survey", "lifts", "cost", "carbon", "", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},

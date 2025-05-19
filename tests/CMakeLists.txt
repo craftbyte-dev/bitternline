@@ -58,6 +58,7 @@ add_executable(bitternline_tests
   simulate_commands_test.cpp
   simulate_test.cpp
   sluice_test.cpp
+  survey_test.cpp
   svg_test.cpp
   text_test.cpp
   topics_test.cpp

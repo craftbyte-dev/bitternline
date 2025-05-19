@@ -10,6 +10,7 @@
 #include "bitternline/pump.hpp"
 #include "bitternline/seepage.hpp"
 #include "bitternline/sluice.hpp"
+#include "bitternline/survey.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
 #include "bitternline/works.hpp"
@@ -364,6 +365,45 @@ int lifts_command(Args& args, Streams& io) {
     io.out << "\n";
     facts(io.out, {{"pumping", text::fixed(total / 3.6e6, 0) + " kWh a year"}});
     return ok;
+}
+
+int survey_command(Args& args, Streams& io) {
+    auto area = args.quantity("area", units::Kind::area);
+    auto depth = args.quantity("depth", units::Kind::length);
+    double tolerance = args.quantity("tolerance", units::Kind::length).value_or(0.02);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!area || !depth) {
+        throw UsageError("give the pond's --area and the --depth it is worked at");
+    }
+    std::vector<survey::Point> points = survey::load(words[0]);
+    survey::Floor f = survey::of(points, *area, *depth, tolerance);
+    int code = f.dry > 0 ? findings : ok;
+    if (as_json) {
+        json::Value v = document("survey");
+        v.put("points", static_cast<int>(points.size()))
+            .put("mean_m", f.mean)
+            .put("spread_m", f.spread)
+            .put("dry_share", f.dry)
+            .put("pocket_share", f.pockets)
+            .put("cut_m3", f.cut)
+            .put("fill_m3", f.fill);
+        io.out << v.str();
+        return code;
+    }
+    io.out << points.size() << " points over " << text::fixed(*area / 1e4, 1) << " ha\n\n";
+    auto pc = [](double share) { return text::fixed(100 * share, 0) + " per cent"; };
+    facts(io.out, {
+                      {"floor", text::fixed(f.mean, 3) + " m on average, spread " +
+                                    text::fixed(100 * f.spread, 1) + " cm, from " +
+                                    text::fixed(f.lowest, 3) + " to " + text::fixed(f.highest, 3)},
+                      {"dry at " + text::fixed(100 * *depth, 0) + " cm", pc(f.dry)},
+                      {"pockets", pc(f.pockets) + " more than " + text::fixed(100 * tolerance, 0) +
+                                      " cm below the mean"},
+                      {"to level it", text::fixed(f.cut, 0) + " m3 cut and " +
+                                          text::fixed(f.fill, 0) + " m3 filled"},
+                  });
+    return code;
 }
 
 }  // namespace bl::cli

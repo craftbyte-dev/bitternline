@@ -196,6 +196,8 @@ jobs:
           $bin pump --flow 900 --lift 2.5 --length 300 --diameter 400mm --volume 3300000 --price 0.15
           $bin sluice --weir 1.2 --head 0.15 --tail 0.05 --volume 5000
           $bin liner --conductivity 2e-9 --target 1 --area 9ha
+          $bin survey examples/c1-survey.csv --area 9ha --depth 0.25
+          $bin survey examples/c1-survey.csv --area 9ha --depth 0.25 --json > out/survey.json
           $bin dikes examples/south-lagoon.ini --wind 15
           $bin lifts examples/south-lagoon.ini
           $bin cost examples/south-lagoon.ini
