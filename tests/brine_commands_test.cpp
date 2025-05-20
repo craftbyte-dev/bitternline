@@ -216,3 +216,21 @@ TEST_CASE("minerals by the zone of the train they come down in") {
     CHECK(run({"minerals", "--zones", "--cuts", "25-28"}).code == bl::cli::usage);
     CHECK(run({"minerals", "--zones", "--cuts", "a-b-c"}).code == bl::cli::usage);
 }
+
+TEST_CASE("storm on a crystallizer at several depths") {
+    Ran r = run({"storm", "28", "--rain", "60", "--crust", "6cm"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("60 mm of rain on brine at 28.0 Be over 6.0 cm of crust\n\n"
+                                 "depth cm  after Be  crust taken cm  crust left cm\n"));
+    Ran j =
+        run({"storm", "28", "--rain", "60", "--crust", "6cm", "--depths", "20cm,40cm", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"depth_m\": 0.4"));
+    // the rain takes back about the same salt at any depth, but deep brine thins less
+    CHECK_THAT(r.out, ContainsSubstring("      10     26.05            1.28"));
+    CHECK_THAT(r.out, ContainsSubstring("      50     27.43            1.27"));
+    // a deluge on a thin crust takes more than half of it
+    CHECK(run({"storm", "28", "--rain", "200", "--crust", "1cm"}).code == bl::cli::findings);
+    CHECK(run({"storm", "28", "--rain", "60"}).code == bl::cli::usage);
+    CHECK(run({"storm", "28", "--rain", "60", "--crust", "6cm", "--depths", "x"}).code ==
+          bl::cli::usage);
+}

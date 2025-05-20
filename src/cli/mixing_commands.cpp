@@ -148,4 +148,53 @@ int outfall_command(Args& args, Streams& io) {
     return ok;
 }
 
+int storm_command(Args& args, Streams& io) {
+    auto rain = args.quantity("rain", units::Kind::depth);
+    auto crust = args.quantity("crust", units::Kind::length);
+    std::string list = args.option("depths").value_or("10cm,15cm,20cm,25cm,30cm,40cm,50cm");
+    double at = args.quantity("at", units::Kind::temperature).value_or(25);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!rain || !crust) {
+        throw UsageError("give the storm's --rain and the --crust the brine stands on");
+    }
+    double s = strength_word(words[0], "the strength");
+    std::vector<double> depths;
+    for (const std::string& w : text::split(list, ',')) {
+        try {
+            depths.push_back(units::parse(w, units::Kind::length));
+        } catch (const InputError& e) {
+            throw UsageError("--depths: " + e.detail());
+        }
+    }
+    json::Value rows = json::Value::array();
+    text::Table t({"depth cm", "after Be", "crust taken cm", "crust left cm"});
+    double worst = 0;
+    for (double d : depths) {
+        mixing::Rained r = mixing::rain_on(s, d, *rain, *crust, at);
+        double taken = *crust - r.crust;
+        t.row({text::fixed(100 * d, 0), text::fixed(r.baume_after, 2), text::fixed(100 * taken, 2),
+               text::fixed(100 * r.crust, 2)});
+        json::Value row = json::Value::object();
+        row.put("depth_m", d).put("baume_after", r.baume_after).put("crust_taken_m", taken);
+        rows.add(row);
+        worst = depths.back() == d ? taken : worst;
+    }
+    int code = worst > *crust / 2 ? findings : ok;
+    if (as_json) {
+        json::Value v = document("storm");
+        v.put("baume", brine::baume(brine::gravity20(s)))
+            .put("rain_mm", 1000 * *rain)
+            .put("crust_m", *crust)
+            .put("depths", rows);
+        io.out << v.str();
+        return code;
+    }
+    io.out << text::fixed(1000 * *rain, 0) << " mm of rain on brine at "
+           << text::fixed(brine::baume(brine::gravity20(s)), 1) << " Be over "
+           << text::fixed(100 * *crust, 1) << " cm of crust\n\n"
+           << t.str();
+    return code;
+}
+
 }  // namespace bl::cli

@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 50> commands{{
+constexpr std::array<Command, 51> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -503,6 +503,18 @@ constexpr std::array<Command, 50> commands{{
      "carries\n"
      "off the uncovered pile; --covered keeps all of it.",
      stack_command},
+    {"storm", "how deep to keep a crystallizer's brine against a storm",
+     "STRENGTH --rain LEN --crust LEN [--depths LEN,LEN,...] [--at TEMP] [--json]",
+     "Rains --rain on a crystallizer's brine of a strength standing on --crust of salt, at each "
+     "of\n"
+     "--depths, 10 to 50 cm unless given, and gives the strength the brine falls to and the crust "
+     "it\n"
+     "takes back. The rain dissolves about as much salt at any depth, as it is the rain that comes "
+     "to\n"
+     "saturation, but a deeper brine is thinned less and stays nearer its working strength. Exits "
+     "3\n"
+     "when the storm takes back more than half the crust.",
+     storm_command},
     {"survey", "what a survey of a pond's floor says of working it",
      "SURVEY --area AREA --depth LEN [--tolerance LEN] [--json]",
      "Reads spot heights of a pond's floor, columns x m, y m and floor m, each standing for an "
@@ -545,9 +557,10 @@ constexpr std::array<Command, 50> commands{{
      wash_command},
 }};
 
-constexpr std::array<Group, 8> groups{{
+constexpr std::array<Group, 9> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
+    {"weathering it", {"storm", "", "", "", "", "", "", ""}},
     {"weather",
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",
