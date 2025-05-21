@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 51> commands{{
+constexpr std::array<Command, 52> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -456,6 +456,16 @@ constexpr std::array<Command, 51> commands{{
      "and cooler and five points damper and drier, no seepage and twice it, and an intake a tenth\n"
      "weaker. Gives each change's salt and how far it moves the crop.",
      sensitivity_command},
+    {"settling", "the silt and clay an intake pond holds back",
+     "--area AREA --flow FLOW [--sizes UM,UM,...] [--density KG/M3] [--strength STRENGTH] [--at "
+     "TEMP] [--json]",
+     "Takes an intake pond as a settling basin of --area passing --flow, cubic metres an hour "
+     "unless\n"
+     "given, and gives for grains of each of --sizes, micrometres across (1, 2, 5, 10, 20, 50 and "
+     "100\n"
+     "unless given) and --density, 2650 kg/m3 unless given, how fast they sink in its brine by\n"
+     "Stokes's law and the share it holds back by Hazen's overflow rate.",
+     settling_command},
     {"simulate", "a works run day by day through a year of its weather",
      "WORKS [--climate FILE] [--years N] [--record RAIN] [--cold] [--air] [--ponds] [--csv] "
      "[--json] [--svg FILE]",
@@ -560,7 +570,7 @@ constexpr std::array<Command, 51> commands{{
 constexpr std::array<Group, 9> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
-    {"weathering it", {"storm", "", "", "", "", "", "", ""}},
+    {"weathering it", {"storm", "settling", "", "", "", "", "", ""}},
     {"weather",
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",

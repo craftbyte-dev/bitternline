@@ -54,6 +54,7 @@ add_library(bitternline_core
   src/seawater.cpp
   src/seepage.cpp
   src/sensitivity.cpp
+  src/settling.cpp
   src/simulate.cpp
   src/sluice.cpp
   src/survey.cpp

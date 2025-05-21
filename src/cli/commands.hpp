@@ -131,6 +131,7 @@ int scenario_command(Args& args, Streams& io);
 int season_command(Args& args, Streams& io);
 int seepage_command(Args& args, Streams& io);
 int sensitivity_command(Args& args, Streams& io);
+int settling_command(Args& args, Streams& io);
 int simulate_command(Args& args, Streams& io);
 int sluice_command(Args& args, Streams& io);
 int stack_command(Args& args, Streams& io);

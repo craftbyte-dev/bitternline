@@ -9,6 +9,7 @@
 #include "bitternline/lifts.hpp"
 #include "bitternline/pump.hpp"
 #include "bitternline/seepage.hpp"
+#include "bitternline/settling.hpp"
 #include "bitternline/sluice.hpp"
 #include "bitternline/survey.hpp"
 #include "bitternline/text.hpp"
@@ -404,6 +405,57 @@ int survey_command(Args& args, Streams& io) {
                                           text::fixed(f.fill, 0) + " m3 filled"},
                   });
     return code;
+}
+
+int settling_command(Args& args, Streams& io) {
+    auto area = args.quantity("area", units::Kind::area);
+    auto flow = args.quantity("flow", units::Kind::flow);
+    std::string list = args.option("sizes").value_or("1,2,5,10,20,50,100");
+    double density = args.number("density").value_or(2650);
+    double s = brine::seawater_salinity;
+    if (auto w = args.option("strength")) {
+        s = strength_word(*w, "--strength");
+    }
+    double at = args.quantity("at", units::Kind::temperature).value_or(20);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!area || !flow) {
+        throw UsageError("give the basin's --area and the --flow through it");
+    }
+    std::vector<double> sizes;
+    for (const std::string& w : text::split(list, ',')) {
+        auto v = text::number(w);
+        if (!v) {
+            throw UsageError("--sizes is a list of micrometres, not " + list);
+        }
+        sizes.push_back(*v * 1e-6);
+    }
+    auto kind = [](double size) { return size < 2e-6 ? "clay" : size < 63e-6 ? "silt" : "sand"; };
+    json::Value list_json = json::Value::array();
+    text::Table t({"grain um", "kind", "sinks mm/h", "held %"});
+    for (double size : sizes) {
+        double v = settling::speed(size, density, s, at);
+        double held = settling::held(v, *area, *flow);
+        t.row({text::fixed(size * 1e6, 0), kind(size), text::fixed(v * 3.6e6, 2),
+               text::fixed(100 * held, 0)});
+        json::Value r = json::Value::object();
+        r.put("size_um", size * 1e6).put("speed_mm_per_h", v * 3.6e6).put("held", held);
+        list_json.add(r);
+    }
+    if (as_json) {
+        json::Value v = document("settling");
+        v.put("area_ha", *area / 1e4)
+            .put("flow_m3_per_h", *flow * 3600)
+            .put("overflow_mm_per_h", *flow / *area * 3.6e6)
+            .put("grains", list_json);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << "a basin of " << text::fixed(*area / 1e4, 1) << " ha passing "
+           << text::fixed(*flow * 3600, 0) << " m3 an hour, an overflow of "
+           << text::fixed(*flow / *area * 3.6e6, 2) << " mm an hour\n\n"
+           << t.str();
+    return ok;
 }
 
 }  // namespace bl::cli
