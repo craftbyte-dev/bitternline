@@ -108,6 +108,26 @@ TEST_CASE("a kilogram of brine at any strength") {
     CHECK_THROWS_AS(pa::brine_at(0), bl::DesignError);
 }
 
+TEST_CASE("asked again, the path gives the same answers") {
+    double s = bl::brine::parse_strength("27.3");
+    bl::Brine first = pa::brine_at(s);
+    bl::Brine again = pa::brine_at(s);
+    CHECK(first.water() == again.water());
+    for (std::size_t i = 0; i < bl::ion_count; ++i) {
+        CHECK(first.moles(static_cast<bl::Ion>(i)) == again.moles(static_cast<bl::Ion>(i)));
+    }
+    // a different temperature is a different question
+    bl::Brine warm = pa::brine_at(s, {40, 35.16504});
+    CHECK(warm.moles(bl::Ion::Na) != first.moles(bl::Ion::Na));
+    CHECK(pa::onset(Mineral::gypsum) == pa::onset(Mineral::gypsum));
+    CHECK(pa::onset(Mineral::sylvite, {40, 35.16504}) == std::nullopt);
+    CHECK(pa::onset(Mineral::sylvite, {40, 35.16504}) == std::nullopt);
+    // many questions in turn are all answered, the memory clearing itself as it fills
+    for (int i = 0; i < 600; ++i) {
+        CHECK(pa::brine_at(5 + i * 0.01).salinity() > 4.9);
+    }
+}
+
 TEST_CASE("strengths a path cannot take") {
     CHECK_THROWS_WITH(pa::evaporate({10, 7}), ContainsSubstring("7.0 comes after 10.0"));
     CHECK_THROWS_WITH(pa::evaporate({2}), ContainsSubstring("rise from the seawater"));

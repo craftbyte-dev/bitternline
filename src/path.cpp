@@ -1,7 +1,10 @@
 #include "bitternline/path.hpp"
 
 #include <cmath>
+#include <map>
+#include <optional>
 #include <string>
+#include <tuple>
 
 #include "bitternline/brine.hpp"
 #include "bitternline/error.hpp"
@@ -124,7 +127,61 @@ std::vector<Stage> evaporate(const std::vector<double>& marks, const Options& op
     return out;
 }
 
+namespace {
+
+// answers already worked out on this thread, keyed on what they were asked with; a walk along
+// the path is costly and the commands ask the same few questions again and again
+constexpr std::size_t remembered = 512;
+
+template <typename Key, typename Value>
+class Memo {
+  public:
+    std::optional<Value> find(const Key& k) const {
+        auto it = seen_.find(k);
+        return it == seen_.end() ? std::nullopt : std::optional<Value>(it->second);
+    }
+    void keep(const Key& k, const Value& v) {
+        if (seen_.size() >= remembered) {
+            seen_.clear();
+        }
+        seen_.emplace(k, v);
+    }
+
+  private:
+    std::map<Key, Value> seen_;
+};
+
+thread_local Memo<std::tuple<int, double, double>, std::optional<double>> onsets;
+thread_local Memo<std::tuple<double, double, double>, Brine> brines;
+
+std::optional<double> walk_to_onset(Mineral m, const Options& options);
+Brine walk_to_brine(double salinity, const Options& options);
+
+}  // namespace
+
 std::optional<double> onset(Mineral m, const Options& options) {
+    auto key = std::make_tuple(static_cast<int>(m), options.celsius, options.salinity);
+    if (auto known = onsets.find(key)) {
+        return *known;
+    }
+    std::optional<double> found = walk_to_onset(m, options);
+    onsets.keep(key, found);
+    return found;
+}
+
+Brine brine_at(double salinity, const Options& options) {
+    auto key = std::make_tuple(salinity, options.celsius, options.salinity);
+    if (auto known = brines.find(key)) {
+        return *known;
+    }
+    Brine found = walk_to_brine(salinity, options);
+    brines.keep(key, found);
+    return found;
+}
+
+namespace {
+
+std::optional<double> walk_to_onset(Mineral m, const Options& options) {
     // walks in small steps until the mineral is first laid down, then halves back to its start
     auto k = static_cast<std::size_t>(m);
     Brine b = Brine::seawater(options.salinity);
@@ -144,7 +201,7 @@ std::optional<double> onset(Mineral m, const Options& options) {
     return std::nullopt;
 }
 
-Brine brine_at(double salinity, const Options& options) {
+Brine walk_to_brine(double salinity, const Options& options) {
     if (salinity <= options.salinity) {
         Brine b = Brine::seawater(options.salinity);
         // thinned with fresh water, its ions in the same proportions
@@ -159,6 +216,8 @@ Brine brine_at(double salinity, const Options& options) {
     Brine b = evaporate({baume_of_salinity(salinity)}, options).back().brine;
     return b.portion(1 / b.mass());
 }
+
+}  // namespace
 
 Between between(double from, double to, const Options& options) {
     if (!(to > from)) {
