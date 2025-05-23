@@ -26,6 +26,16 @@ TEST_CASE("the example works written up") {
                                      "seawater.\n"));
     CHECK_THAT(md, ContainsSubstring("## A season's harvest\n\n- A crust of 8.2 cm on 27.0 ha"));
     CHECK_THAT(md, ContainsSubstring("| year | "));
+    CHECK_THAT(md, ContainsSubstring("## Running it\n\n| cost | a year | a tonne |\n"));
+    CHECK_THAT(md, ContainsSubstring("## Building it\n\n- 8.4 km of dikes, "));
+    CHECK_THAT(md, ContainsSubstring("transfers run down by gravity and 4 are pumped.\n"));
+    CHECK_THAT(md, ContainsSubstring("days to lift the crop.\n"));
+    CHECK_THAT(md, ContainsSubstring("t of carbon dioxide into the air a year"));
+    CHECK_THAT(md, ContainsSubstring("## Besides the salt\n\n- gypsum: "));
+    // seepage moves this works' crop most, either way
+    CHECK_THAT(md, ContainsSubstring("## What moves the crop most\n\n- "));
+    CHECK_THAT(md, ContainsSubstring("- no seepage: +46 per cent\n"));
+    CHECK_THAT(md, ContainsSubstring("- twice the seepage: -46 per cent\n"));
 }
 
 TEST_CASE("report prints or writes the document") {

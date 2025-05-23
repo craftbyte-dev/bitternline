@@ -1,11 +1,18 @@
 #include "bitternline/report.hpp"
 
+#include <algorithm>
+#include <cmath>
 #include <string>
 
+#include "bitternline/byproducts.hpp"
 #include "bitternline/capacity.hpp"
 #include "bitternline/check.hpp"
+#include "bitternline/cost.hpp"
+#include "bitternline/earthworks.hpp"
 #include "bitternline/harvest.hpp"
+#include "bitternline/lifts.hpp"
 #include "bitternline/purity.hpp"
+#include "bitternline/sensitivity.hpp"
 #include "bitternline/simulate.hpp"
 #include "bitternline/text.hpp"
 
@@ -98,6 +105,70 @@ std::string markdown(const works::Works& w, const climate::Climate& c) {
         out += "- Unwashed, the salt is " + f(100 * s.sodium_chloride, 2) +
                " per cent sodium chloride, with " + f(100 * s.magnesium, 3) +
                " per cent magnesium.\n";
+    }
+
+    out += "\n## Building it\n\n";
+    double earth = 0;
+    double km = 0;
+    double highest = 0;
+    for (const earthworks::Dike& d : earthworks::dikes(w, 15)) {
+        earth += d.earth;
+        km += d.length / 1000;
+        highest = std::max(highest, d.height);
+    }
+    out += "- " + f(km, 1) + " km of dikes, " + f(earth, 0) + " m3 of earth, the highest " +
+           f(highest, 2) + " m, against a wind of 15 m/s.\n";
+    int pumped = 0;
+    int gravity = 0;
+    for (const lifts::Transfer& t : lifts::transfers(w, c)) {
+        (t.head > 0 ? pumped : gravity) += 1;
+    }
+    if (pumped + gravity > 0) {
+        out += "- " + std::to_string(gravity) + " transfers run down by gravity and " +
+               std::to_string(pumped) + " are pumped.\n";
+    }
+    if (crystallizers > 0 && cap.salt > 0) {
+        std::vector<double> crops;
+        for (const works::Pond& p : w.ponds) {
+            if (p.stage == works::Stage::crystallizer) {
+                crops.push_back(cap.salt * p.area / crystallizers);
+            }
+        }
+        auto turns = harvest::rotation(crops, 1.2e6);
+        out += "- A harvester lifting 1200 t a day takes " + f(turns.back().to, 0) +
+               " days to lift the crop.\n";
+    }
+
+    out += "\n## Running it\n\n";
+    std::vector<cost::Item> items = cost::year(w, c);
+    cost::Use use = cost::use(w, c);
+    double total = 0;
+    out += row({"cost", "a year", "a tonne"}) + rule(3);
+    for (const cost::Item& i : items) {
+        total += i.cost;
+        out += row({i.what, f(i.cost, 0), f(use.salt > 0 ? i.cost / use.salt : 0, 2)});
+    }
+    out += row({"all of it", f(total, 0), f(use.salt > 0 ? total / use.salt : 0, 2)});
+    cost::Emissions e;
+    double carbon =
+        (use.intake_kwh + use.lift_kwh) * e.grid + use.harvest_hours * e.litres_an_hour * e.diesel;
+    out += "\nIt puts " + f(carbon / 1000, 1) + " t of carbon dioxide into the air a year, " +
+           f(use.salt > 0 ? carbon / use.salt : 0, 2) + " kg a tonne of salt.\n";
+
+    out += "\n## Besides the salt\n\n";
+    for (const byproducts::Product& p : byproducts::of(w, c)) {
+        out += "- " + p.name + ": " + f(p.tonnes, p.tonnes < 10 ? 2 : 0) + " t a year\n";
+    }
+
+    out += "\n## What moves the crop most\n\n";
+    std::vector<sensitivity::Case> cases = sensitivity::cases(w, c);
+    // ties keep the order the changes are tried in, so the report reads the same each time
+    std::stable_sort(cases.begin() + 1, cases.end(), [](const auto& a, const auto& b) {
+        return std::abs(a.against) > std::abs(b.against);
+    });
+    for (std::size_t i = 1; i < std::min<std::size_t>(cases.size(), 4); ++i) {
+        out += "- " + cases[i].change + ": " + (cases[i].against > 0 ? "+" : "") +
+               f(100 * cases[i].against, 0) + " per cent\n";
     }
 
     out += "\n## A year day by day\n\n";
