@@ -79,6 +79,7 @@ bitternline_sanitize(bitternline_core)
 add_library(bitternline_cli
   src/cli/args.cpp
   src/cli/brine_commands.cpp
+  src/cli/building_commands.cpp
   src/cli/budget_commands.cpp
   src/cli/cli.cpp
   src/cli/climate_commands.cpp
@@ -86,10 +87,13 @@ add_library(bitternline_cli
   src/cli/design_commands.cpp
   src/cli/evaporation_commands.cpp
   src/cli/explain_commands.cpp
+  src/cli/harvest_commands.cpp
   src/cli/hydraulics_commands.cpp
   src/cli/market_commands.cpp
   src/cli/mixing_commands.cpp
+  src/cli/money_commands.cpp
   src/cli/readings_commands.cpp
+  src/cli/review_commands.cpp
   src/cli/salt_commands.cpp
   src/cli/simulate_commands.cpp
   src/cli/table.cpp
