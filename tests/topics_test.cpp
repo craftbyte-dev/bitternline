@@ -32,7 +32,7 @@ TEST_CASE("every topic has a name, a title and a note of whole lines") {
         }
     }
     CHECK(bl::topics::find(" Baume ").has_value());
-    CHECK(bl::topics::all().size() == 11);
+    CHECK(bl::topics::all().size() == 15);
     CHECK(bl::topics::find("heat").has_value());
     CHECK_FALSE(bl::topics::find("tides").has_value());
 }
@@ -51,4 +51,20 @@ TEST_CASE("explain lists the topics and prints a note") {
     Ran bad = run({"explain", "seepge"});
     CHECK(bad.code == bl::cli::usage);
     CHECK_THAT(bad.err, ContainsSubstring("no topic seepge; did you mean seepage?"));
+}
+
+TEST_CASE("topics found by a word in them") {
+    auto found = bl::topics::search("Stokes");
+    REQUIRE(found.size() == 1);
+    CHECK(found[0].name == "settling");
+    CHECK(bl::topics::search("PENMAN").size() >= 2);
+    CHECK(bl::topics::search("").empty());
+    Ran r = run({"explain", "--search", "magnesium"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("topic"));
+    CHECK_THAT(r.out, ContainsSubstring("bittern"));
+    CHECK(run({"explain", "--search", "zeppelin"}).out == "no topic mentions zeppelin\n");
+    CHECK_THAT(run({"explain", "--search", "dikes", "--json"}).out,
+               ContainsSubstring("\"name\": \"costs\""));
+    CHECK(run({"explain", "baume", "--search", "x"}).code == bl::cli::usage);
 }

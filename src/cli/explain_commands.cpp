@@ -11,9 +11,27 @@ namespace bl::cli {
 int explain_command(Args& args, Streams& io) {
     bool every = args.flag("all");
     bool as_json = args.flag("json");
+    auto search = args.option("search");
     std::vector<std::string> words = args.finish(0, 1);
     std::vector<topics::Topic> chosen;
-    if (!words.empty()) {
+    if (search) {
+        if (!words.empty()) {
+            throw UsageError("give a topic or --search, not both");
+        }
+        chosen = topics::search(*search);
+        if (chosen.empty() && !as_json) {
+            io.out << "no topic mentions " << *search << "\n";
+            return ok;
+        }
+        if (!as_json) {
+            text::Table t({"topic", "about"});
+            for (const topics::Topic& x : chosen) {
+                t.row({std::string(x.name), std::string(x.title)});
+            }
+            io.out << t.str();
+            return ok;
+        }
+    } else if (!words.empty()) {
         auto t = topics::find(words[0]);
         if (!t) {
             std::vector<std::string> names;

@@ -189,14 +189,17 @@ constexpr std::array<Command, 52> commands{{
      "left and the water gone against the strength.\n"
      "--ions gives instead each ion's grams in a kilogram of the brine at each strength.",
      evaporate_command},
-    {"explain", "short notes on the ideas the program rests on", "[TOPIC] [--all] [--json]",
+    {"explain", "short notes on the ideas the program rests on",
+     "[TOPIC] [--all] [--search WORD] [--json]",
      "With no topic, lists the topics. With one, prints its note; --all prints every note in "
-     "turn.\n"
-     "The topics are degrees Baume, the order salts come out, water activity, Penman's equation, "
-     "the\n"
-     "pond train, running a crystallizer, seepage, how warm a pond runs, washing the salt, letting "
-     "the\n"
-     "bittern out and the bittern itself.",
+     "turn,\n"
+     "and --search lists the topics that mention a word. The topics are degrees Baume, the order "
+     "salts\n"
+     "come out, water activity, Penman's equation, the pond train, running a crystallizer, "
+     "seepage,\n"
+     "how warm a pond runs, washing the salt, letting the bittern out, the intake as a settling "
+     "basin,\n"
+     "levelling floors, calibrating evaporation from levels, running costs and the bittern itself.",
      explain_command},
     {"forecast", "the months a works' crystallizers will be harvested",
      "WORKS [--climate FILE] [--lift LEN] [--csv] [--json] [--svg FILE]",

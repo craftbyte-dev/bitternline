@@ -16,6 +16,9 @@ struct Topic {
 /// Every topic, in the order a newcomer to salt making might read them.
 const std::vector<Topic>& all();
 
+/// The topics whose title or note mentions a word, in any case.
+std::vector<Topic> search(std::string_view word);
+
 /// The topic of a name, if there is one.
 std::optional<Topic> find(std::string_view name);
 

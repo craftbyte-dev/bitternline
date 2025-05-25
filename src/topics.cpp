@@ -81,6 +81,33 @@ const std::vector<Topic>& all() {
          "heavy plume. Mixed into enough seawater first, a hundred and more parts for a bittern\n"
          "near 30 Be, it comes within a gram or two a kilogram of the sea and is still a little\n"
          "heavier, so the mixing is done where currents carry the plume away."},
+        {"settling", "the intake as a settling basin",
+         "The sea brings in silt and clay with every tide. Let into a broad shallow intake pond "
+         "the\n"
+         "brine slows, and grains that sink faster than the flow passes over the pond's area "
+         "settle\n"
+         "out; that rate, the flow over the area, is Hazen's overflow rate. Stokes's law gives "
+         "how\n"
+         "fast a grain sinks from its size and the brine's density and viscosity. What does not\n"
+         "settle in the intake ends in the crystallizers as insolubles in the salt."},
+        {"floors", "levelling a pond's floor",
+         "A pond's floor is never quite level. Worked shallow, as a crystallizer is, its high "
+         "spots\n"
+         "stand out of the brine and grow no salt, and its low ones hold brine when it is drained\n"
+         "and let bittern into the crop. A survey of spot heights shows how much of the floor is\n"
+         "dry or pocketed at the working depth, and how much earth levelling it would move."},
+        {"levels", "calibrating evaporation from pond levels",
+         "With its gates shut a pond's level falls by what the sun takes and the floor lets "
+         "through,\n"
+         "less the rain. Read off a staff gauge each morning for a week or two, that fall checks\n"
+         "Penman's equation on the works' own ponds, and the ratio of the two corrects it: brine\n"
+         "darkened by its algae or warmed in a still corner often dries faster than it predicts."},
+        {"costs", "what running a works costs",
+         "A solar saltworks runs on sunshine, so its costs are few: power for the pumps that lift\n"
+         "seawater in and brine between ponds, a harvester's hours, washing, and keeping up\n"
+         "kilometres of dikes. Spread over the crop they come to a few units of money a tonne, "
+         "and\n"
+         "the carbon dioxide to well under a kilogram, most of it the harvester's diesel."},
         {"bittern", "the bittern",
          "The bittern is what is left when the salt has come out: a heavy brine rich in magnesium\n"
          "chloride and sulphate, potassium and bromide. Most works let it back to the sea well\n"
@@ -88,6 +115,21 @@ const std::vector<Topic>& all() {
          "and potassium salts, or draw bromine and magnesium from it."},
     };
     return topics;
+}
+
+std::vector<Topic> search(std::string_view word) {
+    std::string wanted = text::lower(text::trim(word));
+    std::vector<Topic> out;
+    if (wanted.empty()) {
+        return out;
+    }
+    for (const Topic& t : all()) {
+        if (text::lower(t.title).find(wanted) != std::string::npos ||
+            text::lower(t.text).find(wanted) != std::string::npos) {
+            out.push_back(t);
+        }
+    }
+    return out;
 }
 
 std::optional<Topic> find(std::string_view name) {
