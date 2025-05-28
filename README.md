@@ -99,6 +99,41 @@ carnallite  KMgCl3.6H2O          37.1           1600
 bischofite  MgCl2.6H2O           37.3           1560
 
 $ bitternline capacity examples/south-lagoon.ini
+south lagoon saltworks on the weather of south lagoon
+
+pond  stage         area ha  water activity  net evaporation mm  water off m3/m3  serves m3  used %
+I1    intake           60.0           0.976                1311            0.309    2543171      95
+P1    concentrator     70.0           0.958                1274            0.322    2772553      73
+P2    concentrator     38.0           0.921                1197            0.145    3128121      56
+P3    concentrator     22.0           0.862                1066            0.079    2986536      58
+P4    concentrator     17.0           0.784                 873            0.036    4137875      42
+C1    crystallizer      9.0           0.696                 627            0.062     911522      64
+C2    crystallizer      9.0           0.696                 627            0.062     911522      64
+C3    crystallizer      9.0           0.696                 627            0.062     911522      64
+B1    bittern           4.0           0.605                 344            0.012    1148317     152
+
+seawater    2.54 million m3 a year
+salt        33665 t a year, 19.29 kg a m3
+held back   between 3.5 and 4.2 Be
+seeps away  the salts of 0.80 million m3 of seawater, 31 per cent of the intake
+asked for   30000 t, of which it makes 112 per cent
+
+$ bitternline purity
+salt from a crystallizer worked from 25.7 to 29.0 Be, dried as lifted
+
+sodium chloride  97.38 %
+calcium          0.277 %
+magnesium        0.257 %
+sulphate         0.990 %
+potassium        0.080 %
+insoluble        0.200 %
+bittern held     9.0 % of the crust as lifted
+
+$ bitternline outfall 30
+bittern        30.0 Be (1.2609 sg, 326.8 g/kg)
+mixed into     145 parts of seawater by weight, 178 m3 a m3
+comes to       37.17 g/kg, 2.0 over the sea
+still heavier  1.43 kg/m3, so it sinks to the bed
 ```
 
 ## Files

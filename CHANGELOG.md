@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0
+
+- Every table command writes a spreadsheet with --csv; ponds and capacity too.
+- The intake's strength month by month, rain on its rain days, and the sea's level with the lift
+  from it into the intake.
+- A pond's falling level calibrates the evaporation; a survey of its floor shows the dry spots and
+  the levelling; the intake as a settling basin; how deep to keep a crystallizer against a storm.
+- The order and days the crystallizers are harvested in, what a works could draw off besides its
+  salt, and the carbon dioxide from pumping and harvesting.
+- The report adds the building, the running cost, the carbon, the by-products and what moves the
+  crop most.
+- Where each mineral comes down along the train, the ions along the path, and more notes, found
+  by a word.
+- The README's sample session runs as a test.
+
 ## 0.3.0
 
 - Designs allow for seepage, for the land dikes take, and for concentrator stages that share the

@@ -46,6 +46,7 @@ add_executable(bitternline_tests
   properties_test.cpp
   pump_test.cpp
   purity_test.cpp
+  readme_test.cpp
   readings_commands_test.cpp
   readings_test.cpp
   report_test.cpp
