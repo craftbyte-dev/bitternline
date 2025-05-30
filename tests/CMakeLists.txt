@@ -18,6 +18,7 @@ add_executable(bitternline_tests
   byproducts_test.cpp
   capacity_test.cpp
   check_test.cpp
+  cli_fuzz_test.cpp
   cli_test.cpp
   climate_commands_test.cpp
   climate_test.cpp
