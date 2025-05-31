@@ -167,6 +167,9 @@ jobs:
           expect 1 $bin pan examples/monsoon-flats.csv
           $bin temperature examples/monsoon-flats.csv --json > out/temperature.json
           $bin season examples/south-lagoon.csv --json > out/season.json
+          $bin season examples/monsoon-flats.csv --svg out/season.svg
+          $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --svg out/risk.svg
+          $bin compare examples/south-lagoon.csv examples/delta-flats.csv --svg out/compare.svg
           $bin mix 26:100 33:100
           $bin storm 28 --rain 60 --crust 6cm
           $bin settling --area 60ha --flow 900

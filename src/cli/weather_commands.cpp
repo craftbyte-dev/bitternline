@@ -9,6 +9,7 @@
 #include "bitternline/heat.hpp"
 #include "bitternline/risk.hpp"
 #include "bitternline/season.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "commands.hpp"
 
@@ -19,6 +20,7 @@ int season_command(Args& args, Streams& io) {
     double albedo = args.number("albedo").value_or(0.08);
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(albedo >= 0 && albedo < 1)) {
         throw UsageError("--albedo is a share from 0 up to 1");
@@ -28,6 +30,23 @@ int season_command(Args& args, Streams& io) {
                     ? activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25))
                     : 1;
     season::Season s = season::of(c, aw, albedo);
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "the drying season at " + (c.site.empty() ? words[0] : c.site);
+        chart.y_label = "mm in the month";
+        svg::Series e{"evaporation", {}, {}, svg::colour(2), false, true};
+        svg::Series r{"rain", {}, {}, svg::colour(0), false, true};
+        for (int m = 1; m <= 12; ++m) {
+            auto i = static_cast<std::size_t>(m - 1);
+            chart.x_names.emplace_back(climate::month_name(m));
+            e.x.push_back(m);
+            e.y.push_back(1000 * s.evaporation[i]);
+            r.x.push_back(m);
+            r.y.push_back(1000 * s.rain[i]);
+        }
+        chart.series = {e, r};
+        save(*drawing, chart.str());
+    }
     if (as_json) {
         json::Value v = document("season");
         v.put("site", c.site)
@@ -169,6 +188,7 @@ int risk_command(Args& args, Streams& io) {
     auto below = args.quantity("below", units::Kind::depth);
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(2, 2);
     climate::Climate c = climate::load(words[0]);
     std::vector<risk::Year> record = risk::load(words[1]);
@@ -176,6 +196,20 @@ int risk_command(Args& args, Streams& io) {
                     ? activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25))
                     : 1;
     risk::Spread s = risk::spread(c, record, aw);
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "each year's net evaporation at " + (c.site.empty() ? words[0] : c.site);
+        chart.y_label = "mm";
+        svg::Series net{"net evaporation", {}, {}, svg::colour(0), false, true};
+        for (std::size_t i = 0; i < s.years.size(); ++i) {
+            chart.x_names.push_back(std::to_string(s.years[i].year % 100));
+            net.x.push_back(static_cast<double>(i + 1));
+            net.y.push_back(1000 * s.years[i].net);
+        }
+        chart.series = {net};
+        chart.levels.push_back({1000 * s.median, "half the years"});
+        save(*drawing, chart.str());
+    }
     std::vector<double> nets;
     for (const risk::Outcome& o : s.years) {
         nets.push_back(o.net);

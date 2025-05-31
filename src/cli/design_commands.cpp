@@ -193,6 +193,11 @@ int compare_command(Args& args, Streams& io) {
         o.intake = strength_word(*intake, "--intake");
     }
     bool as_json = args.flag("json");
+    auto drawing = args.option("svg");
+    svg::Chart chart;
+    chart.title = "salt a hectare of ponds, site by site";
+    chart.y_label = "t a ha";
+    svg::Series per_ha{"t a hectare", {}, {}, svg::colour(0), false, true};
     std::vector<std::string> words = args.finish(2, 12);
     double aw = activity::water_activity(path::brine_at(brine::from_baume(27), {25, o.intake}));
     text::Table t({"site", "rain mm", "fresh mm", "brine net mm", "season", "ponds ha",
@@ -219,6 +224,9 @@ int compare_command(Args& args, Streams& io) {
                    text::fixed(1000 * net, 0), months, text::fixed(p.total_area() / 1e4, 1),
                    text::fixed(p.crystallizer_area() / 1e4, 1),
                    text::fixed(production / 1000 / (p.total_area() / 1e4), 1)});
+            chart.x_names.push_back(site);
+            per_ha.x.push_back(static_cast<double>(chart.x_names.size()));
+            per_ha.y.push_back(production / 1000 / (p.total_area() / 1e4));
             r.put("ponds_ha", p.total_area() / 1e4)
                 .put("crystallizers_ha", p.crystallizer_area() / 1e4);
         } catch (const DesignError&) {
@@ -227,6 +235,13 @@ int compare_command(Args& args, Streams& io) {
                    text::fixed(1000 * net, 0), months, "none", "", ""});
         }
         list.add(r);
+    }
+    if (drawing) {
+        if (per_ha.x.empty()) {
+            throw UsageError("no site could be laid out, so there is nothing to draw");
+        }
+        chart.series = {per_ha};
+        save(*drawing, chart.str());
     }
     if (as_json) {
         json::Value v = document("comparison");

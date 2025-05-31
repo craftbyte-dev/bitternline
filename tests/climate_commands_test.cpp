@@ -194,3 +194,28 @@ TEST_CASE("climate shows the rain days a table gives") {
     CHECK_THAT(r.out, ContainsSubstring("      48\n"));
     std::filesystem::remove(path);
 }
+
+TEST_CASE("season, risk and compare draw their charts") {
+    auto dir = std::filesystem::temp_directory_path();
+    auto read = [](const std::string& path) {
+        std::ifstream in(path);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    std::string a = (dir / "bitternline-season.svg").string();
+    CHECK(run({"season", example("monsoon-flats.csv"), "--svg", a}).code == bl::cli::ok);
+    CHECK_THAT(read(a), ContainsSubstring("the drying season at monsoon flats"));
+    std::string b = (dir / "bitternline-risk.svg").string();
+    CHECK(run({"risk", example("south-lagoon.csv"), example("south-lagoon-rain.csv"), "--svg", b})
+              .code == bl::cli::ok);
+    CHECK_THAT(read(b), ContainsSubstring(">half the years</text>"));
+    CHECK_THAT(read(b), ContainsSubstring(">24</text>"));
+    std::string c = (dir / "bitternline-compare.svg").string();
+    CHECK(run({"compare", example("south-lagoon.csv"), example("delta-flats.csv"), "--svg", c})
+              .code == bl::cli::ok);
+    CHECK_THAT(read(c), ContainsSubstring(">delta flats</text>"));
+    CHECK(run({"compare", example("monsoon-flats.csv"), example("monsoon-flats.csv"), "--svg", c})
+              .code == bl::cli::usage);
+    for (const std::string& f : {a, b, c}) {
+        std::filesystem::remove(f);
+    }
+}

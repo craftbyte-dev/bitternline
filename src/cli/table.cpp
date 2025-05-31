@@ -104,7 +104,7 @@ constexpr std::array<Command, 52> commands{{
      "and, if measured, pan mm; lines like # latitude: 37.5 give the site.",
      climate_command},
     {"compare", "sites set side by side for making salt",
-     "CLIMATE CLIMATE [...] [--production MASS] [--intake STRENGTH] [--json]",
+     "CLIMATE CLIMATE [...] [--production MASS] [--intake STRENGTH] [--json] [--svg FILE]",
      "Sets two or more climate tables side by side: the year's rain, the evaporation from fresh "
      "water\n"
      "and the net from a crystallizer's brine at 27 Be, the drying season, and the ponds a works\n"
@@ -400,7 +400,7 @@ constexpr std::array<Command, 52> commands{{
      "up, and a year run day by day after one to settle. Prints it, or writes it to --out.",
      report_command},
     {"risk", "how a record of years of rain would have gone for a pond",
-     "CLIMATE RECORD [--strength STRENGTH] [--below LEN] [--csv] [--json]",
+     "CLIMATE RECORD [--strength STRENGTH] [--below LEN] [--csv] [--json] [--svg FILE]",
      "Takes the site's mean evaporation from a pond of fresh water, or of brine at --strength, "
      "and\n"
      "each year of a record of monthly rain, columns year, month and rain mm, and gives each "
@@ -431,7 +431,7 @@ constexpr std::array<Command, 52> commands{{
      "the relative humidity. Prints it, or writes it to --out, for the other commands to read.",
      scenario_command},
     {"season", "the months that dry a pond, and the longest run of them",
-     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json]",
+     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--csv] [--json] [--svg FILE]",
      "Works out each month's evaporation from a pond of fresh water, or of brine at --strength, "
      "and\n"
      "the rain on it, marks the months the sun takes more than the rain gives, and finds the "
