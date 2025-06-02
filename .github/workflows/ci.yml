@@ -133,6 +133,7 @@ jobs:
           $bin design examples/south-lagoon.csv --production 40kt --marks 10,20 --crystallize 26-30 --json > out/design.json
           $bin ponds examples/south-lagoon.ini
           $bin ponds examples/south-lagoon.ini --json > out/ponds.json
+          $bin ponds examples/south-lagoon.ini --tree
           $bin capacity examples/south-lagoon.ini
           $bin capacity examples/south-lagoon.ini --json > out/capacity.json
           $bin capacity examples/south-lagoon.ini --svg out/capacity.svg

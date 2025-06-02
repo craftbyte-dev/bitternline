@@ -349,12 +349,13 @@ constexpr std::array<Command, 52> commands{{
      "--svg draws each month's evaporation and rain as bars.",
      penman_command},
     {"ponds", "the ponds of a works file in the order brine runs through them",
-     "WORKS [--csv] [--json]",
+     "WORKS [--tree] [--csv] [--json]",
      "Reads a works file and lists its ponds in the order brine flows through them, each with its\n"
      "stage, water surface, working depth, the strengths it takes brine in and lets it out at, "
      "the\n"
      "brine it holds and the ponds it feeds, then the area of each stage and its share of the "
-     "works.",
+     "works.\n"
+     "--tree draws the train as a tree of what feeds what, with each pond's note.",
      ponds_command},
     {"pump", "the head, power and energy to pump seawater or brine",
      "--flow FLOW --lift LEN --length LEN --diameter LEN [--roughness LEN] [--minor K] [--strength "

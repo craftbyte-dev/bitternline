@@ -48,7 +48,7 @@ void need(const ini::Section& s, const std::vector<std::string>& keys) {
 }
 
 Pond read_pond(const ini::Section& s) {
-    s.only({"stage", "area", "depth", "in", "out", "feeds", "seepage", "floor"});
+    s.only({"stage", "area", "depth", "in", "out", "feeds", "seepage", "floor", "note"});
     need(s, {"stage", "area", "depth", "in", "out"});
     Pond p;
     p.name = s.written().substr(5);
@@ -90,6 +90,7 @@ Pond read_pond(const ini::Section& s) {
         }
         p.floor = f;
     }
+    p.note = s.get("note");
     p.seepage = 0;
     if (s.has("seepage")) {
         std::string w = s.get("seepage");
@@ -186,6 +187,50 @@ double Works::total_area() const {
         sum += p.area;
     }
     return sum;
+}
+
+namespace {
+
+void branch(const Works& w, const Pond& p, const std::string& lead, bool last,
+            std::vector<std::string>& drawn, std::string& out) {
+    bool seen = std::find(drawn.begin(), drawn.end(), p.name) != drawn.end();
+    out += lead +
+           (lead.empty() ? ""
+            : last       ? "`-- "
+                         : "|-- ") +
+           p.name + "  " + std::string(stage_name(p.stage)) + " " + text::fixed(p.in, 1) + "-" +
+           text::fixed(p.out, 1) + " Be" + (seen ? ", met above" : "") +
+           (p.note.empty() || seen ? "" : "  (" + p.note + ")") + "\n";
+    if (seen) {
+        return;
+    }
+    drawn.push_back(p.name);
+    std::string next = lead + (lead.empty() ? "" : last ? "    " : "|   ");
+    if (lead.empty()) {
+        next = "  ";
+    }
+    for (std::size_t i = 0; i < p.feeds.size(); ++i) {
+        branch(w, w.pond(p.feeds[i]), next, i + 1 == p.feeds.size(), drawn, out);
+    }
+}
+
+}  // namespace
+
+std::string tree(const Works& w) {
+    std::string out;
+    std::vector<std::string> drawn;
+    for (const Pond* p : w.train()) {
+        bool fed = false;
+        for (const Pond& q : w.ponds) {
+            for (const std::string& f : q.feeds) {
+                fed = fed || text::lower(f) == text::lower(p->name);
+            }
+        }
+        if (!fed) {
+            branch(w, *p, "", true, drawn, out);
+        }
+    }
+    return out;
 }
 
 Works parse(std::string_view text, const std::string& folder) {

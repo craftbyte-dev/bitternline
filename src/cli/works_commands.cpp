@@ -45,9 +45,14 @@ climate::Climate works_climate(const works::Works& w, const std::optional<std::s
 int ponds_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    bool as_tree = args.flag("tree");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     std::vector<const works::Pond*> train = w.train();
+    if (as_tree) {
+        io.out << works::tree(w);
+        return ok;
+    }
     if (as_json) {
         json::Value v = document("ponds");
         v.put("works", w.name).put("total_area_ha", w.total_area() / 1e4);
@@ -66,6 +71,7 @@ int ponds_command(Args& args, Streams& io) {
                 .put("out_baume", p->out)
                 .put("brine_m3", p->area * p->depth)
                 .put("seepage_mm_per_day", 1000 * p->seepage)
+                .put("note", p->note)
                 .put("feeds", feeds);
             list.add(r);
         }

@@ -35,6 +35,8 @@ struct Pond {
     double seepage;
     /// The height of its floor above the works' datum, metres, if the file gives it.
     std::optional<double> floor;
+    /// A word about it from whoever keeps the file, shown with it.
+    std::string note;
     /// The line of the file its section starts on.
     int line;
 };
@@ -65,10 +67,15 @@ struct Works {
     double total_area() const;
 };
 
+/// The train drawn as a tree of what feeds what, the ponds nothing feeds at its roots, each pond
+/// under the first that feeds it and named again, marked as met before, where another feeds it
+/// too. Each line gives the pond, its stage and its strengths, and its note.
+std::string tree(const Works& w);
+
 /// Reads a works file: one [works] section with name, climate, intake, production and sea, the
 /// sea's mean level above the works' datum, and a
-/// [pond NAME] section for each pond with stage, area, depth, in, out, feeds, seepage and floor,
-/// the height of its floor above the works' datum. Throws
+/// [pond NAME] section for each pond with stage, area, depth, in, out, feeds, seepage, floor,
+/// the height of its floor above the works' datum, and a note. Throws
 /// InputError naming the line of anything amiss: a key it does not take, a value it cannot read,
 /// two ponds of a name, a pond feeding one that is not there, brine going round in a loop, or a
 /// pond taking brine in at another strength than the one before it passes it on.

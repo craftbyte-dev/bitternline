@@ -174,6 +174,17 @@ TEST_CASE("the sea's level above the works' datum") {
                ContainsSubstring("sea is a level from -50 to 50 m"));
 }
 
+TEST_CASE("the train drawn as a tree, with its notes") {
+    wk::Works w =
+        wk::parse(with("seepage = 1.5mm/d\n", "seepage = 1.5mm/d\nnote = relined 2024\n"));
+    CHECK(w.pond("P1").note == "relined 2024");
+    CHECK(wk::tree(w) ==
+          "P1  concentrator 3.6-12.0 Be  (relined 2024)\n"
+          "  `-- P2  concentrator 12.0-25.5 Be\n"
+          "      |-- C1  crystallizer 25.5-29.0 Be\n"
+          "      `-- C2  crystallizer 25.5-29.0 Be\n");
+}
+
 TEST_CASE("brine that goes round in a loop") {
     // a ring whose strengths do not meet is caught on its strengths
     std::string ring =

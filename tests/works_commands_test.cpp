@@ -279,3 +279,15 @@ TEST_CASE("every table command writes a spreadsheet with --csv") {
         CHECK_THAT(r.out, StartsWith(c.head));
     }
 }
+
+TEST_CASE("ponds draws the train as a tree") {
+    Ran r = run({"ponds", example("south-lagoon.ini"), "--tree"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, StartsWith("I1  intake 3.5-5.0 Be\n  `-- P1  concentrator 5.0-9.0 Be\n"));
+    CHECK_THAT(r.out, ContainsSubstring("C3  crystallizer 25.0-29.0 Be  (the newest, floor laid "
+                                        "2023)\n"));
+    // the bittern pond is fed by all three crystallizers, so it is met again after the first
+    CHECK_THAT(r.out, ContainsSubstring("B1  bittern 29.0-32.0 Be, met above\n"));
+    CHECK_THAT(run({"ponds", example("south-lagoon.ini"), "--json"}).out,
+               ContainsSubstring("\"note\": \"the newest, floor laid 2023\""));
+}
