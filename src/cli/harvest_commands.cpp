@@ -118,7 +118,8 @@ int forecast_command(Args& args, Streams& io) {
     for (const simulate::Month& m : r.months) {
         salt.push_back(m.salt);
     }
-    std::vector<harvest::Month> cal = harvest::calendar(salt, area, lift);
+    std::vector<harvest::Month> cal =
+        harvest::calendar(salt, area, lift, 0.3, r.months.front().month);
     int harvests = 0;
     double lifted = 0;
     for (const harvest::Month& m : cal) {

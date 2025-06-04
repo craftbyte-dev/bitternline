@@ -55,7 +55,7 @@ Harvest season(double kilograms, double area, const Options& o) {
 }
 
 std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area, double lift_at,
-                            double porosity) {
+                            double porosity, int first_month) {
     if (!(lift_at > 0)) {
         throw DesignError("a crust is lifted at more than nothing thick");
     }
@@ -66,7 +66,8 @@ std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area
     std::vector<Month> out;
     double crust = 0;
     for (std::size_t i = 0; i < monthly_salt.size(); ++i) {
-        Month m{static_cast<int>(i % 12) + 1, monthly_salt[i], 0, 0};
+        Month m{static_cast<int>((static_cast<std::size_t>(first_month) - 1 + i) % 12) + 1,
+                monthly_salt[i], 0, 0};
         crust = std::max(0.0, crust + monthly_salt[i] / per_metre);
         if (crust >= lift_at) {
             m.lifted = crust * per_metre;

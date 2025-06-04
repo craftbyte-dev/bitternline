@@ -58,7 +58,7 @@ struct Month {
 /// a harvest whenever the crust reaches `lift_at` metres, which lifts all of it. Rain may take a
 /// crust back, never below nothing.
 std::vector<Month> calendar(const std::vector<double>& monthly_salt, double area, double lift_at,
-                            double porosity = 0.3);
+                            double porosity = 0.3, int first_month = 1);
 
 /// One crystallizer's turn in a harvest.
 struct Turn {

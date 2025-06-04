@@ -158,6 +158,8 @@ jobs:
           $bin compare examples/south-lagoon.csv examples/delta-flats.csv --production 60kt --json > out/compare.json
           $bin capacity examples/delta-flats.ini
           $bin simulate examples/delta-flats.ini --years 1
+          $bin simulate examples/south-lagoon.ini --climate examples/southern-bay.csv --years 1 --start 7 || [ $? -eq 3 ]
+          $bin season examples/southern-bay.csv
           $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv
           $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --strength 27 --json > out/risk.json
           expect 3 $bin risk examples/south-lagoon.csv examples/south-lagoon-rain.csv --strength 27 --below 650

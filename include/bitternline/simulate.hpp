@@ -35,6 +35,9 @@ struct Options {
     /// Let a pond's salt floor seal it: the seepage falls towards a tenth as the crust thickens,
     /// most of the way in the first few centimetres.
     bool seal = true;
+    /// The month each year of the run starts in, 1 for January; a southern site whose season
+    /// runs across the new year reads best starting in its winter.
+    int first_month = 1;
     /// Rain year by year from a gauge's record in place of the climate's mean rain; when given,
     /// the run lasts as many years as the record has.
     std::vector<risk::Year> record;

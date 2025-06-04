@@ -127,3 +127,11 @@ TEST_CASE("crystallizers lifted in turn") {
     CHECK(hv::rotation({}, 1).empty());
     CHECK_THROWS_AS(hv::rotation({1}, 0), bl::DesignError);
 }
+
+TEST_CASE("a calendar that starts in July") {
+    std::vector<double> salt(12, 1e6);
+    auto cal = hv::calendar(salt, 20000, 0.08, 0.3, 7);
+    CHECK(cal.front().month == 7);
+    CHECK(cal[6].month == 1);
+    CHECK(cal.back().month == 6);
+}

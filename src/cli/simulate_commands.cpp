@@ -16,6 +16,20 @@ int simulate_command(Args& args, Streams& io) {
     }
     o.warm = !args.flag("cold");
     o.heat = !args.flag("air");
+    if (auto start = args.option("start")) {
+        auto n = text::number(*start);
+        int m = 0;
+        for (int k = 1; k <= 12 && m == 0; ++k) {
+            if (text::lower(std::string(climate::month_name(k))) == text::lower(*start) ||
+                (n && *n == k)) {
+                m = k;
+            }
+        }
+        if (m == 0) {
+            throw UsageError("--start is a month, 1 to 12 or Jan to Dec, not " + *start);
+        }
+        o.first_month = m;
+    }
     bool by_pond = args.flag("ponds");
     if (auto record = args.option("record")) {
         o.record = risk::load(*record);
@@ -33,14 +47,14 @@ int simulate_command(Args& args, Streams& io) {
         svg::Chart chart;
         chart.title = "each pond's strength at the month's end";
         chart.y_label = "Be";
-        for (int m = 1; m <= 12; ++m) {
-            chart.x_names.emplace_back(climate::month_name(m));
+        for (const simulate::Month& m : r.months) {
+            chart.x_names.emplace_back(climate::month_name(m.month));
         }
         for (std::size_t i = 0; i < r.train.size(); ++i) {
             svg::Series s{r.train[i]->name, {}, {}, svg::colour(i), false, false};
-            for (const simulate::Month& m : r.months) {
-                s.x.push_back(m.month);
-                s.y.push_back(m.baume[i]);
+            for (std::size_t k = 0; k < r.months.size(); ++k) {
+                s.x.push_back(static_cast<double>(k + 1));
+                s.y.push_back(r.months[k].baume[i]);
             }
             chart.series.push_back(s);
         }

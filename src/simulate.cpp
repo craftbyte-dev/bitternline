@@ -92,7 +92,8 @@ class Runner {
             Month total{};
             total.month =
                 options_.record.empty() ? y + 1 : options_.record[static_cast<std::size_t>(y)].year;
-            for (int m = 1; m <= 12; ++m) {
+            for (int k = 0; k < 12; ++k) {
+                int m = (options_.first_month - 1 + k) % 12 + 1;
                 Month month{};
                 month.month = m;
                 double crystallized = halite_on(ponds_, true);
@@ -357,6 +358,10 @@ Month Result::year() const {
 Result run(const works::Works& w, const climate::Climate& c, const Options& options) {
     if (options.years < 1 || options.years > 50) {
         throw DesignError("a run is from 1 to 50 years, not " + std::to_string(options.years));
+    }
+    if (options.first_month < 1 || options.first_month > 12) {
+        throw DesignError("a year starts in a month from 1 to 12, not " +
+                          std::to_string(options.first_month));
     }
     return Runner(w, c, options).go();
 }

@@ -164,3 +164,14 @@ TEST_CASE("simulate through a short record of rain") {
     CHECK(run({"simulate", example("south-lagoon.ini"), "--record", "none.csv"}).code ==
           bl::cli::failed);
 }
+
+TEST_CASE("simulate a southern site's year from July") {
+    Ran r = run({"simulate", example("south-lagoon.ini"), "--climate", example("southern-bay.csv"),
+                 "--years", "1", "--start", "Jul", "--csv"});
+    CHECK((r.code == bl::cli::ok || r.code == bl::cli::findings));
+    CHECK_THAT(r.out, ContainsSubstring("stray salt t\nJul,"));
+    CHECK_THAT(r.out, ContainsSubstring("\nJun,"));
+    CHECK(run({"simulate", example("south-lagoon.ini"), "--start", "Julember"}).code ==
+          bl::cli::usage);
+    CHECK(run({"simulate", example("south-lagoon.ini"), "--start", "13"}).code == bl::cli::usage);
+}

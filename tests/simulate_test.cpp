@@ -240,6 +240,24 @@ TEST_CASE("the month's rain in a few showers takes back more salt than a little 
     CHECK(sm::run(w, dry, o).year().rain == 0);
 }
 
+TEST_CASE("a year that starts in the southern winter") {
+    wk::Works w = wk::parse(small);
+    cl::Climate c = cl::load(testing::example("southern-bay.csv"));
+    sm::Options o;
+    o.years = 1;
+    o.first_month = 7;
+    sm::Result r = sm::run(w, c, o);
+    REQUIRE(r.months.size() == 12);
+    CHECK(r.months.front().month == 7);
+    CHECK(r.months.back().month == 6);
+    // the southern summer, December to February, lays the salt
+    double summer = r.months[5].salt + r.months[6].salt + r.months[7].salt;
+    double winter = r.months[11].salt + r.months[0].salt + r.months[1].salt;
+    CHECK(summer > winter);
+    o.first_month = 13;
+    CHECK_THROWS_WITH(sm::run(w, c, o), ContainsSubstring("from 1 to 12"));
+}
+
 TEST_CASE("runs that cannot be made") {
     wk::Works w = wk::parse(small);
     sm::Options o;

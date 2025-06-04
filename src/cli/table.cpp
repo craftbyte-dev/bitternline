@@ -471,8 +471,8 @@ constexpr std::array<Command, 52> commands{{
      "Stokes's law and the share it holds back by Hazen's overflow rate.",
      settling_command},
     {"simulate", "a works run day by day through a year of its weather",
-     "WORKS [--climate FILE] [--years N] [--record RAIN] [--cold] [--air] [--ponds] [--csv] "
-     "[--json] [--svg FILE]",
+     "WORKS [--climate FILE] [--years N] [--start MONTH] [--record RAIN] [--cold] [--air] "
+     "[--ponds] [--csv] [--json] [--svg FILE]",
      "Runs the works day by day on each month's mean weather: the sun dries every pond at its "
      "brine's\n"
      "water activity, rain falls on it, brine seeps through its floor and minerals come out or go "
@@ -494,7 +494,9 @@ constexpr std::array<Command, 52> commands{{
      "its\n"
      "floor over the year and its brine's mean temperature; a salt floor seals a pond, cutting "
      "its\n"
-     "seepage towards a tenth.",
+     "seepage towards a tenth.\n"
+     "--start begins each year in another month, as July for a southern site whose drying\n"
+     "season runs across the new year.",
      simulate_command},
     {"sluice", "brine let between ponds over a weir or through a gate",
      "(--weir WIDTH --head LEN [--tail LEN] | --gate AREA --drop LEN [--from AREA --to AREA]) "

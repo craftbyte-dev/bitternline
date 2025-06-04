@@ -1,0 +1,18 @@
+# A bay in the southern hemisphere: hot dry summers from November to March, rain in the winter.
+# site: southern bay
+# latitude: -33.9
+# elevation: 5
+# wind height: 10
+month,temperature c,humidity %,wind m/s,sunshine h,rain mm
+Jan,23.8,62,5.6,11.2,12
+Feb,23.9,64,5.3,10.6,14
+Mar,22.4,66,4.6,9.3,20
+Apr,19.6,70,3.9,8.1,48
+May,16.8,74,3.5,6.9,86
+Jun,14.6,77,3.6,6.1,104
+Jul,13.9,77,3.8,6.3,96
+Aug,14.6,75,4.2,7.2,80
+Sep,16.3,71,4.8,8.3,46
+Oct,18.6,67,5.3,9.6,30
+Nov,20.9,64,5.7,10.5,18
+Dec,22.7,62,5.8,11.1,13
