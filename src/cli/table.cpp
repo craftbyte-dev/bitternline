@@ -61,7 +61,7 @@ constexpr std::array<Command, 52> commands{{
      "and bromine stripped from most of its bromide.",
      byproducts_command},
     {"capacity", "the salt a works can make, and the ponds that hold it back",
-     "WORKS [--climate FILE] [--csv] [--json] [--svg FILE]",
+     "WORKS [--climate FILE] [--season] [--csv] [--json] [--svg FILE]",
      "Works out, on the climate named in the works file or given with --climate, the seawater "
      "each\n"
      "pond could serve in a year from the water it must take off each cubic metre and what the "
@@ -71,7 +71,10 @@ constexpr std::array<Command, 52> commands{{
      "limits the works; gives that band, the seawater and salt a year, and the share of its room "
      "each\n"
      "pond works at. Exits 3 when the works makes less than the production its file asks for.\n"
-     "--svg draws the seawater each pond could serve beside what it is asked to.",
+     "--svg draws the seawater each pond could serve beside what it is asked to.\n"
+     "--season runs the works only in the drying season of a crystallizer's brine, resting "
+     "through\n"
+     "the wet months, as a works on a monsoon coast does.",
      capacity_command},
     {"carbon", "the carbon dioxide a works puts into the air, a year and a tonne",
      "WORKS [--climate FILE] [--grid KG/KWH] [--diesel KG/L] [--litres L/H] [--json]",

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <vector>
 
 #include "bitternline/climate.hpp"
@@ -28,6 +29,10 @@ struct Options {
 
 /// The year's evaporation from a pond of brine of a water activity less the rain on it, metres.
 double net_evaporation(const climate::Climate& c, double water_activity, double albedo = 0.08);
+
+/// The same over only the months marked, January first.
+double net_evaporation(const climate::Climate& c, double water_activity, double albedo,
+                       const std::array<bool, 12>& months);
 
 /// One stage of the train: the ponds that take brine from one strength to the next.
 struct Stage {

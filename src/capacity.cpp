@@ -21,6 +21,13 @@ constexpr double year = 365.25;
 }  // namespace
 
 Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
+    std::array<bool, 12> all{};
+    all.fill(true);
+    return of(w, c, all, celsius);
+}
+
+Capacity of(const works::Works& w, const climate::Climate& c, const std::array<bool, 12>& months,
+            double celsius) {
     path::Options po{celsius, w.intake};
     double intake_be = brine::baume(brine::gravity20(w.intake));
     // an intake pond, one nothing feeds that starts near the sea's strength, takes whatever the
@@ -69,11 +76,16 @@ Capacity of(const works::Works& w, const climate::Climate& c, double celsius) {
         l.pond = &p;
         const path::Stage& mid = at((in_of(&p) + p.out) / 2);
         l.activity = activity::water_activity(mid.brine);
-        l.evaporation = design::net_evaporation(c, l.activity);
+        l.evaporation = design::net_evaporation(c, l.activity, 0.08, months);
         l.water = (at(p.out).evaporated - at(in_of(&p)).evaporated) / 1000;
         l.seawater = l.evaporation > 0 && l.water > 0 ? p.area * l.evaporation / l.water : 0;
         // brine seeping out halfway through the pond carries the ions of so much seawater
-        l.lost = p.seepage * p.area * year / mid.volume;
+        double days = 0;
+        for (int m = 1; m <= 12; ++m) {
+            days += months[static_cast<std::size_t>(m - 1)] ? climate::days_in(m) : 0;
+        }
+        // a pond resting through the wet months is drained and loses nothing then
+        l.lost = p.seepage * p.area * year * days / 365 / mid.volume;
         cap.ponds.push_back(l);
     }
     auto covers = [&](const PondLoad& l, double be) {

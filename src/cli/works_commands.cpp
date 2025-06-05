@@ -1,5 +1,7 @@
+#include <array>
 #include <string>
 
+#include "bitternline/activity.hpp"
 #include "bitternline/biology.hpp"
 #include "bitternline/brine.hpp"
 #include "bitternline/capacity.hpp"
@@ -9,7 +11,9 @@
 #include "bitternline/cost.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/harvest.hpp"
+#include "bitternline/path.hpp"
 #include "bitternline/report.hpp"
+#include "bitternline/season.hpp"
 #include "bitternline/sensitivity.hpp"
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
@@ -108,10 +112,27 @@ int capacity_command(Args& args, Streams& io) {
     bool csv = args.flag("csv");
     auto climate_path = args.option("climate");
     auto drawing = args.option("svg");
+    bool season_only = args.flag("season");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     climate::Climate c = works_climate(w, climate_path);
-    capacity::Capacity cap = capacity::of(w, c);
+    std::array<bool, 12> running{};
+    running.fill(true);
+    std::string when = "the year round";
+    if (season_only) {
+        // the drying season of a crystallizer's brine, the wet months spent resting
+        double aw = activity::water_activity(path::brine_at(brine::from_baume(27), {25, w.intake}));
+        season::Season s = season::of(c, aw);
+        if (s.months == 0) {
+            throw DesignError("no month dries a crystallizer here, so there is no season to run");
+        }
+        for (int m = 1; m <= 12; ++m) {
+            running[static_cast<std::size_t>(m - 1)] = season::within(s, m);
+        }
+        when = std::string(climate::month_name(s.first)) + " to " +
+               std::string(climate::month_name(s.last));
+    }
+    capacity::Capacity cap = capacity::of(w, c, running);
     if (drawing) {
         svg::Chart chart;
         chart.title = "the seawater each pond could serve, and what it is asked to";
@@ -179,6 +200,7 @@ int capacity_command(Args& args, Streams& io) {
                      " kg a m3"},
         {"held back", "between " + text::fixed(cap.narrow_from, 1) + " and " +
                           text::fixed(cap.narrow_to, 1) + " Be"},
+        {"running", when},
     };
     if (cap.lost > 0) {
         rows.emplace_back("seeps away", "the salts of " + text::fixed(cap.lost / 1e6, 2) +

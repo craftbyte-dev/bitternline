@@ -115,6 +115,7 @@ B1    bittern           4.0           0.605                 344            0.012
 seawater    2.54 million m3 a year
 salt        33665 t a year, 19.29 kg a m3
 held back   between 3.5 and 4.2 Be
+running     the year round
 seeps away  the salts of 0.80 million m3 of seawater, 31 per cent of the intake
 asked for   30000 t, of which it makes 112 per cent
 

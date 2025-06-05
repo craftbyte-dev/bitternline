@@ -63,6 +63,7 @@ TEST_CASE("capacity finds the leaking intake holds the example back") {
     CHECK_THAT(r.out, ContainsSubstring(
                           "salt        33665 t a year, 19.29 kg a m3\n"
                           "held back   between 3.5 and 4.2 Be\n"
+                          "running     the year round\n"
                           "seeps away  the salts of 0.80 million m3 of seawater, 31 per cent of "
                           "the intake\n"
                           "asked for   30000 t, of which it makes 112 per cent\n"));
@@ -290,4 +291,27 @@ TEST_CASE("ponds draws the train as a tree") {
     CHECK_THAT(r.out, ContainsSubstring("B1  bittern 29.0-32.0 Be, met above\n"));
     CHECK_THAT(run({"ponds", example("south-lagoon.ini"), "--json"}).out,
                ContainsSubstring("\"note\": \"the newest, floor laid 2023\""));
+}
+
+TEST_CASE("capacity running only in the drying season") {
+    // on the monsoon coast the rains outweigh the sun over the year, but not over the dry months
+    Ran year =
+        run({"capacity", example("south-lagoon.ini"), "--climate", example("monsoon-flats.csv")});
+    Ran dry = run({"capacity", example("south-lagoon.ini"), "--climate",
+                   example("monsoon-flats.csv"), "--season"});
+    CHECK(dry.code == bl::cli::ok);
+    CHECK_THAT(dry.out, ContainsSubstring("running     Oct to May\n"));
+    CHECK(dry.out != year.out);
+    auto fog = std::filesystem::temp_directory_path() / "bitternline-fog-season.csv";
+    std::ofstream out(fog, std::ios::binary);
+    out << "month,temperature c,humidity %,wind m/s,sunshine h,rain mm\n";
+    for (int m = 1; m <= 12; ++m) {
+        out << m << ",11,92,1.5,2.5,240\n";
+    }
+    out.close();
+    Ran none =
+        run({"capacity", example("south-lagoon.ini"), "--climate", fog.string(), "--season"});
+    CHECK(none.code == bl::cli::failed);
+    CHECK_THAT(none.err, ContainsSubstring("no month dries a crystallizer here"));
+    std::filesystem::remove(fog);
 }

@@ -12,12 +12,23 @@
 namespace bl::design {
 
 double net_evaporation(const climate::Climate& c, double aw, double albedo) {
+    std::array<bool, 12> all{};
+    all.fill(true);
+    return net_evaporation(c, aw, albedo, all);
+}
+
+double net_evaporation(const climate::Climate& c, double aw, double albedo,
+                       const std::array<bool, 12>& months) {
     double sum = 0;
     for (int m = 1; m <= 12; ++m) {
+        auto i = static_cast<std::size_t>(m - 1);
+        if (!months[i]) {
+            continue;
+        }
         double e = evaporation::penman(c, m, aw, albedo).total;
-        sum += std::max(0.0, e) * climate::days_in(m);
+        sum += std::max(0.0, e) * climate::days_in(m) - c.months[i].rain;
     }
-    return sum - c.annual_rain();
+    return sum;
 }
 
 double Plan::total_area() const {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -50,5 +51,10 @@ struct Capacity {
 /// chemistry is taken at `celsius`. Throws DesignError for a band of strengths between the intake
 /// and the last pond that no pond works in.
 Capacity of(const works::Works& w, const climate::Climate& c, double celsius = 25);
+
+/// The same with the works running only in the months marked, January first, and resting
+/// through the rest, their rain and sun alike left out.
+Capacity of(const works::Works& w, const climate::Climate& c, const std::array<bool, 12>& months,
+            double celsius = 25);
 
 }  // namespace bl::capacity
