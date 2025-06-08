@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <optional>
 #include <string>
 
@@ -9,6 +10,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/date.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/grade.hpp"
 #include "bitternline/harvest.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/purity.hpp"
@@ -27,6 +29,18 @@ int harvest_command(Args& args, Streams& io) {
     harvest::Options o;
     o.loss = percent(args, "loss", o.loss);
     o.wash = percent(args, "wash", o.wash);
+    // with a wash liquor named, what it dissolves comes from the washer's own reckoning
+    auto liquor_word = args.option("liquor");
+    std::optional<wash::Options> washer;
+    if (liquor_word) {
+        auto liquor = wash::liquor_named(*liquor_word);
+        if (!liquor) {
+            throw UsageError("--liquor is brine, seawater or fresh, not " + *liquor_word);
+        }
+        washer = wash::Options{};
+        washer->liquor = *liquor;
+        washer->ratio = args.number("ratio").value_or(washer->ratio);
+    }
     o.moisture = percent(args, "moisture", o.moisture);
     o.first = args.flag("first");
     if (auto f = args.quantity("floor", units::Kind::length)) {
@@ -40,6 +54,8 @@ int harvest_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(0, 1);
     std::string source;
+    double from = 25.7;
+    double to = 29;
     if (!words.empty()) {
         if (salt || area) {
             throw UsageError("give a works file or --salt and --area, not both");
@@ -52,13 +68,40 @@ int harvest_command(Args& args, Streams& io) {
         if (!(*area > 0)) {
             throw UsageError("the works has no crystallizers to harvest");
         }
+        // the salt's make up from the strengths the works' own crystallizers are worked at
+        from = 99;
+        to = 0;
+        for (const works::Pond& p : w.ponds) {
+            if (p.stage == works::Stage::crystallizer) {
+                from = std::min(from, p.in);
+                to = std::max(to, p.out);
+            }
+        }
+        from = std::max(from, 25.5);
     } else if (!salt || !area) {
         throw UsageError("give a works file, or the season's --salt and the --area it lies on");
+    }
+    purity::Salt made = purity::of_crust(from, to);
+    if (washer) {
+        wash::Washed washed = wash::wash(made, *washer);
+        o.wash = washed.dissolved / 1000;
+        made = washed.salt;
+    }
+    // the most asked of the grades the stacked salt meets
+    std::string best = "none";
+    for (const grade::Grade& g : grade::all()) {
+        if (grade::short_of(made, g).empty()) {
+            best = std::string(g.name);
+        }
     }
     harvest::Harvest h = harvest::season(*salt, *area, o);
     harvest::Stockpile st = harvest::stack(h.wet, bulk, 37, width);
     if (as_json) {
         json::Value v = document("harvest");
+        v.put("liquor", liquor_word.value_or(""))
+            .put("wash_share", o.wash)
+            .put("sodium_chloride_percent", 100 * made.sodium_chloride)
+            .put("grade", best);
         v.put("laid_t", h.laid / 1000)
             .put("area_ha", *area / 1e4)
             .put("crust_mm", 1000 * h.crust)
@@ -86,17 +129,20 @@ int harvest_command(Args& args, Streams& io) {
         rows.emplace_back("into the floor",
                           t(h.into_floor) + ", " + text::fixed(100 * o.floor, 0) + " cm thick");
     }
-    rows.insert(rows.end(),
-                {
-                    {"lifted", t(h.lifted)},
-                    {"left behind", t(h.lost)},
-                    {"washed away", t(h.washed_away)},
-                    {"stacked dry", t(h.dry)},
-                    {"stacked wet",
-                     t(h.wet) + " at " + text::fixed(100 * o.moisture, 0) + " per cent moisture"},
-                    {"stockpile", text::fixed(st.volume, 0) + " m3, " + text::fixed(st.height, 1) +
-                                      " m high, " + text::fixed(st.length, 0) + " m of ridge"},
-                });
+    rows.insert(
+        rows.end(),
+        {
+            {"lifted", t(h.lifted)},
+            {"left behind", t(h.lost)},
+            {"washed away", t(h.washed_away)},
+            {"stacked dry", t(h.dry)},
+            {"stacked wet",
+             t(h.wet) + " at " + text::fixed(100 * o.moisture, 0) + " per cent moisture"},
+            {"stockpile", text::fixed(st.volume, 0) + " m3, " + text::fixed(st.height, 1) +
+                              " m high, " + text::fixed(st.length, 0) + " m of ridge"},
+            {"grade", best + ", " + text::fixed(100 * made.sodium_chloride, 2) +
+                          " per cent sodium chloride" + (washer ? ", washed" : ", unwashed")},
+        });
     facts(io.out, rows);
     return ok;
 }

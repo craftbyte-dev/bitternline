@@ -239,7 +239,8 @@ constexpr std::array<Command, 52> commands{{
      grade_command},
     {"harvest", "a season's salt from the crystallizer floor to the stockpile",
      "(WORKS [--climate FILE] | --salt MASS --area AREA) [--floor LEN] [--loss PCT] [--wash PCT] "
-     "[--moisture PCT] [--first] [--bulk KG/M3] [--width LEN] [--json]",
+     "[--moisture PCT] [--liquor brine|seawater|fresh [--ratio M3/T]] [--first] [--bulk KG/M3] "
+     "[--width LEN] [--json]",
      "Takes the salt a season lays down, from a works file's capacity on its climate or as --salt "
      "on\n"
      "--area of crystallizer, and gives the crust it makes, the salt lifted, what is left behind,\n"
@@ -249,7 +250,9 @@ constexpr std::array<Command, 52> commands{{
      "given,\n"
      "before anything is lifted. The stockpile is a ridge on a base --width wide, 20 m unless "
      "given,\n"
-     "of salt at --bulk, 1250 kg/m3 unless given.",
+     "of salt at --bulk, 1250 kg/m3 unless given.\n"
+     "--liquor names what the salt is washed in, and the washer's own reckoning of what it\n"
+     "dissolves at --ratio cubic metres a tonne takes the place of --wash.",
      harvest_command},
     {"iodize", "the iodate or iodide to add, and the dosing to add it",
      "--iodine PPM [--form KIO3|KI] [--solution PCT] [--rate T/H] [--hours H] [--loss PCT] "

@@ -24,7 +24,8 @@ TEST_CASE("harvest a season of the example works") {
           "washed away  1777 t\n"
           "stacked dry  27847 t\n"
           "stacked wet  28709 t at 3 per cent moisture\n"
-          "stockpile    22967 m3, 7.5 m high, 294 m of ridge\n");
+          "stockpile    22967 m3, 7.5 m high, 294 m of ridge\n"
+          "grade        food, 97.31 per cent sodium chloride, unwashed\n");
 }
 
 TEST_CASE("harvest a weight of salt on an area, with its own losses") {
@@ -232,5 +233,23 @@ TEST_CASE("rotation lifts the crystallizers in turn before the rains") {
     Ran j = run({"rotation", example("south-lagoon.ini"), "--start", "2025-07-15", "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"from\": \"2025-07-15\""));
     CHECK(run({"rotation", example("south-lagoon.ini"), "--start", "August"}).code ==
+          bl::cli::usage);
+}
+
+TEST_CASE("harvest washed in a named liquor") {
+    // saturated brine dissolves nothing, seawater some, fresh water most
+    Ran brine = run({"harvest", "--salt", "5000", "--area", "4ha", "--liquor", "brine"});
+    CHECK_THAT(brine.out, ContainsSubstring("washed away  0 t\n"));
+    CHECK_THAT(brine.out, ContainsSubstring("grade        food, 99.03 per cent sodium chloride, "
+                                            "washed\n"));
+    Ran sea = run({"harvest", "--salt", "5000", "--area", "4ha", "--liquor", "seawater"});
+    Ran fresh = run({"harvest", "--salt", "5000", "--area", "4ha", "--liquor", "fresh"});
+    CHECK(sea.out != brine.out);
+    CHECK(fresh.out != sea.out);
+    Ran j = run({"harvest", "--salt", "5000", "--area", "4ha", "--liquor", "seawater", "--ratio",
+                 "0.8", "--json"});
+    CHECK_THAT(j.out, ContainsSubstring("\"liquor\": \"seawater\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"wash_share\": 0.12"));
+    CHECK(run({"harvest", "--salt", "5000", "--area", "4ha", "--liquor", "milk"}).code ==
           bl::cli::usage);
 }
