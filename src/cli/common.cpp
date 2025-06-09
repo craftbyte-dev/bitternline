@@ -4,6 +4,7 @@
 #include <string>
 
 #include "bitternline/brine.hpp"
+#include "bitternline/climate.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/text.hpp"
@@ -34,6 +35,26 @@ Brine brine_at(double s, double celsius) {
 
 std::string mm(double metres, int places) {
     return std::isnan(metres) ? "" : text::fixed(1000 * metres, places);
+}
+
+svg::Chart month_chart(const std::string& title, const std::string& y_label) {
+    svg::Chart chart;
+    chart.title = title;
+    chart.y_label = y_label;
+    for (int m = 1; m <= 12; ++m) {
+        chart.x_names.emplace_back(climate::month_name(m));
+    }
+    return chart;
+}
+
+svg::Series month_series(const std::string& name, const std::array<double, 12>& values,
+                         std::size_t colour, bool bars) {
+    svg::Series s{name, {}, {}, svg::colour(colour), false, bars};
+    for (std::size_t i = 0; i < 12; ++i) {
+        s.x.push_back(static_cast<double>(i + 1));
+        s.y.push_back(values[i]);
+    }
+    return s;
 }
 
 void save(const std::string& path, const std::string& text) {

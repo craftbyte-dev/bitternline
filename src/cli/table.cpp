@@ -549,13 +549,14 @@ constexpr std::array<Command, 52> commands{{
      "floor within the tolerance. Exits 3 when any of the floor stands dry.",
      survey_command},
     {"temperature", "how warm a pond's brine runs, month by month",
-     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json]",
+     "CLIMATE [--strength STRENGTH] [--albedo SHARE] [--json] [--svg FILE]",
      "Finds, for each month's mean day, the temperature at which a pond of fresh water, or of "
      "brine\n"
      "at --strength, gives off by evaporation, by its own radiation and to the air all the energy "
      "it\n"
      "takes in from the sun and the sky. Gives it beside the air's temperature, with the sunlight\n"
-     "taken in and the heat carried off by evaporation and by the air.",
+     "taken in and the heat carried off by evaporation and by the air.\n"
+     "--svg draws the air's temperature and the brine's through the year.",
      temperature_command},
     {"units", "the units each kind of quantity may be written in", "[--json]",
      "Lists each kind of quantity the program reads, the units it may be written in, and the unit\n"

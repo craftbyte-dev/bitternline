@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <string>
 
@@ -31,20 +32,15 @@ int season_command(Args& args, Streams& io) {
                     : 1;
     season::Season s = season::of(c, aw, albedo);
     if (drawing) {
-        svg::Chart chart;
-        chart.title = "the drying season at " + (c.site.empty() ? words[0] : c.site);
-        chart.y_label = "mm in the month";
-        svg::Series e{"evaporation", {}, {}, svg::colour(2), false, true};
-        svg::Series r{"rain", {}, {}, svg::colour(0), false, true};
-        for (int m = 1; m <= 12; ++m) {
-            auto i = static_cast<std::size_t>(m - 1);
-            chart.x_names.emplace_back(climate::month_name(m));
-            e.x.push_back(m);
-            e.y.push_back(1000 * s.evaporation[i]);
-            r.x.push_back(m);
-            r.y.push_back(1000 * s.rain[i]);
+        svg::Chart chart = month_chart(
+            "the drying season at " + (c.site.empty() ? words[0] : c.site), "mm in the month");
+        std::array<double, 12> e{};
+        std::array<double, 12> r{};
+        for (std::size_t i = 0; i < 12; ++i) {
+            e[i] = 1000 * s.evaporation[i];
+            r[i] = 1000 * s.rain[i];
         }
-        chart.series = {e, r};
+        chart.series = {month_series("evaporation", e, 2, true), month_series("rain", r, 0, true)};
         save(*drawing, chart.str());
     }
     if (as_json) {
@@ -103,6 +99,7 @@ int temperature_command(Args& args, Streams& io) {
     auto strength = args.option("strength");
     double albedo = args.number("albedo").value_or(0.08);
     bool as_json = args.flag("json");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(albedo >= 0 && albedo < 1)) {
         throw UsageError("--albedo is a share from 0 up to 1");
@@ -114,9 +111,13 @@ int temperature_command(Args& args, Streams& io) {
     text::Table t({"month", "air C", "brine C", "warmer K", "sunlight MJ/m2", "evaporation MJ/m2",
                    "to the air MJ/m2"});
     json::Value months = json::Value::array();
+    std::array<double, 12> air_c{};
+    std::array<double, 12> brine_c{};
     for (int m = 1; m <= 12; ++m) {
         heat::Balance b = heat::equilibrium(c, m, aw, albedo);
         double air = c.months[static_cast<std::size_t>(m - 1)].temperature;
+        air_c[static_cast<std::size_t>(m - 1)] = air;
+        brine_c[static_cast<std::size_t>(m - 1)] = b.celsius;
         t.row({std::string(climate::month_name(m)), text::fixed(air, 1), text::fixed(b.celsius, 1),
                text::fixed(b.celsius - air, 1), text::fixed(b.solar, 1), text::fixed(b.latent, 1),
                text::fixed(b.sensible, 1)});
@@ -128,6 +129,13 @@ int temperature_command(Args& args, Streams& io) {
             .put("latent_mj_per_m2", b.latent)
             .put("sensible_mj_per_m2", b.sensible);
         months.add(r);
+    }
+    if (drawing) {
+        svg::Chart chart = month_chart(
+            "the air and a pond's brine at " + (c.site.empty() ? words[0] : c.site), "C");
+        chart.series = {month_series("air", air_c, 0, false),
+                        month_series("brine", brine_c, 1, false)};
+        save(*drawing, chart.str());
     }
     if (as_json) {
         json::Value v = document("temperature");

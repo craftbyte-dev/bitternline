@@ -15,6 +15,7 @@
 #include "bitternline/json.hpp"
 #include "bitternline/minerals.hpp"
 #include "bitternline/seawater.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/works.hpp"
 
 namespace bl::cli {
@@ -78,6 +79,13 @@ double percent(Args& args, std::string_view name, double fallback);
 
 /// Metres as whole millimetres, or nothing for a figure that is not a number.
 std::string mm(double metres, int places = 0);
+
+/// A chart of the twelve months, January first, with a title and a label up its side.
+svg::Chart month_chart(const std::string& title, const std::string& y_label);
+
+/// A series of twelve monthly figures for a month chart, as bars or as a line.
+svg::Series month_series(const std::string& name, const std::array<double, 12>& values,
+                         std::size_t colour, bool bars);
 
 /// Writes a file as given, an InputError naming it if it cannot be written.
 void save(const std::string& path, const std::string& text);

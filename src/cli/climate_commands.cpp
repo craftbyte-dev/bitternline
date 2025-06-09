@@ -1,3 +1,4 @@
+#include <array>
 #include <cmath>
 #include <string>
 
@@ -105,12 +106,8 @@ int penman_command(Args& args, Streams& io) {
         throw UsageError("--albedo is a share from 0 up to 1");
     }
     climate::Climate c = climate::load(words[0]);
-    svg::Chart chart;
-    chart.title = "evaporation and rain at " + (c.site.empty() ? words[0] : c.site);
-    chart.y_label = "mm in the month";
-    svg::Series evaporated{
-        strength ? "brine evaporation" : "evaporation", {}, {}, "#d9822b", false, true};
-    svg::Series rained{"rain", {}, {}, "#1f6f8b", false, true};
+    std::array<double, 12> evaporated{};
+    std::array<double, 12> rained{};
     double aw = 1;
     if (strength) {
         aw = activity::water_activity(brine_at(strength_word(*strength, "--strength"), 25));
@@ -138,11 +135,8 @@ int penman_command(Args& args, Streams& io) {
         double fresh_month = std::max(0.0, fresh.total) * days;
         double brine_month = std::max(0.0, brine.total) * days;
         double net = (strength ? brine_month : fresh_month) - mo.rain;
-        chart.x_names.emplace_back(climate::month_name(m));
-        evaporated.x.push_back(m);
-        evaporated.y.push_back(1000 * (strength ? brine_month : fresh_month));
-        rained.x.push_back(m);
-        rained.y.push_back(1000 * mo.rain);
+        evaporated[static_cast<std::size_t>(m - 1)] = 1000 * (strength ? brine_month : fresh_month);
+        rained[static_cast<std::size_t>(m - 1)] = 1000 * mo.rain;
         fresh_year += fresh_month;
         brine_year += brine_month;
         net_year += net;
@@ -179,7 +173,11 @@ int penman_command(Args& args, Streams& io) {
     total.push_back(mm(net_year));
     t.row(total);
     if (drawing) {
-        chart.series = {evaporated, rained};
+        svg::Chart chart = month_chart(
+            "evaporation and rain at " + (c.site.empty() ? words[0] : c.site), "mm in the month");
+        chart.series = {
+            month_series(strength ? "brine evaporation" : "evaporation", evaporated, 2, true),
+            month_series("rain", rained, 0, true)};
         save(*drawing, chart.str());
     }
     if (as_json) {

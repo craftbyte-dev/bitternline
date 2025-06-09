@@ -219,3 +219,16 @@ TEST_CASE("season, risk and compare draw their charts") {
         std::filesystem::remove(f);
     }
 }
+
+TEST_CASE("temperature draws the air and the brine through the year") {
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-warmth.svg").string();
+    CHECK(
+        run({"temperature", example("south-lagoon.csv"), "--strength", "27", "--svg", path}).code ==
+        bl::cli::ok);
+    std::ifstream in(path);
+    std::string drawing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK_THAT(drawing, ContainsSubstring(">brine</text>"));
+    CHECK_THAT(drawing, ContainsSubstring(">Jul</text>"));
+    in.close();
+    std::filesystem::remove(path);
+}
