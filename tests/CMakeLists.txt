@@ -59,6 +59,7 @@ add_executable(bitternline_tests
   sensitivity_test.cpp
   settling_test.cpp
   simulate_commands_test.cpp
+  simulate_properties_test.cpp
   simulate_test.cpp
   sluice_test.cpp
   survey_test.cpp
