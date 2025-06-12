@@ -4,6 +4,7 @@
 #include "bitternline/cli.hpp"
 #include "bitternline/levels.hpp"
 #include "bitternline/readings.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "commands.hpp"
 
@@ -15,6 +16,7 @@ int log_command(Args& args, Streams& io) {
     double falling = args.number("falling").value_or(0.3);
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!(falling > 0)) {
         throw UsageError("--falling is degrees Baume a day, more than nothing");
@@ -25,6 +27,24 @@ int log_command(Args& args, Streams& io) {
         w = works::load(*works_path);
     }
     std::vector<readings::Pond> ponds = readings::review(log, w ? &*w : nullptr, days, falling);
+    if (drawing) {
+        // each pond's strength day by day, the days counted from the log's first
+        svg::Chart chart;
+        chart.title = "the strengths read, corrected to 20 C";
+        chart.x_label = "days from " + log.front().date.str();
+        chart.y_label = "Be";
+        for (std::size_t i = 0; i < ponds.size(); ++i) {
+            svg::Series line{ponds[i].name, {}, {}, svg::colour(i), false, false};
+            for (const readings::Reading& r : log) {
+                if (text::lower(r.pond) == text::lower(ponds[i].name)) {
+                    line.x.push_back(static_cast<double>(date::between(log.front().date, r.date)));
+                    line.y.push_back(r.baume);
+                }
+            }
+            chart.series.push_back(line);
+        }
+        save(*drawing, chart.str());
+    }
     bool any = false;
     for (const readings::Pond& p : ponds) {
         any = any || !p.findings.empty();
@@ -82,6 +102,7 @@ int levels_command(Args& args, Streams& io) {
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     if (!works_path) {
         throw UsageError("give the --works file the ponds belong to");
@@ -89,6 +110,34 @@ int levels_command(Args& args, Streams& io) {
     works::Works w = works::load(*works_path);
     std::vector<levels::Level> log = levels::load(words[0]);
     std::vector<levels::Pond> ponds = levels::compare(log, w, works_climate(w, climate_path));
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "the levels read with the gates shut";
+        chart.x_label = "days from " + log.front().date.str();
+        chart.y_label = "mm over the floor";
+        for (std::size_t i = 0; i < ponds.size(); ++i) {
+            svg::Series line{ponds[i].pond->name, {}, {}, svg::colour(i), false, false};
+            for (const levels::Level& l : log) {
+                if (text::lower(l.pond) == text::lower(ponds[i].pond->name)) {
+                    line.x.push_back(static_cast<double>(date::between(log.front().date, l.date)));
+                    line.y.push_back(1000 * l.depth);
+                }
+            }
+            chart.series.push_back(line);
+            // Penman's fall from the first reading, dashed beside what was read
+            if (!line.x.empty()) {
+                svg::Series predicted{
+                    ponds[i].pond->name + " by Penman", {}, {}, svg::colour(i), true, false};
+                for (double day : {line.x.front(), line.x.back()}) {
+                    predicted.x.push_back(day);
+                    predicted.y.push_back(line.y.front() -
+                                          1000 * ponds[i].predicted * (day - line.x.front()));
+                }
+                chart.series.push_back(predicted);
+            }
+        }
+        save(*drawing, chart.str());
+    }
     if (as_json) {
         json::Value v = document("levels");
         json::Value list = json::Value::array();

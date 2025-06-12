@@ -269,13 +269,14 @@ constexpr std::array<Command, 52> commands{{
      "an hour, and the compound a day.",
      iodize_command},
     {"levels", "the evaporation a pond's falling level shows, beside Penman's",
-     "LEVELS --works FILE [--climate FILE] [--csv] [--json]",
+     "LEVELS --works FILE [--climate FILE] [--csv] [--json] [--svg FILE]",
      "Reads a log of staff gauge levels, columns date, pond and level mm, taken with the gates "
      "shut,\n"
      "and fits each pond's fall a day. Sets it beside what Penman's equation gives the pond's "
      "brine in\n"
      "the month most readings were taken, less the rain and with the seepage the works file gives\n"
-     "it, and gives the measured fall over the predicted one, to calibrate the evaporation by.",
+     "it, and gives the measured fall over the predicted one, to calibrate the evaporation by.\n"
+     "--svg draws each pond's readings day by day.",
      levels_command},
     {"lifts", "where brine runs down between ponds and where it must be pumped up",
      "WORKS [--climate FILE] [--efficiency PCT] [--csv] [--json]",
@@ -295,7 +296,7 @@ constexpr std::array<Command, 52> commands{{
      "conductivity. With --area, gives the clay to bring in.",
      liner_command},
     {"log", "a log of hydrometer readings, corrected and checked pond by pond",
-     "READINGS [--works FILE] [--days N] [--falling BE] [--csv] [--json]",
+     "READINGS [--works FILE] [--days N] [--falling BE] [--csv] [--json] [--svg FILE]",
      "Reads a log of readings, each with its date, pond, what the hydrometer showed and the "
      "brine's\n"
      "temperature, and corrects each to 20 C. For each pond gives the last reading as read and as\n"
@@ -304,7 +305,8 @@ constexpr std::array<Command, 52> commands{{
      "works\n"
      "file gives them; a pond weakening by more than --falling degrees a day, 0.3 unless given, "
      "is\n"
-     "named too. Exits 3 when anything is named.",
+     "named too. Exits 3 when anything is named.\n"
+     "--svg draws each pond's readings day by day.",
      log_command},
     {"minerals", "where each mineral starts to come out of evaporating seawater",
      "[--at TEMP] [--intake STRENGTH] [--zones [--cuts IN-OUT-END]] [--json]",

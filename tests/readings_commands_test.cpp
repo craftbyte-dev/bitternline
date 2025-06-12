@@ -1,3 +1,6 @@
+#include <filesystem>
+#include <fstream>
+
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
@@ -51,4 +54,26 @@ TEST_CASE("log refuses what it cannot read") {
           bl::cli::usage);
     CHECK(run({"log", "no-such-log.csv"}).code == bl::cli::failed);
     CHECK(run({"log", example("south-lagoon.csv")}).code == bl::cli::failed);
+}
+
+TEST_CASE("log and levels draw what was read") {
+    auto dir = std::filesystem::temp_directory_path();
+    auto read = [](const std::string& path) {
+        std::ifstream in(path);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    std::string a = (dir / "bitternline-log.svg").string();
+    Ran r = run({"log", example("south-lagoon-readings.csv"), "--svg", a});
+    CHECK(r.code == bl::cli::findings);
+    CHECK_THAT(read(a), ContainsSubstring("days from 2025-06-01"));
+    CHECK_THAT(read(a), ContainsSubstring(">P3</text>"));
+    std::string b = (dir / "bitternline-levels.svg").string();
+    Ran l = run({"levels", example("south-lagoon-levels.csv"), "--works",
+                 example("south-lagoon.ini"), "--svg", b});
+    CHECK(l.code == bl::cli::ok);
+    CHECK_THAT(read(b), ContainsSubstring("the levels read with the gates shut"));
+    CHECK_THAT(read(b), ContainsSubstring(">C1</text>"));
+    CHECK_THAT(read(b), ContainsSubstring(">C1 by Penman</text>"));
+    std::filesystem::remove(a);
+    std::filesystem::remove(b);
 }
