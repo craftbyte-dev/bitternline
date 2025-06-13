@@ -366,8 +366,9 @@ constexpr std::array<Command, 52> commands{{
      "--tree draws the train as a tree of what feeds what, with each pond's note.",
      ponds_command},
     {"pump", "the head, power and energy to pump seawater or brine",
-     "--flow FLOW --lift LEN --length LEN --diameter LEN [--roughness LEN] [--minor K] [--strength "
-     "STRENGTH] [--at TEMP] [--efficiency PCT] [--volume VOLUME] [--price PER_KWH] [--json]",
+     "(--flow FLOW | --shutoff LEN --rated FLOW:HEAD) --lift LEN --length LEN --diameter LEN "
+     "[--roughness LEN] [--minor K] [--strength STRENGTH] [--at TEMP] [--efficiency PCT] [--volume "
+     "VOLUME] [--price PER_KWH] [--json]",
      "Works out the head a pump must give to move --flow, cubic metres an hour unless given, up\n"
      "--lift and along a pipe --length long of --diameter bore and wall --roughness, 0.05 mm "
      "unless\n"
@@ -376,7 +377,9 @@ constexpr std::array<Command, 52> commands{{
      "at\n"
      "the motor at --efficiency per cent, 70 unless given. --volume, the water pumped in a year, "
      "gives\n"
-     "the year's energy, and --price its cost.",
+     "the year's energy, and --price its cost.\n"
+     "--shutoff and --rated, a pump's head with its valve shut and one point of its curve, find\n"
+     "the flow it gives in this pipe in place of --flow.",
      pump_command},
     {"purity", "the make up of salt as lifted from a crystallizer",
      "[--crystallize BE-BE] [--porosity SHARE] [--retained PCT] [--insoluble PCT] [--at TEMP] "

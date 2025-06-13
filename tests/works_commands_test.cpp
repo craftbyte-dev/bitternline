@@ -164,6 +164,7 @@ TEST_CASE("pump a year's seawater into the intake") {
     CHECK(r.code == bl::cli::ok);
     CHECK(r.out ==
           "brine            3.5 Be (1.0248 sg, 35.2 g/kg)\n"
+          "flow             900 m3 an hour\n"
           "velocity         1.99 m/s, Reynolds number 845847\n"
           "friction factor  0.0140\n"
           "head             5.63 m: 2.50 lift, 2.13 pipe, 1.01 fittings\n"
@@ -314,4 +315,24 @@ TEST_CASE("capacity running only in the drying season") {
     CHECK(none.code == bl::cli::failed);
     CHECK_THAT(none.err, ContainsSubstring("no month dries a crystallizer here"));
     std::filesystem::remove(fog);
+}
+
+TEST_CASE("pump at the point its curve meets the pipe's") {
+    Ran r = run({"pump", "--shutoff", "9", "--rated", "900:6", "--lift", "2.5", "--length", "300",
+                 "--diameter", "400mm"});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("flow             927 m3 an hour, where the pump's curve "
+                                        "meets the pipe's\n"));
+    CHECK_THAT(run({"pump", "--shutoff", "9", "--rated", "900:6", "--lift", "2.5", "--length",
+                    "300", "--diameter", "400mm", "--json"})
+                   .out,
+               ContainsSubstring("\"operating_point\": true"));
+    CHECK(run({"pump", "--shutoff", "9", "--lift", "2.5", "--length", "300", "--diameter", "0.4"})
+              .code == bl::cli::usage);
+    CHECK(run({"pump", "--shutoff", "9", "--rated", "900", "--lift", "2.5", "--length", "300",
+               "--diameter", "0.4"})
+              .code == bl::cli::usage);
+    CHECK(run({"pump", "--shutoff", "2", "--rated", "900:1", "--lift", "2.5", "--length", "300",
+               "--diameter", "0.4"})
+              .code == bl::cli::failed);
 }

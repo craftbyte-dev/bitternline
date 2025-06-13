@@ -236,6 +236,7 @@ jobs:
           expect 2 $bin explain tides
           $bin sluice --gate 0.25m2 --drop 0.2 --from 40ha --to 20ha --json > out/sluice.json
           $bin pump --flow 50l/s --lift 1 --length 120 --diameter 250mm --strength 25 --json > out/pump.json
+          $bin pump --shutoff 9 --rated 900:6 --lift 2.5 --length 300 --diameter 400mm
           $bin freeboard --works examples/south-lagoon.ini --wind 18 --json > out/freeboard.json
           $bin bittern 32 --to 36.5 --json > out/bittern.json
           expect 3 $bin log examples/south-lagoon-readings.csv --works examples/south-lagoon.ini

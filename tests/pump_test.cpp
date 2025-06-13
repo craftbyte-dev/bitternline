@@ -60,3 +60,25 @@ TEST_CASE("duties a pump cannot have") {
     d.roughness = -1;
     CHECK_THROWS_AS(pm::work(d), bl::DesignError);
 }
+
+TEST_CASE("where a pump's curve meets its pipe's") {
+    pm::Curve c{9, 0.25, 6};
+    CHECK_THAT(c.head(0), WithinAbs(9, 1e-12));
+    CHECK_THAT(c.head(0.25), WithinAbs(6, 1e-12));
+    pm::Duty pipe{0, 2.5, 300, 0.4};
+    double q = 0;
+    pm::Result r = pm::operating_point(pipe, c, q);
+    // the pump gives what the pipe asks at that flow
+    CHECK_THAT(r.head, WithinAbs(c.head(q), 1e-6));
+    CHECK(q > 0.2);
+    CHECK(q < 0.35);
+    // a longer pipe passes less
+    pm::Duty longer = pipe;
+    longer.length = 900;
+    double q2 = 0;
+    pm::operating_point(longer, c, q2);
+    CHECK(q2 < q);
+    CHECK_THROWS_WITH(pm::operating_point(pipe, {2, 0.25, 1}, q),
+                      ContainsSubstring("moves nothing"));
+    CHECK_THROWS_AS(pm::operating_point(pipe, {5, 0.25, 6}, q), bl::DesignError);
+}

@@ -44,6 +44,23 @@ double friction_factor(double reynolds, double relative_roughness);
 /// more than nothing, or a lift below nothing.
 Result work(const Duty& d);
 
+/// A pump's curve, its head falling away as its flow rises: H = shutoff - k Q squared, through
+/// one rated point.
+struct Curve {
+    /// The head with the valve shut, metres, and a rated flow, m3/s, at a rated head, metres.
+    double shutoff;
+    double rated_flow;
+    double rated_head;
+
+    /// The head the pump gives at a flow, metres.
+    double head(double flow) const;
+};
+
+/// Where a pump's curve meets the pipe's: the flow, m3/s, at which the head the pump gives is the
+/// head the lift, the pipe and its fittings ask, and the duty there. The duty's flow is ignored.
+/// Throws DesignError when the curve is not falling or the pump cannot lift the brine at all.
+Result operating_point(const Duty& pipe, const Curve& curve, double& flow);
+
 /// The energy, joules, to pump a volume, cubic metres, at a duty's head and efficiency.
 double energy(const Duty& d, double volume);
 

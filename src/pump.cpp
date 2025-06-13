@@ -50,6 +50,40 @@ Result work(const Duty& d) {
     return r;
 }
 
+double Curve::head(double flow) const {
+    double k = (shutoff - rated_head) / (rated_flow * rated_flow);
+    return shutoff - k * flow * flow;
+}
+
+Result operating_point(const Duty& pipe, const Curve& curve, double& flow) {
+    if (!(curve.shutoff > curve.rated_head && curve.rated_head > 0 && curve.rated_flow > 0)) {
+        throw DesignError("a pump's curve falls from its shutoff head through its rated point");
+    }
+    if (!(curve.shutoff > pipe.lift)) {
+        throw DesignError("the pump's shutoff head is no more than the lift, so it moves nothing");
+    }
+    // the curve falls and the pipe's rises with the flow, so halving finds where they meet
+    double k = (curve.shutoff - curve.rated_head) / (curve.rated_flow * curve.rated_flow);
+    double lo = 0;
+    double hi = std::sqrt(curve.shutoff / k);
+    auto asked = [&](double q) {
+        Duty d = pipe;
+        d.flow = q;
+        return work(d).head;
+    };
+    for (int i = 0; i < 100; ++i) {
+        double mid = (lo + hi) / 2;
+        if (mid <= 0) {
+            break;
+        }
+        (curve.head(mid) > asked(mid) ? lo : hi) = mid;
+    }
+    flow = (lo + hi) / 2;
+    Duty d = pipe;
+    d.flow = flow;
+    return work(d);
+}
+
 double energy(const Duty& d, double volume) {
     Result r = work(d);
     return r.drawn * volume / d.flow;

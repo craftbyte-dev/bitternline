@@ -1,4 +1,5 @@
 #include <cmath>
+#include <optional>
 #include <string>
 
 #include "bitternline/brine.hpp"
@@ -114,8 +115,28 @@ int pump_command(Args& args, Streams& io) {
     auto efficiency = args.number("efficiency");
     auto volume = args.quantity("volume", units::Kind::volume);
     auto price = args.number("price");
+    auto shutoff = args.quantity("shutoff", units::Kind::length);
+    auto rated = args.option("rated");
     bool as_json = args.flag("json");
     args.finish(0, 0);
+    std::optional<pump::Curve> curve;
+    if (shutoff || rated) {
+        if (!shutoff || !rated || flow) {
+            throw UsageError(
+                "give a pump's --shutoff head and --rated FLOW:HEAD in place of --flow");
+        }
+        auto colon = rated->find(':');
+        if (colon == std::string::npos) {
+            throw UsageError("--rated is a flow and a head, as 900:6, not " + *rated);
+        }
+        try {
+            curve = pump::Curve{*shutoff, units::parse(rated->substr(0, colon), units::Kind::flow),
+                                units::parse(rated->substr(colon + 1), units::Kind::length)};
+        } catch (const InputError& e) {
+            throw UsageError("--rated: " + e.detail());
+        }
+        flow = 1.0;  // stands in until the operating point is found
+    }
     if (!flow || !lift || !length || !diameter) {
         throw UsageError("give the --flow, the --lift, and the pipe's --length and --diameter");
     }
@@ -127,11 +148,19 @@ int pump_command(Args& args, Streams& io) {
     d.length = *length;
     d.diameter = *diameter;
     d.efficiency = efficiency.value_or(70) / 100;
-    pump::Result r = pump::work(d);
+    pump::Result r{};
+    if (curve) {
+        double q = 0;
+        r = pump::operating_point(d, *curve, q);
+        d.flow = q;
+    } else {
+        r = pump::work(d);
+    }
     double kwh = volume ? pump::energy(d, *volume) / 3.6e6 : 0;
     if (as_json) {
         json::Value v = document("pump");
         v.put("flow_m3_per_h", d.flow * 3600)
+            .put("operating_point", curve.has_value())
             .put("velocity_m_per_s", r.velocity)
             .put("reynolds", r.reynolds)
             .put("friction_factor", r.friction)
@@ -151,6 +180,8 @@ int pump_command(Args& args, Streams& io) {
     }
     std::vector<std::pair<std::string, std::string>> rows{
         {"brine", brine::show_strength(d.salinity)},
+        {"flow", text::fixed(d.flow * 3600, 0) + " m3 an hour" +
+                     (curve ? std::string(", where the pump's curve meets the pipe's") : "")},
         {"velocity",
          text::fixed(r.velocity, 2) + " m/s, Reynolds number " + text::fixed(r.reynolds, 0)},
         {"friction factor", text::fixed(r.friction, 4)},
