@@ -107,3 +107,18 @@ TEST_CASE("check of a faulty works, as text and as a document") {
     std::filesystem::remove(path);
     CHECK(testing::run({"check"}).code == bl::cli::usage);
 }
+
+TEST_CASE("what the climate adds to the review") {
+    wk::Works w = wk::load(testing::example("south-lagoon.ini"));
+    auto here = ck::review(w, bl::climate::load(w.climate));
+    // the example's leaking intake holds it back, and its small bittern pond spills
+    CHECK(says(here, "I1", "holds the whole works back"));
+    CHECK(says(here, "", "the rest spills to the sea"));
+    auto monsoon = ck::review(w, bl::climate::load(testing::example("monsoon-flats.csv")));
+    CHECK(says(monsoon, "C1", "dries less than the rain wets it"));
+    testing::Ran r = testing::run({"check", testing::example("south-lagoon.ini"), "--weather"});
+    CHECK(r.code == bl::cli::findings);
+    CHECK_THAT(r.out, ContainsSubstring("pond I1 holds the whole works back"));
+    testing::Ran plain = testing::run({"check", testing::example("south-lagoon.ini")});
+    CHECK(plain.code == bl::cli::ok);
+}

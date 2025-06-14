@@ -86,7 +86,8 @@ constexpr std::array<Command, 52> commands{{
      "the\n"
      "kilograms for each tonne of salt stacked.",
      carbon_command},
-    {"check", "a works file reviewed for what will hurt it", "WORKS [--json]",
+    {"check", "a works file reviewed for what will hurt it",
+     "WORKS [--weather | --climate FILE] [--json]",
      "Reviews the ponds of a works file and names anything a salt maker should look at:\n"
      "concentrators passing brine on past the strength salt starts at, crystallizers fed brine "
      "too\n"
@@ -97,7 +98,10 @@ constexpr std::array<Command, 52> commands{{
      "back to an earlier stage, ponds nothing feeds that are not intakes, a bittern pond no\n"
      "crystallizer lets into, and bittern let to the sea while a bittern pond stands idle. Exits "
      "3\n"
-     "when it names anything.",
+     "when it names anything.\n"
+     "--weather adds what the works file's climate says, or --climate another's: a crystallizer\n"
+     "the rain outweighs, a drying season under four months, a bittern pond too small for its\n"
+     "bittern, and an intake pond that holds the works back.",
      check_command},
     {"climate", "a site's climate month by month", "FILE [--json]",
      "Reads a climate table and shows each month's temperature, humidity, wind, sunshine or\n"

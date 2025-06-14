@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 
+#include "bitternline/climate.hpp"
 #include "bitternline/works.hpp"
 
 namespace bl::check {
@@ -19,5 +20,10 @@ struct Finding {
 /// their stage, high seepage, a crystallizer area out of proportion, no crystallizer at all, and
 /// brine run back from a later stage to an earlier one.
 std::vector<Finding> review(const works::Works& w);
+
+/// The same, with what the site's climate adds: a crystallizer whose brine the rain outweighs
+/// over the year, a drying season of fewer than four months, a bittern pond too small to dry the
+/// bittern it is sent, and an intake pond that holds the whole works back.
+std::vector<Finding> review(const works::Works& w, const climate::Climate& c);
 
 }  // namespace bl::check

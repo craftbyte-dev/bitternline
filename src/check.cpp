@@ -2,8 +2,12 @@
 
 #include <algorithm>
 
+#include "bitternline/activity.hpp"
 #include "bitternline/brine.hpp"
+#include "bitternline/capacity.hpp"
+#include "bitternline/design.hpp"
 #include "bitternline/path.hpp"
+#include "bitternline/season.hpp"
 #include "bitternline/text.hpp"
 
 namespace bl::check {
@@ -130,6 +134,57 @@ std::vector<Finding> review(const works::Works& w) {
             out.push_back({"", "crystallizers are " + text::fixed(100 * share, 1) +
                                    " per cent of the works; most works keep them between 5 "
                                    "and 20"});
+        }
+    }
+    return out;
+}
+
+std::vector<Finding> review(const works::Works& w, const climate::Climate& c) {
+    std::vector<Finding> out = review(w);
+    using works::Stage;
+    path::Options po{25, w.intake};
+    double crystal = activity::water_activity(path::brine_at(brine::from_baume(27), po));
+    for (const works::Pond& p : w.ponds) {
+        if (p.stage == Stage::crystallizer && design::net_evaporation(c, crystal) <= 0) {
+            out.push_back({p.name, "dries less than the rain wets it over the year"});
+        }
+    }
+    season::Season s = season::of(c, crystal);
+    if (s.months > 0 && s.months < 4) {
+        out.push_back(
+            {"", "only " + std::to_string(s.months) + " months dry a crystallizer's brine here"});
+    }
+    if (w.area(Stage::crystallizer) > 0) {
+        capacity::Capacity cap = capacity::of(w, c);
+        if (cap.narrow_from <= brine::baume(brine::gravity20(w.intake)) + 1e-6) {
+            for (const works::Pond& p : w.ponds) {
+                if (p.stage == Stage::intake) {
+                    out.push_back({p.name,
+                                   "holds the whole works back; a larger intake would "
+                                   "let it make more salt"});
+                }
+            }
+        }
+        // the bittern sent to each bittern pond against what the sun can take from it
+        double c_out = 0;
+        for (const works::Pond& p : w.ponds) {
+            if (p.stage == Stage::crystallizer) {
+                c_out = std::max(c_out, p.out);
+            }
+        }
+        double bittern = path::evaporate({c_out}, po).back().volume * cap.seawater;
+        double room = 0;
+        for (const works::Pond& p : w.ponds) {
+            if (p.stage == Stage::bittern) {
+                double aw = activity::water_activity(
+                    path::brine_at(brine::from_baume((p.in + p.out) / 2), po));
+                room += std::max(0.0, design::net_evaporation(c, aw)) * p.area;
+            }
+        }
+        if (room > 0 && room < 0.5 * bittern) {
+            out.push_back({"", "has bittern ponds that dry only " + text::fixed(room, 0) +
+                                   " of the " + text::fixed(bittern, 0) +
+                                   " m3 of bittern a year; the rest spills to the sea"});
         }
     }
     return out;

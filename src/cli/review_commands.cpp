@@ -20,9 +20,13 @@ namespace bl::cli {
 
 int check_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
+    bool weather = args.flag("weather");
+    auto climate_path = args.option("climate");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
-    std::vector<check::Finding> found = check::review(w);
+    std::vector<check::Finding> found = weather || climate_path
+                                            ? check::review(w, works_climate(w, climate_path))
+                                            : check::review(w);
     std::string name = w.name.empty() ? words[0] : w.name;
     if (as_json) {
         json::Value v = document("check");
