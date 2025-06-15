@@ -134,6 +134,8 @@ jobs:
           $bin ponds examples/south-lagoon.ini
           $bin ponds examples/south-lagoon.ini --json > out/ponds.json
           $bin ponds examples/south-lagoon.ini --tree
+          $bin ponds examples/south-lagoon.ini --svg out/works.svg
+          $bin ponds examples/delta-flats.ini --svg out/delta.svg
           $bin capacity examples/south-lagoon.ini
           $bin capacity examples/south-lagoon.ini --json > out/capacity.json
           $bin capacity examples/south-lagoon.ini --svg out/capacity.svg

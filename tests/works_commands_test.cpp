@@ -336,3 +336,21 @@ TEST_CASE("pump at the point its curve meets the pipe's") {
                "--diameter", "0.4"})
               .code == bl::cli::failed);
 }
+
+TEST_CASE("ponds draws the works as boxes and arrows") {
+    auto path = (std::filesystem::temp_directory_path() / "bitternline-works.svg").string();
+    Ran r = run({"ponds", example("south-lagoon.ini"), "--svg", path});
+    CHECK(r.code == bl::cli::ok);
+    std::ifstream in(path);
+    std::string drawing((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    CHECK_THAT(drawing, ContainsSubstring(">south lagoon saltworks</text>"));
+    CHECK_THAT(drawing, ContainsSubstring(">crystallizer 9.0 ha</text>"));
+    std::size_t arrows = 0;
+    for (std::size_t at = drawing.find("<line"); at != std::string::npos;
+         at = drawing.find("<line", at + 1)) {
+        ++arrows;
+    }
+    CHECK(arrows == 10);
+    in.close();
+    std::filesystem::remove(path);
+}

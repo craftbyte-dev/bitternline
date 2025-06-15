@@ -237,4 +237,55 @@ std::string Chart::str() const {
     return out + "</svg>\n";
 }
 
+std::string Diagram::str() const {
+    if (boxes.empty()) {
+        throw InputError("a diagram needs a box to draw");
+    }
+    constexpr double box_w = 120;
+    constexpr double box_h = 44;
+    constexpr double gap_x = 50;
+    constexpr double gap_y = 22;
+    constexpr double margin = 30;
+    int columns = 0;
+    int rows = 0;
+    for (const Box& b : boxes) {
+        columns = std::max(columns, b.column + 1);
+        rows = std::max(rows, b.row + 1);
+    }
+    double w = 2 * margin + columns * box_w + (columns - 1) * gap_x;
+    double h = 2 * margin + 30 + rows * box_h + (rows - 1) * gap_y;
+    auto x_of = [&](const Box& b) { return margin + b.column * (box_w + gap_x); };
+    auto y_of = [&](const Box& b) { return margin + 30 + b.row * (box_h + gap_y); };
+    std::string out = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" + num(w) +
+                      "\" height=\"" + num(h) + "\" viewBox=\"0 0 " + num(w) + " " + num(h) +
+                      "\" font-family=\"sans-serif\" font-size=\"12\">\n";
+    out +=
+        "<defs><marker id=\"head\" markerWidth=\"8\" markerHeight=\"8\" refX=\"7\" "
+        "refY=\"4\" orient=\"auto\"><path d=\"M0,0 L8,4 L0,8 z\" fill=\"#555\"/>"
+        "</marker></defs>\n";
+    out += "<rect width=\"" + num(w) + "\" height=\"" + num(h) + "\" fill=\"white\"/>\n";
+    out +=
+        "<text x=\"" + num(margin) + "\" y=\"24\" font-size=\"15\">" + escape(title) + "</text>\n";
+    for (const auto& [from, to] : arrows) {
+        if (from >= boxes.size() || to >= boxes.size()) {
+            throw InputError("an arrow runs to a box the diagram does not have");
+        }
+        const Box& a = boxes[from];
+        const Box& b = boxes[to];
+        out += "<line x1=\"" + num(x_of(a) + box_w) + "\" y1=\"" + num(y_of(a) + box_h / 2) +
+               "\" x2=\"" + num(x_of(b) - 2) + "\" y2=\"" + num(y_of(b) + box_h / 2) +
+               "\" stroke=\"#555\" marker-end=\"url(#head)\"/>\n";
+    }
+    for (const Box& b : boxes) {
+        out += "<rect x=\"" + num(x_of(b)) + "\" y=\"" + num(y_of(b)) + "\" width=\"" + num(box_w) +
+               "\" height=\"" + num(box_h) + "\" rx=\"6\" fill=\"" + escape(b.colour) +
+               "\" fill-opacity=\"0.15\" stroke=\"" + escape(b.colour) + "\"/>\n";
+        out += "<text x=\"" + num(x_of(b) + 8) + "\" y=\"" + num(y_of(b) + 18) +
+               "\" font-weight=\"bold\">" + escape(b.name) + "</text>\n";
+        out += "<text x=\"" + num(x_of(b) + 8) + "\" y=\"" + num(y_of(b) + 34) +
+               "\" font-size=\"10\">" + escape(b.note) + "</text>\n";
+    }
+    return out + "</svg>\n";
+}
+
 }  // namespace bl::svg

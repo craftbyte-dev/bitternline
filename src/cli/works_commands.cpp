@@ -1,4 +1,5 @@
 #include <array>
+#include <map>
 #include <string>
 
 #include "bitternline/activity.hpp"
@@ -50,12 +51,44 @@ int ponds_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
     bool as_tree = args.flag("tree");
+    auto drawing = args.option("svg");
     std::vector<std::string> words = args.finish(1, 1);
     works::Works w = works::load(words[0]);
     std::vector<const works::Pond*> train = w.train();
     if (as_tree) {
         io.out << works::tree(w);
         return ok;
+    }
+    if (drawing) {
+        // each pond in the column of the longest run of feeds that reaches it
+        std::map<const works::Pond*, int> column;
+        for (const works::Pond* p : train) {
+            column.emplace(p, 0);
+        }
+        for (const works::Pond* p : train) {
+            for (const std::string& f : p->feeds) {
+                const works::Pond* q = &w.pond(f);
+                column[q] = std::max(column[q], column[p] + 1);
+            }
+        }
+        svg::Diagram d;
+        d.title = w.name.empty() ? words[0] : w.name;
+        std::map<int, int> rows;
+        std::map<const works::Pond*, std::size_t> at;
+        for (const works::Pond* p : train) {
+            int c = column[p];
+            at[p] = d.boxes.size();
+            d.boxes.push_back({p->name,
+                               std::string(works::stage_name(p->stage)) + " " +
+                                   text::fixed(p->area / 1e4, 1) + " ha",
+                               c, rows[c]++, svg::colour(static_cast<std::size_t>(p->stage))});
+        }
+        for (const works::Pond* p : train) {
+            for (const std::string& f : p->feeds) {
+                d.arrows.push_back({at[p], at[&w.pond(f)]});
+            }
+        }
+        save(*drawing, d.str());
     }
     if (as_json) {
         json::Value v = document("ponds");

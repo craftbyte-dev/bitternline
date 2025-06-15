@@ -75,3 +75,22 @@ TEST_CASE("a palette of colours that goes round") {
     CHECK(sv::colour(10) == sv::colour(0));
     CHECK(sv::colour(1) != sv::colour(0));
 }
+
+TEST_CASE("boxes joined by arrows") {
+    sv::Diagram d;
+    d.title = "a train";
+    d.boxes = {{"A", "intake", 0, 0}, {"B", "crystallizer", 1, 0}, {"C", "crystallizer", 1, 1}};
+    d.arrows = {{0, 1}, {0, 2}};
+    std::string s = d.str();
+    CHECK_THAT(s, StartsWith("<svg xmlns"));
+    CHECK_THAT(s, ContainsSubstring(">crystallizer</text>"));
+    CHECK_THAT(s, ContainsSubstring("marker-end=\"url(#head)\""));
+    std::size_t lines = 0;
+    for (std::size_t at = s.find("<line"); at != std::string::npos; at = s.find("<line", at + 1)) {
+        ++lines;
+    }
+    CHECK(lines == 2);
+    d.arrows.push_back({0, 7});
+    CHECK_THROWS_AS(d.str(), bl::InputError);
+    CHECK_THROWS_AS(sv::Diagram{}.str(), bl::InputError);
+}

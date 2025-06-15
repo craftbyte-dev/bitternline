@@ -46,6 +46,28 @@ struct Chart {
     std::string str() const;
 };
 
+/// A box on a diagram, with a name and a line under it.
+struct Box {
+    std::string name;
+    std::string note;
+    /// Its column and row, counted from nothing at the top left.
+    int column;
+    int row;
+    std::string colour = "#1f6f8b";
+};
+
+/// Boxes joined by arrows, laid out in columns and rows, drawn as SVG.
+struct Diagram {
+    std::string title;
+    std::vector<Box> boxes;
+    /// Each arrow runs from one box to another, by their places in `boxes`.
+    std::vector<std::pair<std::size_t, std::size_t>> arrows;
+
+    /// The diagram as a whole SVG document, as large as its columns and rows need. Throws
+    /// InputError for an arrow to a box that is not there, or no boxes.
+    std::string str() const;
+};
+
 /// Round numbers from `low` to `high` to put ticks at: steps of 1, 2 or 5 times a power of ten,
 /// about `wanted` of them.
 std::vector<double> ticks(double low, double high, int wanted = 6);
