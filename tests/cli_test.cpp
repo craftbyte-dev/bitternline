@@ -66,6 +66,16 @@ TEST_CASE("units lists every kind") {
     CHECK_THAT(run({"units", "--json"}).out, ContainsSubstring("\"bare\": \"mm\""));
 }
 
+TEST_CASE("a mistyped option, help topic, pond or column is met with the nearest") {
+    Ran opt = run({"convert", "25", "--sclae", "rational"});
+    CHECK(opt.code == bl::cli::usage);
+    CHECK_THAT(opt.err, ContainsSubstring("no option --sclae; did you mean --scale?"));
+    Ran far = run({"convert", "25", "--zzzzzz"});
+    CHECK_THAT(far.err, ContainsSubstring("no option --zzzzzz\n"));
+    Ran help = run({"help", "harvset"});
+    CHECK_THAT(help.err, ContainsSubstring("no command harvset; did you mean harvest?"));
+}
+
 TEST_CASE("a mistyped command is named and the nearest offered") {
     Ran r = run({"convrt", "25"});
     CHECK(r.code == bl::cli::usage);

@@ -10,6 +10,7 @@ namespace bl::cli {
 
 std::optional<std::string> Args::option(std::string_view name) {
     std::string key = "--" + std::string(name);
+    asked_.push_back(key);
     for (std::size_t i = 0; i < words_.size(); ++i) {
         const std::string& w = words_[i];
         auto at = words_.begin() + static_cast<std::ptrdiff_t>(i);
@@ -71,6 +72,7 @@ std::optional<double> Args::quantity(std::string_view name, units::Kind kind) {
 
 bool Args::flag(std::string_view name) {
     std::string key = "--" + std::string(name);
+    asked_.push_back(key);
     for (std::size_t i = 0; i < words_.size(); ++i) {
         if (words_[i] == key) {
             words_.erase(words_.begin() + static_cast<std::ptrdiff_t>(i));
@@ -84,7 +86,8 @@ std::vector<std::string> Args::finish(std::size_t least, std::size_t most) {
     for (const auto& w : words_) {
         // a lone "-" is standard input and a negative number is a value
         if (w.size() > 1 && w[0] == '-' && !text::number(w)) {
-            throw UsageError("no option " + w);
+            auto near = text::nearest(w, asked_);
+            throw UsageError("no option " + w + (near ? "; did you mean " + *near + "?" : ""));
         }
     }
     if (words_.size() < least) {

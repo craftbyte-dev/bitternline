@@ -58,6 +58,10 @@ std::size_t Table::column(std::string_view name) const {
     for (const std::string& h : heading_) {
         list += (list.empty() ? "" : ", ") + h;
     }
+    if (auto near = text::nearest(want, heading_)) {
+        throw InputError("no column " + std::string(name) + "; the table has " + *near +
+                         ", which may be what was meant");
+    }
     throw InputError("no column " + std::string(name) + "; the columns are " + list);
 }
 

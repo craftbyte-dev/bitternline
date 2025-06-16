@@ -78,7 +78,9 @@ int wash_command(Args& args, Streams& io) {
     if (auto l = args.option("liquor")) {
         auto liquor = wash::liquor_named(*l);
         if (!liquor) {
-            throw UsageError("--liquor is brine, seawater or fresh, not " + *l);
+            auto near = text::nearest(*l, {"brine", "seawater", "fresh"});
+            throw UsageError("--liquor is brine, seawater or fresh, not " + *l +
+                             (near ? "; did you mean " + *near + "?" : std::string()));
         }
         o.liquor = *liquor;
     }

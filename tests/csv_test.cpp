@@ -48,6 +48,9 @@ TEST_CASE("what a table cannot hold") {
     CHECK_THROWS_WITH(t.number(1, 1), ContainsSubstring("not nothing"));
     CHECK_THROWS_WITH(t.column("area"),
                       ContainsSubstring("no column area; the columns are pond, depth"));
+
+    CHECK_THROWS_WITH(t.column("dpeth"),
+                      ContainsSubstring("no column dpeth; the table has depth, which may be"));
 }
 
 TEST_CASE("a file that is not there is named") {

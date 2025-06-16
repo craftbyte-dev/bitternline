@@ -253,3 +253,11 @@ TEST_CASE("harvest washed in a named liquor") {
     CHECK(run({"harvest", "--salt", "5000", "--area", "4ha", "--liquor", "milk"}).code ==
           bl::cli::usage);
 }
+
+TEST_CASE("a misspelt liquor is offered the nearest") {
+    Ran r = run({"wash", "--liquor", "seawatr"});
+    CHECK(r.code == bl::cli::usage);
+    CHECK_THAT(r.err, ContainsSubstring("not seawatr; did you mean seawater?"));
+    CHECK_THAT(run({"harvest", "--salt", "1", "--area", "1", "--liquor", "frsh"}).err,
+               ContainsSubstring("did you mean fresh?"));
+}

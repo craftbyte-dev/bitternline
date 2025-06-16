@@ -55,9 +55,12 @@ Pond read_pond(const ini::Section& s) {
     p.line = s.line();
     auto stage = stage_named(s.get("stage"));
     if (!stage) {
-        throw InputError(
-            "stage is intake, concentrator, crystallizer or bittern, not " + s.get("stage"),
-            s.line("stage"));
+        std::vector<std::string> names(stage_names.begin(), stage_names.end());
+        auto near = text::nearest(s.get("stage"), names);
+        throw InputError("stage is intake, concentrator, crystallizer or bittern, not " +
+                             s.get("stage") +
+                             (near ? "; did you mean " + *near + "?" : std::string()),
+                         s.line("stage"));
     }
     p.stage = *stage;
     p.area = quantity(s, "area", units::Kind::area);
@@ -295,7 +298,13 @@ Works parse(std::string_view text, const std::string& folder) {
                 }
             }
             if (!next) {
-                throw InputError("pond " + p.name + " feeds " + f + ", which is not a pond",
+                std::vector<std::string> names;
+                for (const Pond& q : w.ponds) {
+                    names.push_back(q.name);
+                }
+                auto near = text::nearest(f, names);
+                throw InputError("pond " + p.name + " feeds " + f + ", which is not a pond" +
+                                     (near ? "; did you mean " + *near + "?" : std::string()),
                                  p.line);
             }
             if (std::abs(next->in - p.out) > 0.5) {

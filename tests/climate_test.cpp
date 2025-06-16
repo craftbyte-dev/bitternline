@@ -184,3 +184,11 @@ TEST_CASE("what a climate table cannot say") {
     CHECK_THROWS_WITH(cl::load("no-such-climate.csv"),
                       ContainsSubstring("cannot read no-such-climate.csv"));
 }
+
+TEST_CASE("a misspelt month is offered the nearest, never taken as it") {
+    CHECK_THROWS_WITH(cl::parse(with("Sep,", "Septembr,")),
+                      ContainsSubstring("not Septembr; did you mean september?"));
+    // Juyl is as near June as July, so nothing is offered rather than a guess
+    CHECK_THROWS_WITH(cl::parse(with("Jul,", "Juyl,")),
+                      Catch::Matchers::EndsWith("its name, not Juyl"));
+}

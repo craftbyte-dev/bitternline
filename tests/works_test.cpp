@@ -131,8 +131,11 @@ TEST_CASE("what a works file cannot say") {
     CHECK_THAT(message(with("in = 12\n", "in = 14\n")),
                ContainsSubstring(
                    "line 23: pond P2 takes brine in at 14.0 Be but P1 passes it on at 12.0"));
-    CHECK_THAT(message(with("feeds = P2\n", "feeds = P9\n")),
-               ContainsSubstring("pond P1 feeds P9, which is not a pond"));
+    // P9 is as near P1 as P2, so nothing is offered rather than a guess
+    CHECK(message(with("feeds = P2\n", "feeds = P9\n")) ==
+          "line 14: pond P1 feeds P9, which is not a pond");
+    CHECK_THAT(message(with("feeds = P2\n", "feeds = P22\n")),
+               ContainsSubstring("feeds P22, which is not a pond; did you mean P2?"));
     CHECK_THAT(message(with("feeds = C1, C2\n", "feeds = C1, , C2\n")),
                ContainsSubstring("feeds is a list of pond names"));
     CHECK_THAT(message(with("seepage = 1.5mm/d", "seepage = 80mm")),
@@ -201,4 +204,9 @@ TEST_CASE("brine that goes round in a loop") {
 TEST_CASE("a works file that is not there") {
     CHECK_THROWS_WITH(wk::load("no-such-works.ini"),
                       ContainsSubstring("cannot read no-such-works.ini"));
+}
+
+TEST_CASE("a misspelt stage is offered the nearest") {
+    CHECK_THAT(message(with("stage = concentrator\narea = 80", "stage = concentrater\narea = 80")),
+               ContainsSubstring("not concentrater; did you mean concentrator?"));
 }

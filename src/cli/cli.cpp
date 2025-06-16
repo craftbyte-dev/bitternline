@@ -95,7 +95,11 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
         }
         const Command* c = find(words[1]);
         if (!c) {
-            err << "bitternline: no command " << words[1] << "\n";
+            err << "bitternline: no command " << words[1];
+            if (auto near = text::nearest(words[1], all_commands())) {
+                err << "; did you mean " << *near << "?";
+            }
+            err << "\n";
             return usage;
         }
         help(*c, out);

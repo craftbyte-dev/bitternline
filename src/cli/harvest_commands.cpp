@@ -35,7 +35,9 @@ int harvest_command(Args& args, Streams& io) {
     if (liquor_word) {
         auto liquor = wash::liquor_named(*liquor_word);
         if (!liquor) {
-            throw UsageError("--liquor is brine, seawater or fresh, not " + *liquor_word);
+            auto near = text::nearest(*liquor_word, {"brine", "seawater", "fresh"});
+            throw UsageError("--liquor is brine, seawater or fresh, not " + *liquor_word +
+                             (near ? "; did you mean " + *near + "?" : std::string()));
         }
         washer = wash::Options{};
         washer->liquor = *liquor;

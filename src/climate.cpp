@@ -37,7 +37,12 @@ int month_of(const std::string& word, int line) {
             return static_cast<int>(i) + 1;
         }
     }
-    throw InputError("a month is 1 to 12 or its name, not " + word, line);
+    // a misspelt whole name is offered its month, never taken as it
+    std::vector<std::string> candidates(whole.begin(), whole.end());
+    auto near = text::nearest(w, candidates);
+    throw InputError("a month is 1 to 12 or its name, not " + word +
+                         (near ? "; did you mean " + *near + "?" : std::string()),
+                     line);
 }
 
 double within(double v, double lo, double hi, const char* what, int line) {

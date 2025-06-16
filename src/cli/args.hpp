@@ -43,6 +43,8 @@ class Args {
 
   private:
     std::vector<std::string> words_;
+    // every option the command asked for, so a mistyped one can be matched to its nearest
+    std::vector<std::string> asked_;
 };
 
 }  // namespace bl::cli
