@@ -83,6 +83,28 @@ int run(const std::vector<std::string>& words, std::istream& in, std::ostream& o
             overview(out);
             return ok;
         }
+        if (words[1] == "--json") {
+            // every command, its group, summary and usage, for other tools to read
+            json::Value v = document("commands");
+            json::Value list = json::Value::array();
+            for (const Group& g : group_table()) {
+                for (std::string_view n : g.names) {
+                    if (n.empty()) {
+                        continue;
+                    }
+                    const Command* c = find(n);
+                    json::Value r = json::Value::object();
+                    r.put("name", std::string(c->name))
+                        .put("group", std::string(g.title))
+                        .put("summary", std::string(c->summary))
+                        .put("usage", std::string(c->usage));
+                    list.add(r);
+                }
+            }
+            v.put("commands", list);
+            out << v.str();
+            return ok;
+        }
         if (words[1] == "--all") {
             // every command's help in the order the overview lists them
             bool first = true;

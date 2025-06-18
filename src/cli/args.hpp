@@ -38,8 +38,10 @@ class Args {
     /// Takes "--name" on its own.
     bool flag(std::string_view name);
 
-    /// The words left, at least `least` and at most `most` of them.
-    std::vector<std::string> finish(std::size_t least, std::size_t most);
+    /// The words left, at least `least` and at most `most` of them; `what` names the word asked
+    /// for when it is missing, as "the strength".
+    std::vector<std::string> finish(std::size_t least, std::size_t most,
+                                    std::string_view what = "the file");
 
   private:
     std::vector<std::string> words_;

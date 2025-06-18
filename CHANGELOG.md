@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.0
+
+- A works drawn as boxes and arrows, and as a tree of what feeds what, with notes on its ponds.
+- Charts of the drying season, each year of rain, the sites side by side, the log, the falling
+  levels, and the air and brine through the year, all month charts drawn by one helper.
+- The review adds what the site's climate says: a crystallizer the rain outweighs, a short
+  season, a bittern pond too small, and an intake that holds the works back.
+- A pump's operating point where its curve meets the pipe's; capacity over the drying season
+  only; a run's year started in any month, with a bay in the southern hemisphere.
+- The harvest washed in a named liquor, and the grade of the salt it stacks.
+- A mistyped option, pond, column, stage, month, liquor or command is met with the nearest name.
+- Every command and its options fuzzed, any train of ponds checked to keep its ions, help as a
+  document, and a bash completion script.
+
 ## 0.4.0
 
 - Every table command writes a spreadsheet with --csv; ponds and capacity too.

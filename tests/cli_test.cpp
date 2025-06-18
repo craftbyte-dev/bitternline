@@ -137,3 +137,43 @@ TEST_CASE("correct refuses what it cannot read") {
     // a reading past the scale's end is a word misread
     CHECK(run({"correct", "150", "--at", "20"}).code == bl::cli::usage);
 }
+
+TEST_CASE("help as a document, and a bash completion script") {
+    Ran j = run({"help", "--json"});
+    CHECK(j.code == bl::cli::ok);
+    CHECK_THAT(j.out, ContainsSubstring("\"kind\": \"commands\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"name\": \"harvest\",\n      \"group\": \"salt\""));
+    Ran c = run({"completion"});
+    CHECK(c.code == bl::cli::ok);
+    CHECK_THAT(c.out, StartsWith("# bash completion for bitternline"));
+    CHECK_THAT(c.out, ContainsSubstring("complete -F _bitternline bitternline\n"));
+    // every command is offered, and each one's own options
+    for (const std::string& name : bl::cli::all_commands()) {
+        CHECK_THAT(c.out, ContainsSubstring("        " + name + ") COMPREPLY="));
+    }
+    CHECK_THAT(c.out, ContainsSubstring("convert) COMPREPLY=($(compgen -W \"--at --scale --json "
+                                        "--help\""));
+    CHECK(run({"completion", "bash"}).out == c.out);
+    CHECK(run({"completion", "zsh"}).code == bl::cli::usage);
+}
+
+TEST_CASE("a missing word is named for what it is") {
+    CHECK_THAT(run({"convert"}).err, StartsWith("bitternline convert: give the strength\n"));
+    CHECK_THAT(run({"correct", "--at", "30"}).err,
+               StartsWith("bitternline correct: give the reading"));
+    CHECK_THAT(run({"ponds"}).err, StartsWith("bitternline ponds: give the file\n"));
+}
+
+TEST_CASE("every option a command takes is named in its usage") {
+    // a command that does not refuse --json or --csv as unknown takes it, so its usage says so
+    for (const std::string& name : bl::cli::all_commands()) {
+        Ran help = run({"help", name});
+        std::string usage = help.out.substr(0, help.out.find('\n'));
+        for (const char* option : {"--json", "--csv"}) {
+            Ran r = run({name, option});
+            bool refused = r.err.find(std::string("no option ") + option) != std::string::npos;
+            INFO(name << " " << option << ": " << r.err);
+            CHECK(refused == (usage.find(option) == std::string::npos));
+        }
+    }
+}

@@ -29,7 +29,7 @@ int convert_command(Args& args, Streams& io) {
     double at = args.quantity("at", units::Kind::temperature).value_or(20);
     brine::Scale scale = scale_option(args);
     bool as_json = args.flag("json");
-    std::vector<std::string> words = args.finish(1, 1);
+    std::vector<std::string> words = args.finish(1, 1, "the strength");
     double s = strength_word(words[0], "the strength");
     double g = brine::gravity20(s);
     if (as_json) {
@@ -147,7 +147,7 @@ int correct_command(Args& args, Streams& io) {
         }
         h.glass = *glass;
     }
-    std::vector<std::string> words = args.finish(1, 1);
+    std::vector<std::string> words = args.finish(1, 1, "the reading");
     if (!at) {
         throw UsageError("give the brine's temperature with --at");
     }

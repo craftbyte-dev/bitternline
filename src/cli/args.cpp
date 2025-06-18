@@ -82,7 +82,7 @@ bool Args::flag(std::string_view name) {
     return false;
 }
 
-std::vector<std::string> Args::finish(std::size_t least, std::size_t most) {
+std::vector<std::string> Args::finish(std::size_t least, std::size_t most, std::string_view what) {
     for (const auto& w : words_) {
         // a lone "-" is standard input and a negative number is a value
         if (w.size() > 1 && w[0] == '-' && !text::number(w)) {
@@ -91,7 +91,7 @@ std::vector<std::string> Args::finish(std::size_t least, std::size_t most) {
         }
     }
     if (words_.size() < least) {
-        throw UsageError(least == 1 ? "give the file" : "too few words");
+        throw UsageError(least == 1 ? "give " + std::string(what) : "too few words");
     }
     if (words_.size() > most) {
         throw UsageError("too many words: " + words_.back());

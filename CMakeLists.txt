@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 
 project(bitternline
-  VERSION 0.4.0
+  VERSION 0.5.0
   DESCRIPTION "Planning and running a solar saltworks"
   LANGUAGES CXX)
 

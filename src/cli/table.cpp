@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 52> commands{{
+constexpr std::array<Command, 53> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -118,6 +118,11 @@ constexpr std::array<Command, 52> commands{{
      "needs there to make --production of salt, 10000 t unless given, with its crystallizers and\n"
      "the salt a hectare of ponds gives. Shows each site in the order given.",
      compare_command},
+    {"completion", "a bash completion script for the program's commands and options", "[bash]",
+     "Prints a script that, sourced by bash, completes the program's commands and each command's\n"
+     "options, and file names where an option or word wants one, as: source <(bitternline "
+     "completion).",
+     completion_command},
     {"composition", "the ions of seawater, or of the brine it leaves at a strength",
      "[STRENGTH] [--at TEMP] [--json]",
      "Gives each ion's grams in a kilogram, its moles in a kilogram of water and its share of the\n"
@@ -128,7 +133,7 @@ constexpr std::array<Command, 52> commands{{
      "carbonate, gypsum and salt left behind.",
      composition_command},
     {"convert", "a brine's strength in every measure a saltworks uses",
-     "STRENGTH [--at TEMP] [--scale american|rational]",
+     "STRENGTH [--at TEMP] [--scale american|rational] [--json]",
      "Reads a strength as degrees Baume (25.7, or 25.7Be), a specific gravity (1.215sg), grams\n"
      "in a kilogram (272g/kg or 272ppt), grams in a litre (330g/L) or a density (1213kg/m3), and\n"
      "gives it in all of them. Grams in a litre and the density are at --at, 20 C unless given.\n"
@@ -603,7 +608,7 @@ constexpr std::array<Group, 9> groups{{
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
-    {"about", {"explain", "units", "", "", "", "", "", ""}},
+    {"about", {"explain", "units", "completion", "", "", "", "", ""}},
 }};
 
 }  // namespace

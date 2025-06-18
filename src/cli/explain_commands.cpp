@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cctype>
 #include <string>
 #include <vector>
 
@@ -71,6 +73,56 @@ int explain_command(Args& args, Streams& io) {
     for (std::size_t i = 0; i < chosen.size(); ++i) {
         io.out << (i ? "\n" : "") << chosen[i].title << "\n\n" << chosen[i].text << "\n";
     }
+    return ok;
+}
+
+int completion_command(Args& args, Streams& io) {
+    std::vector<std::string> words = args.finish(0, 1);
+    if (!words.empty() && words[0] != "bash") {
+        throw UsageError("only bash is written for, not " + words[0]);
+    }
+    std::string names;
+    for (const Command& c : command_table()) {
+        names += (names.empty() ? "" : " ") + std::string(c.name);
+    }
+    io.out << "# bash completion for bitternline; load it with: source <(bitternline completion)\n"
+           << "_bitternline() {\n"
+           << "    local cur=\"${COMP_WORDS[COMP_CWORD]}\"\n"
+           << "    if [ \"$COMP_CWORD\" -eq 1 ]; then\n"
+           << "        COMPREPLY=($(compgen -W \"help " << names << "\" -- \"$cur\"))\n"
+           << "        return\n"
+           << "    fi\n"
+           << "    case \"${COMP_WORDS[1]}\" in\n";
+    for (const Command& c : command_table()) {
+        // the options a command takes, as its usage names them, each once
+        std::vector<std::string> options;
+        std::string spelt(c.usage);
+        for (std::size_t at = spelt.find("--"); at != std::string::npos;
+             at = spelt.find("--", at + 2)) {
+            std::size_t end = at + 2;
+            while (end < spelt.size() &&
+                   (std::isalnum(static_cast<unsigned char>(spelt[end])) || spelt[end] == '-')) {
+                ++end;
+            }
+            std::string o = spelt.substr(at, end - at);
+            if (o.size() > 2 && std::find(options.begin(), options.end(), o) == options.end()) {
+                options.push_back(o);
+            }
+        }
+        options.emplace_back("--help");
+        std::string list;
+        for (const std::string& o : options) {
+            list += (list.empty() ? "" : " ") + o;
+        }
+        io.out << "        " << c.name << ") COMPREPLY=($(compgen -W \"" << list
+               << "\" -- \"$cur\")) ;;\n";
+    }
+    io.out << "    esac\n"
+           << "    if [ ${#COMPREPLY[@]} -eq 0 ]; then\n"
+           << "        COMPREPLY=($(compgen -f -- \"$cur\"))\n"
+           << "    fi\n"
+           << "}\n"
+           << "complete -F _bitternline bitternline\n";
     return ok;
 }
 

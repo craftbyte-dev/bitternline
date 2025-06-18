@@ -74,7 +74,7 @@ int rain_command(Args& args, Streams& io) {
     double crust = args.quantity("crust", units::Kind::length).value_or(0);
     double at = args.quantity("at", units::Kind::temperature).value_or(25);
     bool as_json = args.flag("json");
-    std::vector<std::string> words = args.finish(1, 1);
+    std::vector<std::string> words = args.finish(1, 1, "the strength");
     if (!depth || !rain) {
         throw UsageError("give the brine's --depth and the --rain that falls on it");
     }
@@ -154,7 +154,7 @@ int storm_command(Args& args, Streams& io) {
     std::string list = args.option("depths").value_or("10cm,15cm,20cm,25cm,30cm,40cm,50cm");
     double at = args.quantity("at", units::Kind::temperature).value_or(25);
     bool as_json = args.flag("json");
-    std::vector<std::string> words = args.finish(1, 1);
+    std::vector<std::string> words = args.finish(1, 1, "the strength");
     if (!rain || !crust) {
         throw UsageError("give the storm's --rain and the --crust the brine stands on");
     }

@@ -33,6 +33,8 @@ fetched for the tests.
 | | `activity` | how hard a brine holds its water, and when damp air stops it drying |
 | | `mix` | brines from several ponds poured together, and what they lay down |
 | | `rain` | what rain does to a pond's brine, and to the salt on its floor |
+| weathering it | `storm` | how deep to keep a crystallizer's brine against a storm |
+| | `settling` | the silt and clay an intake pond holds back |
 | weather | `climate` | a site's climate month by month |
 | | `penman` | a pond's evaporation month by month by Penman's equation |
 | | `season` | the months that dry a pond, and the longest run of them |
@@ -53,16 +55,21 @@ fetched for the tests.
 | | `grade` | the grades of salt a crystallizer's crop is fit for |
 | | `iodize` | the iodate or iodide to add, and the dosing to add it |
 | | `forecast` | the months a works' crystallizers will be harvested |
+| | `rotation` | the order and days a works' crystallizers are harvested in |
 | | `stack` | a stockpile of salt, the ground it takes and what rain carries off it |
 | | `compare` | sites set side by side for making salt |
 | | `scenario` | a site's climate changed, written as a new table |
 | building it | `liner` | the clay a pond's floor needs to hold its seepage down |
 | | `dikes` | the earth in the dikes of a works |
+| | `survey` | what a survey of a pond's floor says of working it |
 | | `lifts` | where brine runs down between ponds and where it must be pumped up |
 | | `cost` | what running a works costs in a year, and a tonne |
+| | `carbon` | the carbon dioxide a works puts into the air, a year and a tonne |
 | the bittern | `bittern` | what the bittern carries out, and what more evaporation lays down |
 | | `outfall` | the mixing bittern needs before it goes back to the sea |
+| | `byproducts` | what a works could draw off besides its salt |
 | the log | `log` | a log of hydrometer readings, corrected and checked pond by pond |
+| | `levels` | the evaporation a pond's falling level shows, beside Penman's |
 | | `check` | a works file reviewed for what will hurt it |
 | | `budget` | a year's water and salt balance for a works |
 | | `biology` | the life each pond's brine supports, and what it does for the works |
@@ -70,6 +77,7 @@ fetched for the tests.
 | | `report` | a works written up as a Markdown document |
 | | `explain` | short notes on the ideas the program rests on |
 | | `units` | the units each kind of quantity may be written in |
+| | `completion` | a bash completion script for the program's commands and options |
 
 `bitternline help COMMAND` says what each one does and takes. Most take `--json` for a document
 whose keys name their units, and the tables take `--csv`. The program exits 0 when done, 1 when

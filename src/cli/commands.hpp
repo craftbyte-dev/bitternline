@@ -106,6 +106,7 @@ int carbon_command(Args& args, Streams& io);
 int check_command(Args& args, Streams& io);
 int climate_command(Args& args, Streams& io);
 int compare_command(Args& args, Streams& io);
+int completion_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
 int correct_command(Args& args, Streams& io);
