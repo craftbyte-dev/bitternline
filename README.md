@@ -65,6 +65,7 @@ fetched for the tests.
 | | `lifts` | where brine runs down between ponds and where it must be pumped up |
 | | `cost` | what running a works costs in a year, and a tonne |
 | | `carbon` | the carbon dioxide a works puts into the air, a year and a tonne |
+| | `expand` | the ponds to enlarge to make more salt, and by how much |
 | the bittern | `bittern` | what the bittern carries out, and what more evaporation lays down |
 | | `outfall` | the mixing bittern needs before it goes back to the sea |
 | | `byproducts` | what a works could draw off besides its salt |

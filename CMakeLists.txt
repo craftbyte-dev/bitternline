@@ -35,6 +35,7 @@ add_library(bitternline_core
   src/evaporation.cpp
   src/freeboard.cpp
   src/grade.cpp
+  src/expand.cpp
   src/harvest.cpp
   src/heat.cpp
   src/ini.cpp

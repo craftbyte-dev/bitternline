@@ -114,6 +114,7 @@ int cost_command(Args& args, Streams& io);
 int design_command(Args& args, Streams& io);
 int dikes_command(Args& args, Streams& io);
 int evaporate_command(Args& args, Streams& io);
+int expand_command(Args& args, Streams& io);
 int explain_command(Args& args, Streams& io);
 int forecast_command(Args& args, Streams& io);
 int freeboard_command(Args& args, Streams& io);

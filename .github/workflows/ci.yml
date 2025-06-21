@@ -217,6 +217,8 @@ jobs:
           $bin survey examples/c1-survey.csv --area 9ha --depth 0.25 --json > out/survey.json
           $bin dikes examples/south-lagoon.ini --wind 15
           $bin lifts examples/south-lagoon.ini
+          $bin expand examples/south-lagoon.ini --to 45000
+          $bin expand examples/delta-flats.ini --to 80kt --json > out/expand.json
           $bin cost examples/south-lagoon.ini
           $bin carbon examples/south-lagoon.ini
           $bin carbon examples/delta-flats.ini --grid 0.2 --json > out/carbon.json

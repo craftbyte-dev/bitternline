@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 53> commands{{
+constexpr std::array<Command, 54> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -201,6 +201,14 @@ constexpr std::array<Command, 53> commands{{
      "left and the water gone against the strength.\n"
      "--ions gives instead each ion's grams in a kilogram of the brine at each strength.",
      evaporate_command},
+    {"expand", "the ponds to enlarge to make more salt, and by how much",
+     "WORKS --to MASS [--climate FILE] [--json]",
+     "Grows the works a step at a time, enlarging by a tenth every pond working in the band of\n"
+     "strengths that holds it back, until it makes --to, tonnes a year unless given, on its "
+     "climate.\n"
+     "Gives the hectares each pond gains, the works' area before and after, and the salt it then\n"
+     "makes.",
+     expand_command},
     {"explain", "short notes on the ideas the program rests on",
      "[TOPIC] [--all] [--search WORD] [--json]",
      "With no topic, lists the topics. With one, prints its note; --all prints every note in "
@@ -604,7 +612,7 @@ constexpr std::array<Group, 9> groups{{
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
-    {"building it", {"liner", "dikes", "survey", "lifts", "cost", "carbon", "", ""}},
+    {"building it", {"liner", "dikes", "survey", "lifts", "cost", "carbon", "expand", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},

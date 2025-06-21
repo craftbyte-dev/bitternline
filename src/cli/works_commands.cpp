@@ -11,6 +11,7 @@
 #include "bitternline/climate.hpp"
 #include "bitternline/cost.hpp"
 #include "bitternline/error.hpp"
+#include "bitternline/expand.hpp"
 #include "bitternline/harvest.hpp"
 #include "bitternline/path.hpp"
 #include "bitternline/report.hpp"
@@ -248,6 +249,55 @@ int capacity_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return short_of ? findings : ok;
+}
+
+int expand_command(Args& args, Streams& io) {
+    auto target = args.quantity("to", units::Kind::mass);
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (!target) {
+        throw UsageError("give the salt to grow the works --to, tonnes a year");
+    }
+    works::Works w = works::load(words[0]);
+    climate::Climate c = works_climate(w, climate_path);
+    double before = capacity::of(w, c).salt;
+    expand::Plan p = expand::to(w, c, *target);
+    if (as_json) {
+        json::Value v = document("expansion");
+        json::Value list = json::Value::array();
+        for (const auto& [name, added] : p.added) {
+            json::Value r = json::Value::object();
+            r.put("pond", name).put("added_ha", added / 1e4);
+            list.add(r);
+        }
+        v.put("works", w.name)
+            .put("salt_before_t", before / 1000)
+            .put("salt_after_t", p.salt / 1000)
+            .put("area_before_ha", w.total_area() / 1e4)
+            .put("area_after_ha", p.grown.total_area() / 1e4)
+            .put("ponds", list);
+        io.out << v.str();
+        return ok;
+    }
+    io.out << (w.name.empty() ? words[0] : w.name) << " grown from "
+           << text::fixed(before / 1000, 0) << " to " << text::fixed(p.salt / 1000, 0)
+           << " t a year\n\n";
+    if (p.added.empty()) {
+        io.out << "it makes that already; nothing needs enlarging\n";
+        return ok;
+    }
+    text::Table t({"pond", "added ha", "now ha"});
+    for (const works::Pond* pond : p.grown.train()) {
+        auto it = p.added.find(pond->name);
+        if (it != p.added.end()) {
+            t.row({pond->name, text::fixed(it->second / 1e4, 1), text::fixed(pond->area / 1e4, 1)});
+        }
+    }
+    io.out << t.str() << "\n";
+    facts(io.out, {{"the works", text::fixed(w.total_area() / 1e4, 1) + " ha now, " +
+                                     text::fixed(p.grown.total_area() / 1e4, 1) + " ha grown"}});
+    return ok;
 }
 
 }  // namespace bl::cli
