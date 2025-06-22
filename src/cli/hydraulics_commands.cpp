@@ -14,6 +14,7 @@
 #include "bitternline/sluice.hpp"
 #include "bitternline/survey.hpp"
 #include "bitternline/text.hpp"
+#include "bitternline/tide.hpp"
 #include "bitternline/units.hpp"
 #include "bitternline/works.hpp"
 #include "commands.hpp"
@@ -262,6 +263,82 @@ int sluice_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return ok;
+}
+
+int tide_command(Args& args, Streams& io) {
+    auto m2 = args.quantity("m2", units::Kind::length);
+    double s2 = args.quantity("s2", units::Kind::length).value_or(0);
+    double k1 = args.quantity("k1", units::Kind::length).value_or(0);
+    double o1 = args.quantity("o1", units::Kind::length).value_or(0);
+    double mean = args.quantity("mean", units::Kind::length).value_or(0);
+    auto sill = args.quantity("sill", units::Kind::length);
+    auto pond = args.quantity("pond", units::Kind::length);
+    auto gate = args.quantity("gate", units::Kind::area);
+    auto need = args.quantity("need", units::Kind::volume);
+    double days = args.number("days").value_or(29.53);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!m2 || !sill) {
+        throw UsageError("give the tide's --m2 amplitude and the gate's --sill");
+    }
+    if (!gate && !need) {
+        throw UsageError("give a --gate's opening or the seawater a day you --need");
+    }
+    tide::Tide t = tide::of(mean, *m2, s2, k1, o1);
+    double held = pond.value_or(*sill);
+    json::Value v = document("tide");
+    v.put("mean_m", mean).put("sill_m", *sill).put("pond_m", held).put("days", days);
+    std::vector<std::pair<std::string, std::string>> rows;
+    std::string parts;
+    for (const tide::Constituent& c : t.parts) {
+        parts += (parts.empty() ? "" : ", ") + c.name + " " + text::fixed(c.amplitude, 2) + " m";
+        v.put(c.name + "_m", c.amplitude);
+    }
+    rows.emplace_back("tide", parts + " about " + text::fixed(mean, 2) + " m");
+    rows.emplace_back("gate", "sill at " + text::fixed(*sill, 2) + " m, intake held at " +
+                                  text::fixed(held, 2) + " m");
+    bool short_of = false;
+    if (gate) {
+        tide::Intake r = tide::intake(t, *sill, held, *gate, days);
+        v.put("gate_m2", *gate)
+            .put("hours_open_mean", r.hours_mean)
+            .put("hours_open_least", r.hours_least)
+            .put("hours_open_most", r.hours_most)
+            .put("volume_mean_m3", r.volume_mean)
+            .put("volume_least_m3", r.volume_least)
+            .put("volume_most_m3", r.volume_most)
+            .put("highest_m", r.highest)
+            .put("lowest_m", r.lowest);
+        rows.emplace_back("sea", "from " + text::fixed(r.lowest, 2) + " to " +
+                                     text::fixed(r.highest, 2) + " m over " +
+                                     std::to_string(r.days) + " days");
+        rows.emplace_back("hours open", text::fixed(r.hours_mean, 1) + " a day, " +
+                                            text::fixed(r.hours_least, 1) + " at neaps, " +
+                                            text::fixed(r.hours_most, 1) + " at springs");
+        rows.emplace_back("let in", text::fixed(r.volume_mean, 0) + " m3 a day through " +
+                                        text::fixed(*gate, 2) + " m2, " +
+                                        text::fixed(r.volume_least, 0) + " on the least day");
+        short_of = need && r.volume_least < *need;
+    }
+    if (need) {
+        double area = tide::gate_for(t, *sill, held, *need, days);
+        v.put("need_m3", *need).put("gate_needed_m2", area);
+        if (!gate) {
+            v.put("gate_m2", area);
+        }
+        rows.emplace_back("to let in", text::fixed(*need, 0) + " m3 every day, an opening of " +
+                                           text::fixed(area, 2) + " m2");
+        if (short_of) {
+            rows.emplace_back("short", "the gate lets in too little on the neap days");
+        }
+        v.put("short", short_of);
+    }
+    if (as_json) {
+        io.out << v.str();
+    } else {
+        facts(io.out, rows);
+    }
+    return short_of ? findings : ok;
 }
 
 }  // namespace bl::cli

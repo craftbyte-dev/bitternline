@@ -63,6 +63,7 @@ add_executable(bitternline_tests
   simulate_properties_test.cpp
   simulate_test.cpp
   sluice_test.cpp
+  tide_test.cpp
   survey_test.cpp
   svg_test.cpp
   text_test.cpp

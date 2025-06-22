@@ -148,6 +148,7 @@ int stack_command(Args& args, Streams& io);
 int storm_command(Args& args, Streams& io);
 int survey_command(Args& args, Streams& io);
 int temperature_command(Args& args, Streams& io);
+int tide_command(Args& args, Streams& io);
 int units_command(Args& args, Streams& io);
 int wash_command(Args& args, Streams& io);
 

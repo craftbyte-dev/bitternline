@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 54> commands{{
+constexpr std::array<Command, 55> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -582,6 +582,18 @@ constexpr std::array<Command, 54> commands{{
      "taken in and the heat carried off by evaporation and by the air.\n"
      "--svg draws the air's temperature and the brine's through the year.",
      temperature_command},
+    {"tide", "the hours a day the tide lets seawater into the intake, and how much",
+     "--m2 M [--s2 M] [--k1 M] [--o1 M] [--mean M] --sill M [--pond M] (--gate AREA | --need "
+     "VOLUME) [--days N] [--json]",
+     "Runs a tide of the given amplitudes, metres, about --mean, metres above the works' datum, a\n"
+     "minute at a time for --days, a lunar month unless given, past a gate whose sill stands at\n"
+     "--sill into an intake held at --pond, the sill unless given. Seawater runs in while the sea\n"
+     "stands above both. Gives the hours open and the seawater a --gate lets in on the mean, "
+     "least\n"
+     "and most day; with --need, a day's seawater, the opening that lets it in on the least day, "
+     "and\n"
+     "reports a --gate that falls short of it.",
+     tide_command},
     {"units", "the units each kind of quantity may be written in", "[--json]",
      "Lists each kind of quantity the program reads, the units it may be written in, and the unit\n"
      "a bare number is taken in: metres for a length, millimetres for a depth of water, hectares,\n"
@@ -607,7 +619,7 @@ constexpr std::array<Command, 54> commands{{
 constexpr std::array<Group, 9> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
-    {"weathering it", {"storm", "settling", "", "", "", "", "", ""}},
+    {"weathering it", {"storm", "settling", "tide", "", "", "", "", ""}},
     {"weather",
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",

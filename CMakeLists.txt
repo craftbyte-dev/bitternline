@@ -58,6 +58,7 @@ add_library(bitternline_core
   src/settling.cpp
   src/simulate.cpp
   src/sluice.cpp
+  src/tide.cpp
   src/survey.cpp
   src/svg.cpp
   src/text.cpp

@@ -35,6 +35,7 @@ fetched for the tests.
 | | `rain` | what rain does to a pond's brine, and to the salt on its floor |
 | weathering it | `storm` | how deep to keep a crystallizer's brine against a storm |
 | | `settling` | the silt and clay an intake pond holds back |
+| | `tide` | the hours a day the tide lets seawater into the intake, and how much |
 | weather | `climate` | a site's climate month by month |
 | | `penman` | a pond's evaporation month by month by Penman's equation |
 | | `season` | the months that dry a pond, and the longest run of them |
