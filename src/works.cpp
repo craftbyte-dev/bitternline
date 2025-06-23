@@ -247,7 +247,42 @@ Works parse(std::string_view text, const std::string& folder) {
                 throw InputError("[works] is given twice", s.line());
             }
             seen = true;
-            s.only({"name", "climate", "intake", "production", "sea"});
+            s.only({"name", "climate", "intake", "production", "sea", "tide", "sill", "gate"});
+            int given = s.has("tide") + s.has("sill") + s.has("gate");
+            if (given > 0 && given < 3) {
+                throw InputError("a tidal gate is given by its tide, sill and gate together",
+                                 s.line());
+            }
+            if (given == 3) {
+                Gate g{{},
+                       quantity(s, "sill", units::Kind::length),
+                       quantity(s, "gate", units::Kind::area)};
+                for (const std::string& a : text::split(s.get("tide"), ',')) {
+                    double v = -1;
+                    try {
+                        v = units::parse(a, units::Kind::length);
+                    } catch (const InputError&) {
+                        v = -1;
+                    }
+                    if (!(v >= 0 && v <= 10)) {
+                        throw InputError("tide is a list of amplitudes, from 0 to 10 m",
+                                         s.line("tide"));
+                    }
+                    g.tide.push_back(v);
+                }
+                if (g.tide.empty() || g.tide.size() > 4) {
+                    throw InputError("tide gives the M2 amplitude, then S2, K1 and O1 if known",
+                                     s.line("tide"));
+                }
+                if (!(g.sill > -50 && g.sill < 50)) {
+                    throw InputError("sill is a level from -50 to 50 m about the works' datum",
+                                     s.line("sill"));
+                }
+                if (!(g.area > 0)) {
+                    throw InputError("gate is an opening of more than nothing", s.line("gate"));
+                }
+                w.gate = g;
+            }
             if (s.has("sea")) {
                 double sea = quantity(s, "sea", units::Kind::length);
                 if (!(sea > -50 && sea < 50)) {

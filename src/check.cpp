@@ -9,6 +9,7 @@
 #include "bitternline/path.hpp"
 #include "bitternline/season.hpp"
 #include "bitternline/text.hpp"
+#include "bitternline/tide.hpp"
 
 namespace bl::check {
 namespace {
@@ -18,6 +19,15 @@ std::string be(double v) {
 }
 
 }  // namespace
+
+double intake_level(const works::Works& w) {
+    for (const works::Pond* p : w.train()) {
+        if (p->stage == works::Stage::intake && p->floor) {
+            return *p->floor + p->depth;
+        }
+    }
+    return w.gate ? w.gate->sill : 0;
+}
 
 std::vector<Finding> review(const works::Works& w) {
     using works::Stage;
@@ -163,6 +173,20 @@ std::vector<Finding> review(const works::Works& w, const climate::Climate& c) {
                                    "holds the whole works back; a larger intake would "
                                    "let it make more salt"});
                 }
+            }
+        }
+        if (w.gate) {
+            double need = cap.seawater / 365;
+            tide::Intake in = tide::intake(tide::of(w.sea.value_or(0), w.gate->tide), w.gate->sill,
+                                           intake_level(w), w.gate->area);
+            if (in.volume_mean < need) {
+                out.push_back({"", "the tidal gate lets in " + text::fixed(in.volume_mean, 0) +
+                                       " m3 a day and the works takes " + text::fixed(need, 0)});
+            } else if (in.volume_least < need) {
+                out.push_back({"", "at neaps the tidal gate lets in " +
+                                       text::fixed(in.volume_least, 0) +
+                                       " m3 a day, less than the works takes; the intake "
+                                       "must carry it over"});
             }
         }
         // the bittern sent to each bittern pond against what the sun can take from it

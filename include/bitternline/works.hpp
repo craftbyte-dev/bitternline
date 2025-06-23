@@ -41,6 +41,16 @@ struct Pond {
     int line;
 };
 
+/// The tidal gate a works lets seawater in by.
+struct Gate {
+    /// The tide's amplitudes, metres: M2, then S2, K1 and O1 as far as the file gives them.
+    std::vector<double> tide;
+    /// The height of the gate's sill above the works' datum, metres.
+    double sill;
+    /// The gate's opening, square metres.
+    double area;
+};
+
 /// A saltworks: its ponds and what it is asked to make.
 struct Works {
     std::string name;
@@ -52,6 +62,8 @@ struct Works {
     double production;
     /// The sea's mean level above the works' datum, metres, if the file gives it.
     std::optional<double> sea;
+    /// The tidal gate seawater comes in by, if the file gives one.
+    std::optional<Gate> gate;
     std::vector<Pond> ponds;
 
     /// The pond of a name; an InputError when there is none.
@@ -73,7 +85,8 @@ struct Works {
 std::string tree(const Works& w);
 
 /// Reads a works file: one [works] section with name, climate, intake, production and sea, the
-/// sea's mean level above the works' datum, and a
+/// sea's mean level above the works' datum, tide, sill and gate, the tide's amplitudes, the
+/// height of the tidal gate's sill and its opening, given all three or none, and a
 /// [pond NAME] section for each pond with stage, area, depth, in, out, feeds, seepage, floor,
 /// the height of its floor above the works' datum, and a note. Throws
 /// InputError naming the line of anything amiss: a key it does not take, a value it cannot read,

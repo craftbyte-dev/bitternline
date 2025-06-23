@@ -210,3 +210,28 @@ TEST_CASE("a misspelt stage is offered the nearest") {
     CHECK_THAT(message(with("stage = concentrator\narea = 80", "stage = concentrater\narea = 80")),
                ContainsSubstring("not concentrater; did you mean concentrator?"));
 }
+
+TEST_CASE("a tidal gate given in the works section") {
+    std::string gated =
+        "production = 12000t\nsea = 0.1\ntide = 0.8, 0.3, 10cm\nsill = -0.2\n"
+        "gate = 0.5 m2\n";
+    wk::Works w = wk::parse(with("production = 12000t\n", gated));
+    REQUIRE(w.gate.has_value());
+    CHECK(w.gate->tide.size() == 3);
+    CHECK_THAT(w.gate->tide[2], WithinAbs(0.1, 1e-12));
+    CHECK_THAT(w.gate->sill, WithinAbs(-0.2, 1e-12));
+    CHECK_THAT(w.gate->area, WithinAbs(0.5, 1e-12));
+    CHECK_FALSE(wk::parse(flats).gate.has_value());
+    CHECK_THAT(message(with("production = 12000t\n", "production = 12000t\nsill = 0\n")),
+               ContainsSubstring("tide, sill and gate together"));
+    auto swap = [&](const std::string& from, const std::string& to) {
+        std::string g = gated;
+        g.replace(g.find(from), from.size(), to);
+        return message(with("production = 12000t\n", g));
+    };
+    CHECK_THAT(swap("0.8, 0.3, 10cm", "0.8, high"), ContainsSubstring("list of amplitudes"));
+    CHECK_THAT(swap("0.8, 0.3, 10cm", "0.8, -0.3"), ContainsSubstring("list of amplitudes"));
+    CHECK_THAT(swap("0.8, 0.3, 10cm", "1, 1, 1, 1, 1"), ContainsSubstring("M2 amplitude"));
+    CHECK_THAT(swap("sill = -0.2", "sill = 80"), ContainsSubstring("sill is a level"));
+    CHECK_THAT(swap("gate = 0.5 m2", "gate = 0 m2"), ContainsSubstring("more than nothing"));
+}

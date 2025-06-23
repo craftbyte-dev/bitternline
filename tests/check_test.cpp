@@ -122,3 +122,33 @@ TEST_CASE("what the climate adds to the review") {
     testing::Ran plain = testing::run({"check", testing::example("south-lagoon.ini")});
     CHECK(plain.code == bl::cli::ok);
 }
+
+TEST_CASE("a tidal gate too small for the works") {
+    wk::Works w = wk::load(testing::example("delta-flats.ini"));
+    bl::climate::Climate c = bl::climate::load(w.climate);
+    REQUIRE(w.gate.has_value());
+    // with no floor given the intake is held at the sill
+    CHECK(ck::intake_level(w) == w.gate->sill);
+    CHECK_FALSE(says(ck::review(w, c), "", "tidal gate"));
+    w.gate->area = 0.1;
+    CHECK(says(ck::review(w, c), "", "the tidal gate lets in"));
+    // an opening between enough on the mean day and enough at neaps
+    w.gate->area = 0.135;
+    CHECK(says(ck::review(w, c), "", "at neaps the tidal gate"));
+    // an intake pond with a floor is held at its floor and depth
+    w.ponds[0].floor = 0.2;
+    CHECK(ck::intake_level(w) > 1.0);
+    CHECK(says(ck::review(w, c), "", "the tidal gate lets in 0 m3"));
+}
+
+TEST_CASE("tide of a works file sizes its gate for the seawater it takes") {
+    testing::Ran r = testing::run({"tide", testing::example("delta-flats.ini")});
+    CHECK(r.code == bl::cli::ok);
+    CHECK_THAT(r.out, ContainsSubstring("K1 0.10 m"));
+    CHECK_THAT(r.out, ContainsSubstring("to let in   16416 m3 every day"));
+    CHECK(testing::run({"tide", testing::example("delta-flats.ini"), "--gate", "0.1m2"}).code ==
+          bl::cli::findings);
+    CHECK(testing::run({"tide", testing::example("delta-flats.ini"), "--m2", "1"}).code ==
+          bl::cli::usage);
+    CHECK(testing::run({"tide", testing::example("south-lagoon.ini")}).code == bl::cli::failed);
+}

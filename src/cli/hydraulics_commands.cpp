@@ -3,6 +3,8 @@
 #include <string>
 
 #include "bitternline/brine.hpp"
+#include "bitternline/capacity.hpp"
+#include "bitternline/check.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/earthworks.hpp"
 #include "bitternline/error.hpp"
@@ -276,16 +278,37 @@ int tide_command(Args& args, Streams& io) {
     auto gate = args.quantity("gate", units::Kind::area);
     auto need = args.quantity("need", units::Kind::volume);
     double days = args.number("days").value_or(29.53);
+    auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
-    args.finish(0, 0);
-    if (!m2 || !sill) {
-        throw UsageError("give the tide's --m2 amplitude and the gate's --sill");
+    std::vector<std::string> words = args.finish(0, 1);
+    tide::Tide t;
+    double held = 0;
+    if (!words.empty()) {
+        works::Works w = works::load(words[0]);
+        if (!w.gate) {
+            throw InputError(words[0] + " gives no tidal gate: tide, sill and gate in [works]");
+        }
+        if (m2 || sill) {
+            throw UsageError("a works file gives the tide and the sill");
+        }
+        t = tide::of(w.sea.value_or(0), w.gate->tide);
+        sill = w.gate->sill;
+        held = pond.value_or(check::intake_level(w));
+        gate = gate.value_or(w.gate->area);
+        if (!need) {
+            need = capacity::of(w, works_climate(w, climate_path)).seawater / 365;
+        }
+    } else {
+        if (!m2 || !sill) {
+            throw UsageError("give the tide's --m2 amplitude and the gate's --sill, or a works");
+        }
+        if (!gate && !need) {
+            throw UsageError("give a --gate's opening or the seawater a day you --need");
+        }
+        t = tide::of(mean, *m2, s2, k1, o1);
+        held = pond.value_or(*sill);
     }
-    if (!gate && !need) {
-        throw UsageError("give a --gate's opening or the seawater a day you --need");
-    }
-    tide::Tide t = tide::of(mean, *m2, s2, k1, o1);
-    double held = pond.value_or(*sill);
+    mean = t.mean;
     json::Value v = document("tide");
     v.put("mean_m", mean).put("sill_m", *sill).put("pond_m", held).put("days", days);
     std::vector<std::pair<std::string, std::string>> rows;

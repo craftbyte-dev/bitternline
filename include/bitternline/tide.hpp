@@ -34,6 +34,10 @@ struct Tide {
 /// amplitude below nothing.
 Tide of(double mean, double m2, double s2, double k1 = 0, double o1 = 0);
 
+/// The same from a list of amplitudes in that order, M2 first, as far as they are known. Throws
+/// DesignError for a list empty or longer than four.
+Tide of(double mean, const std::vector<double>& amplitudes);
+
 /// What a tide lets into an intake pond through a gate over its sill.
 struct Intake {
     /// The hours a day the sea stands above both the sill and the pond: the mean, the least and

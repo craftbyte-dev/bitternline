@@ -583,8 +583,8 @@ constexpr std::array<Command, 55> commands{{
      "--svg draws the air's temperature and the brine's through the year.",
      temperature_command},
     {"tide", "the hours a day the tide lets seawater into the intake, and how much",
-     "--m2 M [--s2 M] [--k1 M] [--o1 M] [--mean M] --sill M [--pond M] (--gate AREA | --need "
-     "VOLUME) [--days N] [--json]",
+     "[WORKS] [--m2 M] [--s2 M] [--k1 M] [--o1 M] [--mean M] [--sill M] [--pond M] [--gate AREA] "
+     "[--need VOLUME] [--days N] [--climate FILE] [--json]",
      "Runs a tide of the given amplitudes, metres, about --mean, metres above the works' datum, a\n"
      "minute at a time for --days, a lunar month unless given, past a gate whose sill stands at\n"
      "--sill into an intake held at --pond, the sill unless given. Seawater runs in while the sea\n"
@@ -592,7 +592,9 @@ constexpr std::array<Command, 55> commands{{
      "least\n"
      "and most day; with --need, a day's seawater, the opening that lets it in on the least day, "
      "and\n"
-     "reports a --gate that falls short of it.",
+     "reports a --gate that falls short of it.\n"
+     "A works file with a tidal gate gives the tide, the sill and the opening, the intake pond's\n"
+     "level from its floor and depth, and the seawater a day the works takes on its climate.",
      tide_command},
     {"units", "the units each kind of quantity may be written in", "[--json]",
      "Lists each kind of quantity the program reads, the units it may be written in, and the unit\n"

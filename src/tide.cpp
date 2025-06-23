@@ -41,6 +41,15 @@ Tide of(double mean, double m2, double s2, double k1, double o1) {
     return t;
 }
 
+Tide of(double mean, const std::vector<double>& amplitudes) {
+    if (amplitudes.empty() || amplitudes.size() > 4) {
+        throw DesignError("a tide is given by one to four amplitudes, M2 first");
+    }
+    std::vector<double> a(amplitudes);
+    a.resize(4, 0.0);
+    return of(mean, a[0], a[1], a[2], a[3]);
+}
+
 Intake intake(const Tide& t, double sill, double pond, double gate_area, double days,
               double discharge) {
     if (!(gate_area > 0)) {

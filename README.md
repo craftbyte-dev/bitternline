@@ -155,7 +155,9 @@ Lines like `# latitude: 37.5` give the site, its latitude, elevation and the hei
 measured at. See `examples/south-lagoon.csv`.
 
 A works file has a `[works]` section naming the works, its climate table, the intake's strength
-and the salt it is asked for, and a `[pond NAME]` section for each pond:
+and the salt it is asked for, with `sea`, the sea's mean level above the works' datum, and for a
+works filled on the tide its gate's `tide` amplitudes, `sill` and opening as `gate`, and a
+`[pond NAME]` section for each pond:
 
 ```ini
 [pond P4]
