@@ -37,6 +37,7 @@ add_library(bitternline_core
   src/grade.cpp
   src/expand.cpp
   src/harvest.cpp
+  src/haul.cpp
   src/heat.cpp
   src/ini.cpp
   src/iodize.cpp

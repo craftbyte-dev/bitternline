@@ -9,6 +9,7 @@
 #include "bitternline/cost.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/harvest.hpp"
+#include "bitternline/haul.hpp"
 #include "bitternline/report.hpp"
 #include "bitternline/sensitivity.hpp"
 #include "bitternline/svg.hpp"
@@ -105,6 +106,71 @@ int carbon_command(Args& args, Streams& io) {
                       {"all of it", text::fixed(total / 1000, 1) + " t a year, " +
                                         text::fixed(per, 2) + " kg a tonne of salt"},
                   });
+    return ok;
+}
+
+int haul_command(Args& args, Streams& io) {
+    auto mass = args.quantity("mass", units::Kind::mass);
+    auto distance = args.quantity("distance", units::Kind::length);
+    haul::Fleet f;
+    f.payload = args.quantity("payload", units::Kind::mass).value_or(f.payload);
+    f.loaded_speed = args.quantity("speed", units::Kind::speed).value_or(f.loaded_speed);
+    f.empty_speed = args.quantity("empty", units::Kind::speed).value_or(f.empty_speed);
+    f.load = args.quantity("load", units::Kind::time).value_or(f.load);
+    f.unload = args.quantity("unload", units::Kind::time).value_or(f.unload);
+    f.hours = args.number("hours").value_or(f.hours);
+    f.days = args.number("days").value_or(f.days);
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    if (!distance) {
+        throw UsageError("give the --distance the salt is carried, one way");
+    }
+    std::string name;
+    if (!words.empty()) {
+        if (mass) {
+            throw UsageError("give a works or a --mass of salt, not both");
+        }
+        works::Works w = works::load(words[0]);
+        mass = capacity::of(w, works_climate(w, climate_path)).salt;
+        name = w.name.empty() ? words[0] : w.name;
+    } else if (!mass) {
+        throw UsageError("give a works or the --mass of salt carried a year");
+    }
+    haul::Haul h = haul::of(*mass, *distance, f);
+    if (as_json) {
+        json::Value v = document("haul");
+        if (!name.empty()) {
+            v.put("works", name);
+        }
+        v.put("salt_t", *mass / 1000)
+            .put("distance_km", *distance / 1000)
+            .put("payload_t", f.payload / 1000)
+            .put("trip_s", h.trip)
+            .put("trips_a_day", h.trips_a_day)
+            .put("loads", h.loads)
+            .put("trucks", h.trucks)
+            .put("used", h.used)
+            .put("km", h.kilometres)
+            .put("diesel_l", h.litres)
+            .put("carbon_kg", h.carbon)
+            .put("carbon_kg_per_t", h.carbon_a_tonne);
+        io.out << v.str();
+        return ok;
+    }
+    facts(
+        io.out,
+        {{"salt", text::fixed(*mass / 1000, 0) + " t a year, " + text::fixed(*distance / 1000, 1) +
+                      " km each way" + (name.empty() ? "" : ", from " + name)},
+         {"round trip",
+          units::duration(h.trip) + ", " + std::to_string(h.trips_a_day) + " a truck a day"},
+         {"loads", std::to_string(h.loads) + " over " + text::fixed(f.days, 0) + " days"},
+         {"trucks", std::to_string(h.trucks) + " of " + text::fixed(f.payload / 1000, 0) +
+                        " t, worked " + text::fixed(100 * h.used, 0) + " per cent"},
+         {"driven",
+          text::fixed(h.kilometres, 0) + " km, " + text::fixed(h.litres, 0) + " L of diesel"},
+         {"carbon", text::fixed(h.carbon / 1000, 1) + " t of carbon dioxide, " +
+                        text::fixed(h.carbon_a_tonne, 2) + " kg a tonne of salt"}});
     return ok;
 }
 

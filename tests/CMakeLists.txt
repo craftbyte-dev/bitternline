@@ -33,6 +33,7 @@ add_executable(bitternline_tests
   freeboard_test.cpp
   grade_test.cpp
   expand_test.cpp
+  haul_test.cpp
   fuzz_test.cpp
   harvest_test.cpp
   heat_test.cpp

@@ -120,6 +120,7 @@ int forecast_command(Args& args, Streams& io);
 int freeboard_command(Args& args, Streams& io);
 int grade_command(Args& args, Streams& io);
 int harvest_command(Args& args, Streams& io);
+int haul_command(Args& args, Streams& io);
 int iodize_command(Args& args, Streams& io);
 int levels_command(Args& args, Streams& io);
 int lifts_command(Args& args, Streams& io);

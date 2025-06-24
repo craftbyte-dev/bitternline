@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 55> commands{{
+constexpr std::array<Command, 56> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -271,6 +271,16 @@ constexpr std::array<Command, 55> commands{{
      "--liquor names what the salt is washed in, and the washer's own reckoning of what it\n"
      "dissolves at --ratio cubic metres a tonne takes the place of --wash.",
      harvest_command},
+    {"haul", "the trucks to carry a year's salt from the stockpile, and their diesel",
+     "[WORKS] [--mass MASS] --distance LENGTH [--payload MASS] [--speed SPEED] [--empty SPEED] "
+     "[--load TIME] [--unload TIME] [--hours N] [--days N] [--climate FILE] [--json]",
+     "Carries --mass of salt a year, tonnes unless given, or what a works makes on its climate, a\n"
+     "--distance each way in trucks of --payload (25 t) that run at --speed loaded (40 km/h) and\n"
+     "--empty (50 km/h), take --load (10 min) to fill and --unload (8 min) to tip, and are worked\n"
+     "--hours a day (10) for --days a year (250). Gives a round trip's time, the trips a truck\n"
+     "makes a day, the loads, the trucks needed, the kilometres, the diesel and its carbon "
+     "dioxide.",
+     haul_command},
     {"iodize", "the iodate or iodide to add, and the dosing to add it",
      "--iodine PPM [--form KIO3|KI] [--solution PCT] [--rate T/H] [--hours H] [--loss PCT] "
      "[--json]",
@@ -618,7 +628,7 @@ constexpr std::array<Command, 55> commands{{
      wash_command},
 }};
 
-constexpr std::array<Group, 9> groups{{
+constexpr std::array<Group, 10> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
     {"weathering it", {"storm", "settling", "tide", "", "", "", "", ""}},
@@ -628,6 +638,7 @@ constexpr std::array<Group, 9> groups{{
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "survey", "lifts", "cost", "carbon", "expand", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
+    {"moving it", {"haul", "", "", "", "", "", "", ""}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
     {"about", {"explain", "units", "completion", "", "", "", "", ""}},
