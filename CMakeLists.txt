@@ -27,6 +27,7 @@ add_library(bitternline_core
   src/capacity.cpp
   src/check.cpp
   src/climate.cpp
+  src/conveyor.cpp
   src/cost.cpp
   src/csv.cpp
   src/date.cpp

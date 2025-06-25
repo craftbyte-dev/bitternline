@@ -109,6 +109,7 @@ int compare_command(Args& args, Streams& io);
 int completion_command(Args& args, Streams& io);
 int composition_command(Args& args, Streams& io);
 int convert_command(Args& args, Streams& io);
+int conveyor_command(Args& args, Streams& io);
 int correct_command(Args& args, Streams& io);
 int cost_command(Args& args, Streams& io);
 int design_command(Args& args, Streams& io);

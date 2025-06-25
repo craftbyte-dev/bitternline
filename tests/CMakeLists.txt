@@ -32,6 +32,7 @@ add_executable(bitternline_tests
   examples_test.cpp
   freeboard_test.cpp
   grade_test.cpp
+  conveyor_test.cpp
   expand_test.cpp
   haul_test.cpp
   fuzz_test.cpp

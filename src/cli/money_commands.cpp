@@ -6,6 +6,7 @@
 #include "bitternline/check.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
+#include "bitternline/conveyor.hpp"
 #include "bitternline/cost.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/harvest.hpp"
@@ -172,6 +173,78 @@ int haul_command(Args& args, Streams& io) {
          {"carbon", text::fixed(h.carbon / 1000, 1) + " t of carbon dioxide, " +
                         text::fixed(h.carbon_a_tonne, 2) + " kg a tonne of salt"}});
     return ok;
+}
+
+int conveyor_command(Args& args, Streams& io) {
+    auto width = args.quantity("width", units::Kind::length);
+    auto speed = args.quantity("speed", units::Kind::speed);
+    auto length = args.quantity("length", units::Kind::length);
+    double lift = args.quantity("lift", units::Kind::length).value_or(0);
+    auto need = args.number("need");
+    double density = args.number("density").value_or(1250);
+    bool as_json = args.flag("json");
+    args.finish(0, 0);
+    if (!speed || !length) {
+        throw UsageError("give the belt's --speed and --length");
+    }
+    if (!width && !need) {
+        throw UsageError("give the belt's --width, or the tonnes an hour you --need it to carry");
+    }
+    if (need && !(*need > 0)) {
+        throw UsageError("--need is tonnes an hour, more than nothing");
+    }
+    conveyor::Belt b{width.value_or(0.4), *speed, *length, lift};
+    b.density = density;
+    std::optional<double> fits;
+    if (need) {
+        fits = conveyor::width_for(*need / 3.6, b);
+        if (!width) {
+            if (!fits) {
+                throw DesignError("no standard belt to 2000 mm carries " + text::fixed(*need, 0) +
+                                  " t/h at that speed");
+            }
+            b.width = *fits;
+        }
+    }
+    conveyor::Carry c = conveyor::of(b);
+    bool narrow = need && c.rate * 3.6 < *need;
+    if (as_json) {
+        json::Value v = document("conveyor");
+        v.put("width_m", b.width)
+            .put("speed_m_per_s", b.speed)
+            .put("length_m", b.length)
+            .put("lift_m", b.lift)
+            .put("section_m2", c.area)
+            .put("incline_deg", c.incline)
+            .put("rate_t_per_h", c.rate * 3.6)
+            .put("power_kw", c.power / 1000);
+        if (need) {
+            v.put("need_t_per_h", *need).put("narrow", narrow);
+            if (fits) {
+                v.put("width_needed_m", *fits);
+            }
+        }
+        io.out << v.str();
+        return narrow ? findings : ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"belt", text::fixed(b.width * 1000, 0) + " mm at " + text::fixed(b.speed, 2) + " m/s, " +
+                     text::fixed(b.length, 0) + " m long"},
+        {"slope", text::fixed(c.incline, 1) + " degrees, lifting " + text::fixed(b.lift, 1) + " m"},
+        {"section", text::fixed(c.area, 4) + " m2 of salt"},
+        {"carries", text::fixed(c.rate * 3.6, 0) + " t/h full"},
+        {"power", text::fixed(c.power / 1000, 1) + " kW at the drive"}};
+    if (need) {
+        rows.emplace_back("asked for",
+                          text::fixed(*need, 0) + " t/h, " +
+                              (fits ? "a " + text::fixed(*fits * 1000, 0) + " mm belt carries it"
+                                    : std::string("no standard belt carries it")));
+        if (narrow) {
+            rows.emplace_back("too narrow", "the belt carries less than is asked");
+        }
+    }
+    facts(io.out, rows);
+    return narrow ? findings : ok;
 }
 
 }  // namespace bl::cli

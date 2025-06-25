@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 56> commands{{
+constexpr std::array<Command, 57> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -139,6 +139,17 @@ constexpr std::array<Command, 56> commands{{
      "gives it in all of them. Grams in a litre and the density are at --at, 20 C unless given.\n"
      "--scale rational shows degrees Baume on the continental scale, modulus 144.3.",
      convert_command},
+    {"conveyor", "the salt a belt conveyor carries, and the power it takes",
+     "[--width LENGTH] --speed SPEED --length LENGTH [--lift LENGTH] [--need T/H] [--density "
+     "KG/M3] [--json]",
+     "Takes a troughed belt on three rolls, 35 degrees in the wings, carrying salt of --density\n"
+     "(1250 kg/m3) with a 20 degree surcharge at --speed over --length, lifting it through "
+     "--lift,\n"
+     "and gives the salt's section, the belt's slope, the tonnes an hour it carries and the power\n"
+     "its drive takes. With --need, tonnes an hour, gives the narrowest standard belt that "
+     "carries\n"
+     "it, and reports a --width too narrow for it.",
+     conveyor_command},
     {"correct", "a hydrometer read in warm or cold brine, corrected to its reference",
      "READING --at TEMP [--reference TEMP] [--glass PER_K]",
      "Takes what the hydrometer showed, degrees Baume (25.2Be or 25.2) or a specific gravity\n"
@@ -638,7 +649,7 @@ constexpr std::array<Group, 10> groups{{
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "survey", "lifts", "cost", "carbon", "expand", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
-    {"moving it", {"haul", "", "", "", "", "", "", ""}},
+    {"moving it", {"haul", "conveyor", "", "", "", "", "", ""}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
     {"about", {"explain", "units", "completion", "", "", "", "", ""}},
