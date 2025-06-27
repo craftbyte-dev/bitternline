@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 57> commands{{
+constexpr std::array<Command, 58> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -521,6 +521,19 @@ constexpr std::array<Command, 57> commands{{
      "unless given) and --density, 2650 kg/m3 unless given, how fast they sink in its brine by\n"
      "Stokes's law and the share it holds back by Hazen's overflow rate.",
      settling_command},
+    {"ship", "the ships to carry a year's salt from the jetty, and their time at the berth",
+     "[WORKS] [--mass MASS] --cargo MASS --rate T/H [--running PCT] [--warping H] [--terms T/D "
+     "--demurrage A/D [--despatch A/D]] [--climate FILE] [--json]",
+     "Loads --mass of salt a year, tonnes unless given, or what a works makes on its climate, "
+     "into\n"
+     "ships of --cargo under a loader of --rate tonnes an hour that runs --running per cent of "
+     "the\n"
+     "time at berth (70), each ship taking --warping hours (4) to come alongside and leave. Gives\n"
+     "the ships a year, a ship's days at the berth, the share of the year the berth is taken and\n"
+     "the salt that must stand ready. With --terms, tonnes a day the charter allows, gives the\n"
+     "laytime and the year's demurrage at --demurrage a day over it, less --despatch a day saved,\n"
+     "half the demurrage unless given.",
+     ship_command},
     {"simulate", "a works run day by day through a year of its weather",
      "WORKS [--climate FILE] [--years N] [--start MONTH] [--record RAIN] [--cold] [--air] "
      "[--ponds] [--csv] [--json] [--svg FILE]",
@@ -649,7 +662,7 @@ constexpr std::array<Group, 10> groups{{
      {"design", "ponds", "capacity", "seepage", "simulate", "freeboard", "pump", "sluice"}},
     {"building it", {"liner", "dikes", "survey", "lifts", "cost", "carbon", "expand", ""}},
     {"salt", {"harvest", "forecast", "rotation", "stack", "purity", "wash", "grade", "iodize"}},
-    {"moving it", {"haul", "conveyor", "", "", "", "", "", ""}},
+    {"moving it", {"haul", "conveyor", "ship", "", "", "", "", ""}},
     {"the bittern", {"bittern", "outfall", "byproducts", "", "", "", "", ""}},
     {"the log", {"log", "levels", "check", "budget", "biology", "sensitivity", "report", ""}},
     {"about", {"explain", "units", "completion", "", "", "", "", ""}},

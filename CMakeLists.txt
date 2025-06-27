@@ -58,6 +58,7 @@ add_library(bitternline_core
   src/seepage.cpp
   src/sensitivity.cpp
   src/settling.cpp
+  src/ship.cpp
   src/simulate.cpp
   src/sluice.cpp
   src/tide.cpp

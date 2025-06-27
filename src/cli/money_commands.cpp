@@ -1,3 +1,4 @@
+#include <cmath>
 #include <string>
 
 #include "bitternline/biology.hpp"
@@ -13,6 +14,7 @@
 #include "bitternline/haul.hpp"
 #include "bitternline/report.hpp"
 #include "bitternline/sensitivity.hpp"
+#include "bitternline/ship.hpp"
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/works.hpp"
@@ -245,6 +247,79 @@ int conveyor_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return narrow ? findings : ok;
+}
+
+int ship_command(Args& args, Streams& io) {
+    auto mass = args.quantity("mass", units::Kind::mass);
+    auto cargo = args.quantity("cargo", units::Kind::mass);
+    auto rate = args.number("rate");
+    ship::Berth b{0, 0};
+    b.running = args.number("running").value_or(70) / 100;
+    b.warping = args.number("warping").value_or(b.warping);
+    auto terms = args.number("terms");
+    auto demurrage = args.number("demurrage");
+    auto despatch = args.number("despatch");
+    auto climate_path = args.option("climate");
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(0, 1);
+    if (!cargo || !rate) {
+        throw UsageError("give a ship's --cargo and the loader's --rate, tonnes an hour");
+    }
+    if (terms.has_value() != demurrage.has_value() || (despatch && !terms)) {
+        throw UsageError("give the charter's --terms and its --demurrage together");
+    }
+    std::string name;
+    if (!words.empty()) {
+        if (mass) {
+            throw UsageError("give a works or a --mass of salt, not both");
+        }
+        works::Works w = works::load(words[0]);
+        mass = capacity::of(w, works_climate(w, climate_path)).salt;
+        name = w.name.empty() ? words[0] : w.name;
+    } else if (!mass) {
+        throw UsageError("give a works or the --mass of salt shipped a year");
+    }
+    b.cargo = *cargo;
+    b.rate = *rate / 3.6;
+    if (terms) {
+        b.terms = *terms * 1000;
+        b.demurrage = *demurrage;
+        b.despatch = despatch.value_or(*demurrage / 2);
+    }
+    ship::Year y = ship::of(*mass, b);
+    if (as_json) {
+        json::Value v = document("ship");
+        if (!name.empty()) {
+            v.put("works", name);
+        }
+        v.put("salt_t", *mass / 1000)
+            .put("cargo_t", b.cargo / 1000)
+            .put("rate_t_per_h", *rate)
+            .put("ships", y.ships)
+            .put("berth_d", y.berth_days)
+            .put("occupancy", y.occupancy)
+            .put("ready_t", y.ready / 1000);
+        if (terms) {
+            v.put("laytime_d", y.laytime).put("demurrage", y.demurrage);
+        }
+        io.out << v.str();
+        return ok;
+    }
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"salt", text::fixed(*mass / 1000, 0) + " t a year in ships of " +
+                     text::fixed(b.cargo / 1000, 0) + " t" +
+                     (name.empty() ? "" : ", from " + name)},
+        {"ships", std::to_string(y.ships) + " a year, " + text::fixed(y.berth_days, 2) +
+                      " days at the berth each"},
+        {"berth", "taken " + text::fixed(100 * y.occupancy, 1) + " per cent of the year"},
+        {"ready", text::fixed(y.ready / 1000, 0) + " t on the stockpile when a ship comes"}};
+    if (terms) {
+        rows.emplace_back("laytime", text::fixed(y.laytime, 2) + " days a ship");
+        rows.emplace_back(y.demurrage > 0 ? "demurrage" : "despatch",
+                          text::fixed(std::abs(y.demurrage), 0) + " a year");
+    }
+    facts(io.out, rows);
+    return ok;
 }
 
 }  // namespace bl::cli

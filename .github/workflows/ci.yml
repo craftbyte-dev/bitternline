@@ -226,6 +226,8 @@ jobs:
           $bin expand examples/delta-flats.ini --to 80kt --json > out/expand.json
           $bin cost examples/south-lagoon.ini
           $bin haul --mass 30000 --distance 20km
+          $bin ship --mass 30000 --cargo 5000t --rate 500
+          $bin ship examples/delta-flats.ini --cargo 8000t --rate 600 --terms 8000 --demurrage 9000 --json > out/ship.json
           $bin conveyor --width 800mm --speed 2 --length 300 --lift 12
           $bin conveyor --speed 2.5 --length 300 --need 600 --json > out/conveyor.json
           expect 3 $bin conveyor --width 500mm --speed 2 --length 300 --need 600
