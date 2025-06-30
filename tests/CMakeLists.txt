@@ -47,6 +47,7 @@ add_executable(bitternline_tests
   lifts_test.cpp
   mixing_test.cpp
   path_test.cpp
+  moving_properties_test.cpp
   properties_test.cpp
   pump_test.cpp
   purity_test.cpp

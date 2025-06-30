@@ -32,7 +32,9 @@ TEST_CASE("every topic has a name, a title and a note of whole lines") {
         }
     }
     CHECK(bl::topics::find(" Baume ").has_value());
-    CHECK(bl::topics::all().size() == 15);
+    CHECK(bl::topics::all().size() == 18);
+    CHECK(bl::topics::find("tide").has_value());
+    CHECK(bl::topics::search("demurrage").size() == 1);
     CHECK(bl::topics::find("heat").has_value());
     CHECK_FALSE(bl::topics::find("tides").has_value());
 }

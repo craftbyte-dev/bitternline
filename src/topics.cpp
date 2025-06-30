@@ -113,6 +113,27 @@ const std::vector<Topic>& all() {
          "chloride and sulphate, potassium and bromide. Most works let it back to the sea well\n"
          "mixed. Others evaporate it on in bittern ponds for more salt and then for the magnesium\n"
          "and potassium salts, or draw bromine and magnesium from it."},
+        {"tide", "filling the intake on the tide",
+         "A works low on a coast need not pump its seawater: a gate in the sea dike lets it in\n"
+         "whenever the tide stands above the gate's sill and the brine in the intake. The tide is\n"
+         "a sum of harmonic parts, the lunar half day tide M2 the largest; with the solar S2 it\n"
+         "beats over a fortnight, so at springs the gate is open longest and lets in most, at\n"
+         "neaps least. A gate is sized for the neaps, or the intake made large enough to carry\n"
+         "the works over them. The flow is a gate's, growing as the root of the drop across it."},
+        {"haulage", "getting the salt away",
+         "The salt leaves the stockpile by truck, by belt, or by ship from a jetty. A truck's day\n"
+         "is its round trips, each the drive both ways and the time to load and tip; the fleet is\n"
+         "what carries the crop in the working days. A troughed belt carries the salt's section,\n"
+         "fixed by its width and the angles of its rolls and the salt's surcharge, at its speed,\n"
+         "a little less up a slope as the surcharge slumps. A ship is loaded at the loader's\n"
+         "rate; a charter allows so many tonnes a day, charging demurrage for days over and\n"
+         "paying despatch for days saved."},
+        {"expansion", "growing a works",
+         "A works makes no more salt than the band of strengths with the least room allows, so\n"
+         "enlarging any other pond adds nothing. To grow a works, find the band that holds it\n"
+         "back, enlarge the ponds working in it, and look again, for once it has room another\n"
+         "band will hold the works back. A leaking pond holds back every band after it, so\n"
+         "lining it may do what enlarging others cannot."},
     };
     return topics;
 }
