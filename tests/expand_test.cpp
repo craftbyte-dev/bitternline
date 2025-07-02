@@ -27,6 +27,26 @@ TEST_CASE("the example works grown to make half again its salt") {
     CHECK_THROWS_WITH(ex::to(w, c, 1e12), ContainsSubstring("a hundred steps"));
 }
 
+TEST_CASE("lining a leaking pond, the most gained first") {
+    bl::works::Works w = bl::works::load(testing::example("south-lagoon.ini"));
+    bl::climate::Climate c = bl::climate::load(w.climate);
+    double now = bl::capacity::of(w, c).salt;
+    std::vector<ex::Lining> l = ex::linings(w, c);
+    REQUIRE_FALSE(l.empty());
+    // the example's ponds all leak 1 mm a day but the bittern pond, which is never lined
+    for (std::size_t i = 0; i < l.size(); ++i) {
+        CHECK(l[i].pond != "B1");
+        CHECK(l[i].salt >= now - 1e-6);
+        if (i > 0) {
+            CHECK(l[i].salt <= l[i - 1].salt);
+        }
+    }
+    CHECK(l.front().salt > now);
+    // a pond already as tight as the lining is left out
+    CHECK(ex::linings(w, c, 0.01).empty());
+    CHECK_THROWS_AS(ex::linings(w, c, -1), bl::DesignError);
+}
+
 TEST_CASE("expand lists what each pond gains") {
     testing::Ran r =
         testing::run({"expand", testing::example("south-lagoon.ini"), "--to", "45000"});

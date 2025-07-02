@@ -2,6 +2,7 @@
 
 #include <map>
 #include <string>
+#include <vector>
 
 #include "bitternline/climate.hpp"
 #include "bitternline/works.hpp"
@@ -22,5 +23,19 @@ struct Plan {
 /// that holds it back by a tenth, until it makes `target` kilograms of salt a year. Throws
 /// DesignError when a hundred steps do not get there.
 Plan to(const works::Works& w, const climate::Climate& c, double target);
+
+/// What lining one leaking pond does for a works.
+struct Lining {
+    /// The pond lined.
+    std::string pond;
+    /// The salt the works makes a year with only that pond lined, kilograms.
+    double salt;
+};
+
+/// For each pond before the bittern that loses more than `lined` metres a day through its floor,
+/// the salt the works makes with that pond alone lined down to it, the most gained first.
+/// Throws DesignError for a lined seepage below nothing.
+std::vector<Lining> linings(const works::Works& w, const climate::Climate& c,
+                            double lined = 0.0002);
 
 }  // namespace bl::expand

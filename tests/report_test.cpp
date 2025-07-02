@@ -38,6 +38,21 @@ TEST_CASE("the example works written up") {
     CHECK_THAT(md, ContainsSubstring("- twice the seepage: -46 per cent\n"));
 }
 
+TEST_CASE("the tidal gate and growing the works written up") {
+    bl::works::Works w = bl::works::load(testing::example("delta-flats.ini"));
+    std::string md = bl::report::markdown(w, bl::climate::load(w.climate));
+    CHECK_THAT(md, ContainsSubstring("- The tidal gate, 0.50 m2 over a sill at -0.40 m, is open "));
+    CHECK_THAT(md, ContainsSubstring("against the 16416 m3 a day the works takes.\n"));
+    CHECK_THAT(md, ContainsSubstring("## Growing it\n\nTo make half again as much salt, "));
+    bl::works::Works lagoon = bl::works::load(testing::example("south-lagoon.ini"));
+    std::string plain = bl::report::markdown(lagoon, bl::climate::load(lagoon.climate));
+    CHECK_THAT(plain, !ContainsSubstring("tidal gate"));
+    CHECK_THAT(plain, ContainsSubstring("enlarge I1 by "));
+    // the example leaks, so lining a pond makes more; delta flats has no seepage given
+    CHECK_THAT(plain, ContainsSubstring("\nLining "));
+    CHECK_THAT(md, !ContainsSubstring("\nLining "));
+}
+
 TEST_CASE("report prints or writes the document") {
     testing::Ran r = testing::run({"report", testing::example("south-lagoon.ini")});
     CHECK(r.code == bl::cli::ok);

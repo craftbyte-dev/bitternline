@@ -9,12 +9,15 @@
 #include "bitternline/check.hpp"
 #include "bitternline/cost.hpp"
 #include "bitternline/earthworks.hpp"
+#include "bitternline/error.hpp"
+#include "bitternline/expand.hpp"
 #include "bitternline/harvest.hpp"
 #include "bitternline/lifts.hpp"
 #include "bitternline/purity.hpp"
 #include "bitternline/sensitivity.hpp"
 #include "bitternline/simulate.hpp"
 #include "bitternline/text.hpp"
+#include "bitternline/tide.hpp"
 
 namespace bl::report {
 namespace {
@@ -137,6 +140,46 @@ std::string markdown(const works::Works& w, const climate::Climate& c) {
         auto turns = harvest::rotation(crops, 1.2e6);
         out += "- A harvester lifting 1200 t a day takes " + f(turns.back().to, 0) +
                " days to lift the crop.\n";
+    }
+
+    if (w.gate) {
+        tide::Intake in = tide::intake(tide::of(w.sea.value_or(0), w.gate->tide), w.gate->sill,
+                                       check::intake_level(w), w.gate->area);
+        double need = cap.seawater / 365;
+        out += "- The tidal gate, " + f(w.gate->area, 2) + " m2 over a sill at " +
+               f(w.gate->sill, 2) + " m, is open " + f(in.hours_mean, 1) +
+               " hours a day and lets in " + f(in.volume_mean, 0) + " m3, " +
+               f(in.volume_least, 0) + " at neaps, against the " + f(need, 0) +
+               " m3 a day the works takes.\n";
+    }
+
+    out += "\n## Growing it\n\n";
+    if (cap.salt > 0) {
+        try {
+            expand::Plan grow = expand::to(w, c, 1.5 * cap.salt);
+            double added = 0;
+            std::string ponds;
+            for (const works::Pond* p : grow.grown.train()) {
+                auto it = grow.added.find(p->name);
+                if (it != grow.added.end()) {
+                    added += it->second;
+                    ponds += (ponds.empty() ? "" : ", ") + p->name + " by " +
+                             f(it->second / 1e4, 1) + " ha";
+                }
+            }
+            out += "To make half again as much salt, " + f(grow.salt / 1000, 0) +
+                   " t a year, enlarge " + ponds + ", " + f(added / 1e4, 1) + " ha in all.\n";
+            std::vector<expand::Lining> lined = expand::linings(w, c);
+            if (!lined.empty() && lined.front().salt > cap.salt) {
+                out += "\nLining " + lined.front().pond + " alone, to 0.2 mm a day, makes " +
+                       f(lined.front().salt / 1000, 0) + " t a year, " +
+                       f(100 * (lined.front().salt / cap.salt - 1), 0) + " per cent more.\n";
+            }
+        } catch (const DesignError&) {
+            out += "Enlarging its ponds alone does not make half again as much salt.\n";
+        }
+    } else {
+        out += "It makes no salt to grow.\n";
     }
 
     out += "\n## Running it\n\n";

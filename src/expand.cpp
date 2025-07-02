@@ -1,5 +1,7 @@
 #include "bitternline/expand.hpp"
 
+#include <algorithm>
+
 #include "bitternline/capacity.hpp"
 #include "bitternline/error.hpp"
 #include "bitternline/text.hpp"
@@ -35,6 +37,25 @@ Plan to(const works::Works& w, const climate::Climate& c, double target) {
                           text::fixed(target / 1000, 0) + " t a year");
     }
     return p;
+}
+
+std::vector<Lining> linings(const works::Works& w, const climate::Climate& c, double lined) {
+    if (!(lined >= 0)) {
+        throw DesignError("a lined floor loses no less than nothing");
+    }
+    std::vector<Lining> out;
+    for (std::size_t i = 0; i < w.ponds.size(); ++i) {
+        const works::Pond& p = w.ponds[i];
+        if (p.stage == works::Stage::bittern || p.seepage <= lined) {
+            continue;
+        }
+        works::Works better = w;
+        better.ponds[i].seepage = lined;
+        out.push_back({p.name, capacity::of(better, c).salt});
+    }
+    std::stable_sort(out.begin(), out.end(),
+                     [](const Lining& a, const Lining& b) { return a.salt > b.salt; });
+    return out;
 }
 
 }  // namespace bl::expand
