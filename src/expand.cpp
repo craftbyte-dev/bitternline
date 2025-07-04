@@ -8,12 +8,15 @@
 
 namespace bl::expand {
 
-Plan to(const works::Works& w, const climate::Climate& c, double target) {
+Plan to(const works::Works& w, const climate::Climate& c, double target, double step) {
     if (!(target > 0)) {
         throw DesignError("a works is grown to make more than no salt");
     }
+    if (!(step >= 0.01 && step <= 1)) {
+        throw DesignError("a works is grown by steps of 1 to 100 per cent");
+    }
     Plan p{w, {}, capacity::of(w, c).salt};
-    for (int step = 0; step < 100 && p.salt < target; ++step) {
+    for (int n = 0; n < 100 && p.salt < target; ++n) {
         capacity::Capacity cap = capacity::of(p.grown, c);
         double mid = (cap.narrow_from + cap.narrow_to) / 2;
         bool grew = false;
@@ -22,8 +25,8 @@ Plan to(const works::Works& w, const climate::Climate& c, double target) {
             double from = pond.stage == works::Stage::intake ? 0 : pond.in;
             if (pond.stage != works::Stage::bittern && from - 1e-9 <= mid &&
                 mid <= pond.out + 1e-9) {
-                p.added[pond.name] += pond.area * 0.1;
-                pond.area *= 1.1;
+                p.added[pond.name] += pond.area * step;
+                pond.area *= 1 + step;
                 grew = true;
             }
         }

@@ -213,12 +213,15 @@ constexpr std::array<Command, 58> commands{{
      "--ions gives instead each ion's grams in a kilogram of the brine at each strength.",
      evaporate_command},
     {"expand", "the ponds to enlarge to make more salt, and by how much",
-     "WORKS --to MASS [--climate FILE] [--json]",
+     "WORKS --to MASS [--step PCT] [--lined DEPTH/D] [--climate FILE] [--json]",
      "Grows the works a step at a time, enlarging by a tenth every pond working in the band of\n"
      "strengths that holds it back, until it makes --to, tonnes a year unless given, on its "
      "climate.\n"
      "Gives the hectares each pond gains, the works' area before and after, and the salt it then\n"
-     "makes.",
+     "makes.\n"
+     "--step sets the share each pond grows by a step (10). It then gives the salt the works "
+     "makes\n"
+     "with each leaking pond alone lined, to --lined a day (0.2 mm), the most gained first.",
      expand_command},
     {"explain", "short notes on the ideas the program rests on",
      "[TOPIC] [--all] [--search WORD] [--json]",

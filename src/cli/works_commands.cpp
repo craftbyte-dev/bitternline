@@ -253,16 +253,28 @@ int capacity_command(Args& args, Streams& io) {
 
 int expand_command(Args& args, Streams& io) {
     auto target = args.quantity("to", units::Kind::mass);
+    double step = args.number("step").value_or(10);
+    auto lined = args.quantity("lined", units::Kind::depth);
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(1, 1);
     if (!target) {
         throw UsageError("give the salt to grow the works --to, tonnes a year");
     }
+    if (!(step >= 1 && step <= 100)) {
+        throw UsageError("--step is a per cent from 1 to 100");
+    }
     works::Works w = works::load(words[0]);
     climate::Climate c = works_climate(w, climate_path);
-    double before = capacity::of(w, c).salt;
-    expand::Plan p = expand::to(w, c, *target);
+    capacity::Capacity was = capacity::of(w, c);
+    double before = was.salt;
+    expand::Plan p = expand::to(w, c, *target, step / 100);
+    capacity::Capacity now = capacity::of(p.grown, c);
+    auto band = [](const capacity::Capacity& k) {
+        return text::fixed(k.narrow_from, 1) + " to " + text::fixed(k.narrow_to, 1) + " Be";
+    };
+    // lining is measured against what the works makes as it stands
+    std::vector<expand::Lining> linings = expand::linings(w, c, lined.value_or(0.0002));
     if (as_json) {
         json::Value v = document("expansion");
         json::Value list = json::Value::array();
@@ -276,7 +288,17 @@ int expand_command(Args& args, Streams& io) {
             .put("salt_after_t", p.salt / 1000)
             .put("area_before_ha", w.total_area() / 1e4)
             .put("area_after_ha", p.grown.total_area() / 1e4)
+            .put("held_back_before_be",
+                 json::Value::array().add(was.narrow_from).add(was.narrow_to))
+            .put("held_back_after_be", json::Value::array().add(now.narrow_from).add(now.narrow_to))
             .put("ponds", list);
+        json::Value lining = json::Value::array();
+        for (const expand::Lining& l : linings) {
+            json::Value r = json::Value::object();
+            r.put("pond", l.pond).put("salt_t", l.salt / 1000);
+            lining.add(r);
+        }
+        v.put("lining", lining);
         io.out << v.str();
         return ok;
     }
@@ -296,7 +318,17 @@ int expand_command(Args& args, Streams& io) {
     }
     io.out << t.str() << "\n";
     facts(io.out, {{"the works", text::fixed(w.total_area() / 1e4, 1) + " ha now, " +
-                                     text::fixed(p.grown.total_area() / 1e4, 1) + " ha grown"}});
+                                     text::fixed(p.grown.total_area() / 1e4, 1) + " ha grown"},
+                   {"held back", "from " + band(was) + ", once grown " + band(now)}});
+    if (!linings.empty()) {
+        io.out << "\nor line one pond's floor instead\n\n";
+        text::Table l({"pond", "makes t", "more %"});
+        for (const expand::Lining& one : linings) {
+            l.row({one.pond, text::fixed(one.salt / 1000, 0),
+                   text::fixed(100 * (one.salt / before - 1), 0)});
+        }
+        io.out << l.str();
+    }
     return ok;
 }
 

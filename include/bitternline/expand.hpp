@@ -20,9 +20,10 @@ struct Plan {
 };
 
 /// Grows a works, a step at a time, by enlarging every pond working in the band of strengths
-/// that holds it back by a tenth, until it makes `target` kilograms of salt a year. Throws
-/// DesignError when a hundred steps do not get there.
-Plan to(const works::Works& w, const climate::Climate& c, double target);
+/// that holds it back by `step`, a tenth unless given, until it makes `target` kilograms of salt
+/// a year. Throws DesignError for a step outside 1 to 100 per cent, or when a hundred steps do
+/// not get there.
+Plan to(const works::Works& w, const climate::Climate& c, double target, double step = 0.1);
 
 /// What lining one leaking pond does for a works.
 struct Lining {
