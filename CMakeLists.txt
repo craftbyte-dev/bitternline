@@ -68,6 +68,7 @@ add_library(bitternline_core
   src/topics.cpp
   src/units.cpp
   src/wash.cpp
+  src/winter.cpp
   src/works.cpp)
 add_library(bitternline::core ALIAS bitternline_core)
 configure_file(cmake/templates/version.hpp.in

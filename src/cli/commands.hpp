@@ -154,5 +154,6 @@ int temperature_command(Args& args, Streams& io);
 int tide_command(Args& args, Streams& io);
 int units_command(Args& args, Streams& io);
 int wash_command(Args& args, Streams& io);
+int winter_command(Args& args, Streams& io);
 
 }  // namespace bl::cli

@@ -6,12 +6,14 @@
 #include "bitternline/activity.hpp"
 #include "bitternline/cli.hpp"
 #include "bitternline/climate.hpp"
+#include "bitternline/error.hpp"
 #include "bitternline/evaporation.hpp"
 #include "bitternline/heat.hpp"
 #include "bitternline/risk.hpp"
 #include "bitternline/season.hpp"
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
+#include "bitternline/winter.hpp"
 #include "commands.hpp"
 
 namespace bl::cli {
@@ -273,6 +275,91 @@ int risk_command(Args& args, Streams& io) {
     }
     facts(io.out, rows);
     return code;
+}
+
+int winter_command(Args& args, Streams& io) {
+    double strength = args.number("strength").value_or(28);
+    double depth = args.quantity("depth", units::Kind::length).value_or(1.5);
+    auto from = args.whole("from", 1, 12);
+    auto to = args.whole("to", 1, 12);
+    auto least = args.number("least");
+    auto area = args.quantity("area", units::Kind::area);
+    bool as_json = args.flag("json");
+    std::vector<std::string> words = args.finish(1, 1);
+    if (from.has_value() != to.has_value()) {
+        throw UsageError("give the months the store runs --from and --to together");
+    }
+    climate::Climate c = climate::load(words[0]);
+    winter::Store s =
+        from ? winter::over(c, strength, depth, *from, *to) : winter::over(c, strength, depth);
+    int first = s.months.front().month;
+    int last = s.months.back().month;
+    double keep = least.value_or(strength - 3);
+    std::optional<double> needed;
+    try {
+        needed = winter::depth_for(c, strength, keep, first, last);
+    } catch (const DesignError&) {
+        needed.reset();
+    }
+    bool weak = s.baume_to < keep - 1e-9;
+    if (as_json) {
+        json::Value v = document("winter");
+        json::Value list = json::Value::array();
+        for (const winter::Month& m : s.months) {
+            json::Value r = json::Value::object();
+            r.put("month", m.month)
+                .put("rain_mm", 1000 * m.rain)
+                .put("evaporation_mm", 1000 * m.evaporation)
+                .put("depth_m", m.depth)
+                .put("baume", m.baume);
+            list.add(r);
+        }
+        v.put("from", first)
+            .put("to", last)
+            .put("baume_stored", s.baume_from)
+            .put("depth_stored_m", s.depth_from)
+            .put("baume_drawn", s.baume_to)
+            .put("depth_drawn_m", s.depth_to)
+            .put("laid_kg_per_m2", s.laid)
+            .put("least_baume", keep)
+            .put("weak", weak)
+            .put("months", list);
+        if (needed) {
+            v.put("depth_needed_m", *needed);
+        }
+        if (area) {
+            v.put("stored_m3", *area * s.depth_from).put("drawn_m3", *area * s.depth_to);
+        }
+        io.out << v.str();
+        return weak ? findings : ok;
+    }
+    io.out << "brine of " << text::fixed(s.baume_from, 1) << " Be stored "
+           << text::fixed(s.depth_from, 2) << " m deep from " << climate::month_name(first)
+           << " to " << climate::month_name(last) << "\n\n";
+    text::Table t({"month", "rain mm", "evaporation mm", "depth m", "Be"});
+    for (const winter::Month& m : s.months) {
+        t.row({std::string(climate::month_name(m.month)), text::fixed(1000 * m.rain, 0),
+               text::fixed(1000 * m.evaporation, 0), text::fixed(m.depth, 3),
+               text::fixed(m.baume, 2)});
+    }
+    io.out << t.str() << "\n";
+    std::vector<std::pair<std::string, std::string>> rows{
+        {"drawn", text::fixed(s.baume_to, 2) + " Be, " + text::fixed(s.depth_to, 2) + " m deep"}};
+    if (s.laid > 0) {
+        rows.emplace_back("laid down", text::fixed(s.laid, 1) + " kg of salt a m2");
+    }
+    rows.emplace_back("to keep " + text::fixed(keep, 1) + " Be",
+                      needed ? "store it " + text::fixed(*needed, 2) + " m deep"
+                             : std::string("no store ten metres deep does"));
+    if (area) {
+        rows.emplace_back("brine", text::fixed(*area * s.depth_from, 0) + " m3 stored, " +
+                                       text::fixed(*area * s.depth_to, 0) + " m3 drawn");
+    }
+    if (weak) {
+        rows.emplace_back("weakened", "the rain thins it below " + text::fixed(keep, 1) + " Be");
+    }
+    facts(io.out, rows);
+    return weak ? findings : ok;
 }
 
 }  // namespace bl::cli

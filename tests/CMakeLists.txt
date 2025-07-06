@@ -68,6 +68,7 @@ add_executable(bitternline_tests
   ship_test.cpp
   sluice_test.cpp
   tide_test.cpp
+  winter_test.cpp
   survey_test.cpp
   svg_test.cpp
   text_test.cpp

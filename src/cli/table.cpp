@@ -5,7 +5,7 @@
 namespace bl::cli {
 namespace {
 
-constexpr std::array<Command, 58> commands{{
+constexpr std::array<Command, 59> commands{{
     {"activity", "how hard a brine holds its water, and when the air stops drying it",
      "[STRENGTH] [--at TEMP] [--humidity PCT] [--json]",
      "Gives the brine's water activity, its osmotic coefficient and its vapour pressure at --at,\n"
@@ -653,12 +653,23 @@ constexpr std::array<Command, 58> commands{{
      "up\n"
      "before and after and the salt lost a tonne.",
      wash_command},
+    {"winter", "brine stored deep through the wet months, and the strength it is drawn at",
+     "CLIMATE [--strength BE] [--depth M] [--from MONTH --to MONTH] [--least BE] [--area AREA] "
+     "[--json]",
+     "Stores brine of --strength, 28 Be unless given, --depth deep (1.5 m) from the start of "
+     "--from\n"
+     "to the end of --to, or through the months after the site's longest drying season for a\n"
+     "crystallizer's brine until it comes again. Gives each month's rain, evaporation, depth and\n"
+     "strength, the brine drawn at the end and the depth that keeps it at --least, 3 Be under the\n"
+     "strength stored unless given, or stronger, and reports a store that comes out weaker. With\n"
+     "--area, the brine stored and drawn, cubic metres.",
+     winter_command},
 }};
 
 constexpr std::array<Group, 10> groups{{
     {"brine",
      {"convert", "correct", "composition", "evaporate", "minerals", "activity", "mix", "rain"}},
-    {"weathering it", {"storm", "settling", "tide", "", "", "", "", ""}},
+    {"weathering it", {"storm", "settling", "tide", "winter", "", "", "", ""}},
     {"weather",
      {"climate", "penman", "season", "temperature", "pan", "risk", "compare", "scenario"}},
     {"the works",
