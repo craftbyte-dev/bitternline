@@ -1,5 +1,7 @@
 #include "bitternline/tide.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -50,6 +52,9 @@ TEST_CASE("a high sill lets the sea in only at springs") {
     CHECK(td::intake(t, -1.2, -2, 1.0).hours_least == Approx(24));
     CHECK_THROWS_AS(td::intake(t, 0, 0, 0), bl::DesignError);
     CHECK_THROWS_AS(td::intake(t, 0, 0, 1, 0.5), bl::DesignError);
+    CHECK_THROWS_AS(td::intake(t, 0, 0, 1, HUGE_VAL), bl::DesignError);
+    CHECK_THROWS_AS(td::intake(t, std::nan(""), 0, 1), bl::DesignError);
+    CHECK_THROWS_AS(td::of(0, std::nan(""), 0), bl::DesignError);
 }
 
 TEST_CASE("a gate sized for the least day lets that day's water in") {

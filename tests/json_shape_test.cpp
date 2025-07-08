@@ -2,6 +2,7 @@
 // reader of the tests' own, so a document that would not parse, or that forgets to say what wrote
 // it, fails here.
 #include <cctype>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -247,7 +248,30 @@ TEST_CASE("every command's document parses and says what wrote it") {
         {"biology", works},
         {"biology"},
         {"explain"},
+        {"carbon", works},
+        {"settling", "--area", "60ha", "--flow", "900", "--sizes", "1,5,20"},
+        {"simulate", works, "--years", "1"},
+        {"storm", "28", "--rain", "60", "--crust", "6cm", "--depths", "20cm,40cm"},
+        {"survey", example("c1-survey.csv"), "--area", "9ha", "--depth", "0.25"},
+        {"tide", example("delta-flats.ini")},
+        {"winter", climate},
+        {"expand", works, "--to", "45000"},
+        {"haul", works, "--distance", "20km"},
+        {"conveyor", "--speed", "2", "--length", "300", "--need", "500"},
+        {"ship", works, "--cargo", "5000t", "--rate", "500", "--terms", "6000", "--demurrage",
+         "8000"},
     };
+    // every command whose usage offers --json is run here, so a new one cannot be forgotten
+    std::set<std::string> covered;
+    for (const auto& words : runs) {
+        covered.insert(words.front());
+    }
+    for (const std::string& name : bl::cli::all_commands()) {
+        testing::Ran help = testing::run({"help", name});
+        std::string usage = help.out.substr(0, help.out.find('\n'));
+        INFO(name << ": " << usage);
+        CHECK((usage.find("--json") == std::string::npos || covered.count(name) == 1));
+    }
     for (std::vector<std::string> words : runs) {
         words.push_back("--json");
         INFO(words.front());

@@ -1,5 +1,6 @@
 #include "bitternline/haul.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 #include "bitternline/error.hpp"
@@ -8,6 +9,12 @@
 namespace bl::haul {
 
 Haul of(double mass, double distance, const Fleet& f) {
+    for (double v : {mass, distance, f.payload, f.loaded_speed, f.empty_speed, f.load, f.unload,
+                     f.loaded_fuel, f.empty_fuel}) {
+        if (!std::isfinite(v)) {
+            throw DesignError("a haul's figures are numbers");
+        }
+    }
     if (!(mass > 0)) {
         throw DesignError("a haul carries more than no salt");
     }
@@ -30,7 +37,11 @@ Haul of(double mass, double distance, const Fleet& f) {
         throw DesignError("a round trip takes " + units::duration(h.trip) +
                           ", longer than a truck's working day");
     }
-    h.loads = static_cast<int>(std::ceil(mass / f.payload - 1e-9));
+    if (mass / f.payload > 1e7) {
+        throw DesignError("a haul of more than ten million loads a year is no truck's work");
+    }
+    // any salt at all is a load, however little
+    h.loads = std::max(1, static_cast<int>(std::ceil(mass / f.payload - 1e-9)));
     double a_truck = h.trips_a_day * f.days;
     h.trucks = static_cast<int>(std::ceil(h.loads / a_truck - 1e-9));
     h.used = h.loads / (h.trucks * a_truck);

@@ -45,7 +45,8 @@ inline constexpr double diesel_carbon = 2.68;
 
 /// Works out the trucks to carry `mass` kilograms of salt a year a `distance` in metres, one way.
 /// Throws DesignError for a mass or distance of no more than nothing, a fleet whose figures are
-/// not more than nothing, or a trip longer than the working day.
+/// not more than nothing or not numbers, a trip longer than the working day, or more than ten
+/// million loads.
 Haul of(double mass, double distance, const Fleet& f = {});
 
 }  // namespace bl::haul

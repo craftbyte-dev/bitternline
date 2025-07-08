@@ -38,7 +38,7 @@ struct Year {
 
 /// Works out the ships to carry `mass` kilograms of salt a year from a berth. Throws DesignError
 /// for a mass, cargo or rate of no more than nothing, a running share outside 0 to 1, or a year
-/// of ships the berth cannot hold.
+/// of ships the berth cannot hold; and for figures that are not numbers.
 Year of(double mass, const Berth& b);
 
 }  // namespace bl::ship

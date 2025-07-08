@@ -27,8 +27,11 @@ double Tide::reach() const {
 }
 
 Tide of(double mean, double m2, double s2, double k1, double o1) {
-    if (m2 < 0 || s2 < 0 || k1 < 0 || o1 < 0) {
-        throw DesignError("a tide's amplitudes are no less than nothing");
+    if (!(m2 >= 0 && s2 >= 0 && k1 >= 0 && o1 >= 0 && m2 + s2 + k1 + o1 < 100)) {
+        throw DesignError("a tide's amplitudes are from nothing to 100 m");
+    }
+    if (!std::isfinite(mean)) {
+        throw DesignError("a tide's mean level is a number");
     }
     Tide t{mean, {}};
     const Constituent all[] = {
@@ -52,11 +55,14 @@ Tide of(double mean, const std::vector<double>& amplitudes) {
 
 Intake intake(const Tide& t, double sill, double pond, double gate_area, double days,
               double discharge) {
-    if (!(gate_area > 0)) {
+    if (!(gate_area > 0 && std::isfinite(gate_area))) {
         throw DesignError("a gate's opening is more than nothing");
     }
-    if (!(days >= 1)) {
-        throw DesignError("a tide is run for a day or more");
+    if (!(days >= 1 && days <= 3660)) {
+        throw DesignError("a tide is run for a day to ten years");
+    }
+    if (!std::isfinite(sill) || !std::isfinite(pond)) {
+        throw DesignError("a sill and a pond stand at levels that are numbers");
     }
     const double step = 60;  // seconds
     int whole = static_cast<int>(std::floor(days));

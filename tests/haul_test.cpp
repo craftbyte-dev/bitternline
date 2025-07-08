@@ -1,5 +1,7 @@
 #include "bitternline/haul.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -56,6 +58,14 @@ TEST_CASE("what a haul cannot be") {
     f.hours = 2;
     CHECK_THROWS_WITH(hl::of(1e6, 200000, f),
                       ContainsSubstring("longer than a truck's working day"));
+    f = {};
+    f.payload = 1e-3;
+    CHECK_THROWS_WITH(hl::of(1e6, 1000, f), ContainsSubstring("ten million loads"));
+    CHECK_THROWS_AS(hl::of(std::nan(""), 1000), bl::DesignError);
+    // a crumb of salt is still a load for one truck
+    CHECK(hl::of(1e-12, 1000).loads == 1);
+    CHECK(hl::of(1e-12, 1000).trucks == 1);
+    CHECK_THROWS_AS(hl::of(1e6, HUGE_VAL), bl::DesignError);
 }
 
 TEST_CASE("haul gives the trucks for a works or a mass") {

@@ -10,6 +10,11 @@
 namespace bl::ship {
 
 Year of(double mass, const Berth& b) {
+    for (double v : {mass, b.cargo, b.rate, b.warping, b.terms, b.demurrage, b.despatch}) {
+        if (!std::isfinite(v)) {
+            throw DesignError("a berth's figures are numbers");
+        }
+    }
     if (!(mass > 0 && b.cargo > 0 && b.rate > 0)) {
         throw DesignError(
             "a year's salt, a ship's cargo and a loader's rate are more than nothing");
@@ -21,7 +26,10 @@ Year of(double mass, const Berth& b) {
         throw DesignError("warping, terms, demurrage and despatch are no less than nothing");
     }
     Year y{};
-    y.ships = static_cast<int>(std::ceil(mass / b.cargo - 1e-9));
+    if (mass / b.cargo > 1e6) {
+        throw DesignError("a million ships a year is more than any berth takes");
+    }
+    y.ships = std::max(1, static_cast<int>(std::ceil(mass / b.cargo - 1e-9)));
     double loading = b.cargo / (b.rate * b.running);  // seconds
     y.berth_days = (loading + b.warping * 3600) / 86400;
     double full = mass / b.cargo;

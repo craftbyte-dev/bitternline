@@ -1,5 +1,7 @@
 #include "bitternline/ship.hpp"
 
+#include <cmath>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -54,6 +56,9 @@ TEST_CASE("what a berth cannot take") {
     b = {5e6, 100};
     b.terms = -1;
     CHECK_THROWS_AS(sh::of(1e6, b), bl::DesignError);
+    CHECK_THROWS_WITH(sh::of(1e9, {1, 100}), ContainsSubstring("a million ships"));
+    CHECK_THROWS_AS(sh::of(std::nan(""), {5e6, 100}), bl::DesignError);
+    CHECK(sh::of(1e-12, {5e6, 100}).ships == 1);
     // a slow loader cannot load a large crop in a year
     CHECK_THROWS_WITH(sh::of(2e9, {5e6, 20}), ContainsSubstring("per cent of the year"));
 }

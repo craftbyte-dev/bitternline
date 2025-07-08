@@ -16,6 +16,11 @@ constexpr std::array<double, 10> widths{0.4, 0.5, 0.65, 0.8, 1.0, 1.2, 1.4, 1.6,
 }  // namespace
 
 Carry of(const Belt& b) {
+    for (double v : {b.width, b.speed, b.length, b.lift, b.density}) {
+        if (!std::isfinite(v)) {
+            throw DesignError("a belt's figures are numbers");
+        }
+    }
     if (!(b.width >= 0.3)) {
         throw DesignError("a belt is 300 mm wide or more");
     }
