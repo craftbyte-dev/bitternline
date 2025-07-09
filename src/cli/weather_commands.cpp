@@ -284,7 +284,9 @@ int winter_command(Args& args, Streams& io) {
     auto to = args.whole("to", 1, 12);
     auto least = args.number("least");
     auto area = args.quantity("area", units::Kind::area);
+    auto drawing = args.option("svg");
     bool as_json = args.flag("json");
+    bool csv = args.flag("csv");
     std::vector<std::string> words = args.finish(1, 1);
     if (from.has_value() != to.has_value()) {
         throw UsageError("give the months the store runs --from and --to together");
@@ -302,6 +304,20 @@ int winter_command(Args& args, Streams& io) {
         needed.reset();
     }
     bool weak = s.baume_to < keep - 1e-9;
+    if (drawing) {
+        svg::Chart chart;
+        chart.title = "brine stored at " + (c.site.empty() ? words[0] : c.site);
+        chart.y_label = "Be at the month's end";
+        svg::Series line{"stored brine", {}, {}, svg::colour(1)};
+        for (std::size_t i = 0; i < s.months.size(); ++i) {
+            chart.x_names.emplace_back(climate::month_name(s.months[i].month));
+            line.x.push_back(static_cast<double>(i + 1));
+            line.y.push_back(s.months[i].baume);
+        }
+        chart.series = {line};
+        chart.levels = {{keep, "the least to draw it at"}};
+        save(*drawing, chart.str());
+    }
     if (as_json) {
         json::Value v = document("winter");
         json::Value list = json::Value::array();
@@ -333,15 +349,19 @@ int winter_command(Args& args, Streams& io) {
         io.out << v.str();
         return weak ? findings : ok;
     }
-    io.out << "brine of " << text::fixed(s.baume_from, 1) << " Be stored "
-           << text::fixed(s.depth_from, 2) << " m deep from " << climate::month_name(first)
-           << " to " << climate::month_name(last) << "\n\n";
     text::Table t({"month", "rain mm", "evaporation mm", "depth m", "Be"});
     for (const winter::Month& m : s.months) {
         t.row({std::string(climate::month_name(m.month)), text::fixed(1000 * m.rain, 0),
                text::fixed(1000 * m.evaporation, 0), text::fixed(m.depth, 3),
                text::fixed(m.baume, 2)});
     }
+    if (csv) {
+        io.out << t.csv();
+        return weak ? findings : ok;
+    }
+    io.out << "brine of " << text::fixed(s.baume_from, 1) << " Be stored "
+           << text::fixed(s.depth_from, 2) << " m deep from " << climate::month_name(first)
+           << " to " << climate::month_name(last) << "\n\n";
     io.out << t.str() << "\n";
     std::vector<std::pair<std::string, std::string>> rows{
         {"drawn", text::fixed(s.baume_to, 2) + " Be, " + text::fixed(s.depth_to, 2) + " m deep"}};

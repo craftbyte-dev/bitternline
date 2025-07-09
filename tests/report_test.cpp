@@ -48,6 +48,9 @@ TEST_CASE("the tidal gate and growing the works written up") {
     std::string plain = bl::report::markdown(lagoon, bl::climate::load(lagoon.climate));
     CHECK_THAT(plain, !ContainsSubstring("tidal gate"));
     CHECK_THAT(plain, ContainsSubstring("enlarge I1 by "));
+    CHECK_THAT(plain, ContainsSubstring("## Over the wet months\n\nBrine of 28 Be stored 1.5 m "
+                                        "deep from Nov to Feb is drawn at 25.7 Be; to draw it at "
+                                        "25 Be, store it 1.06 m deep.\n"));
     // the example leaks, so lining a pond makes more; delta flats has no seepage given
     CHECK_THAT(plain, ContainsSubstring("\nLining "));
     CHECK_THAT(md, !ContainsSubstring("\nLining "));

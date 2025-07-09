@@ -18,6 +18,7 @@
 #include "bitternline/simulate.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/tide.hpp"
+#include "bitternline/winter.hpp"
 
 namespace bl::report {
 namespace {
@@ -180,6 +181,24 @@ std::string markdown(const works::Works& w, const climate::Climate& c) {
         }
     } else {
         out += "It makes no salt to grow.\n";
+    }
+
+    out += "\n## Over the wet months\n\n";
+    try {
+        winter::Store store = winter::over(c, 28, 1.5);
+        int from = store.months.front().month;
+        int to = store.months.back().month;
+        out += "Brine of 28 Be stored 1.5 m deep from " + std::string(climate::month_name(from)) +
+               " to " + std::string(climate::month_name(to)) + " is drawn at " +
+               f(store.baume_to, 1) + " Be";
+        try {
+            out += "; to draw it at 25 Be, store it " +
+                   f(winter::depth_for(c, 28, 25, from, to), 2) + " m deep.\n";
+        } catch (const DesignError&) {
+            out += ", and no store ten metres deep keeps it at 25 Be.\n";
+        }
+    } catch (const DesignError&) {
+        out += "There are no wet months to store brine through, or no dry ones to store it for.\n";
     }
 
     out += "\n## Running it\n\n";

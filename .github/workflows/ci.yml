@@ -217,8 +217,9 @@ jobs:
           expect 3 $bin tide --m2 0.8 --sill -0.2 --gate 0.1m2 --need 1000000
           $bin tide examples/delta-flats.ini
           $bin winter examples/south-lagoon.csv
+          $bin winter examples/south-lagoon.csv --csv > out/winter.csv
           $bin winter examples/south-lagoon.csv --from 5 --to 8 --json > out/winter.json
-          expect 3 $bin winter examples/monsoon-flats.csv --area 5ha
+          expect 3 $bin winter examples/monsoon-flats.csv --area 5ha --svg out/winter.svg
           expect 3 $bin tide examples/delta-flats.ini --gate 0.1m2
           $bin liner --conductivity 2e-9 --target 1 --area 9ha
           $bin survey examples/c1-survey.csv --area 9ha --depth 0.25

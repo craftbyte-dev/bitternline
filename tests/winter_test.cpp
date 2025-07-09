@@ -1,5 +1,9 @@
 #include "bitternline/winter.hpp"
 
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
@@ -83,6 +87,20 @@ TEST_CASE("winter gives the store month by month and reports one that weakens") 
         {"winter", testing::example("south-lagoon.csv"), "--from", "5", "--to", "8", "--json"});
     CHECK(j.code == bl::cli::ok);
     CHECK_THAT(j.out, ContainsSubstring("\"laid_kg_per_m2\": "));
+    auto drawn = std::filesystem::temp_directory_path() / "bitternline-winter.svg";
+    CHECK(testing::run({"winter", testing::example("monsoon-flats.csv"), "--svg", drawn.string()})
+              .code == bl::cli::findings);
+    std::ifstream in(drawn);
+    std::string svg((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    in.close();
+    std::filesystem::remove(drawn);
+    CHECK_THAT(svg, ContainsSubstring("<svg"));
+    CHECK_THAT(svg, ContainsSubstring("the least to draw it at"));
+    CHECK_THAT(svg, ContainsSubstring(">Jul<"));
+    testing::Ran table = testing::run({"winter", testing::example("south-lagoon.csv"), "--csv"});
+    CHECK(table.code == bl::cli::ok);
+    CHECK_THAT(table.out, StartsWith("month,rain mm,evaporation mm,depth m,Be\nNov,70,17,1.552,"));
+    CHECK(table.out.find("drawn") == std::string::npos);
     CHECK(testing::run({"winter", testing::example("south-lagoon.csv"), "--from", "5"}).code ==
           bl::cli::usage);
 }

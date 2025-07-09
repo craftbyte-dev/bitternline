@@ -128,6 +128,12 @@ const std::vector<Topic>& all() {
          "a little less up a slope as the surcharge slumps. A ship is loaded at the loader's\n"
          "rate; a charter allows so many tonnes a day, charging demurrage for days over and\n"
          "paying despatch for days saved."},
+        {"winter", "storing brine through the wet months",
+         "Where the rain outweighs the sun for months, a works stores strong brine deep in a few\n"
+         "ponds rather than leave it thin in many. The rain on a deep store thins it less than\n"
+         "the same rain on a shallow pond, so when the dry season comes the crystallizers are\n"
+         "filled from the store and start laying salt down weeks before seawater could be\n"
+         "brought up to strength. The deeper it is stored the stronger it is drawn."},
         {"expansion", "growing a works",
          "A works makes no more salt than the band of strengths with the least room allows, so\n"
          "enlarging any other pond adds nothing. To grow a works, find the band that holds it\n"
