@@ -15,6 +15,7 @@
 #include "bitternline/settling.hpp"
 #include "bitternline/sluice.hpp"
 #include "bitternline/survey.hpp"
+#include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/tide.hpp"
 #include "bitternline/units.hpp"
@@ -267,6 +268,21 @@ int sluice_command(Args& args, Streams& io) {
     return ok;
 }
 
+namespace {
+
+// hours from the start of a run as the time of day, as 06:40
+std::string clock(double hours) {
+    int minutes = static_cast<int>(std::lround(std::fmod(hours, 24.0) * 60));
+    if (minutes == 0 && hours > 0) {
+        minutes = 24 * 60;
+    }
+    std::string hh = std::to_string(minutes / 60);
+    std::string mm = std::to_string(minutes % 60);
+    return (hh.size() < 2 ? "0" : "") + hh + ":" + (mm.size() < 2 ? "0" : "") + mm;
+}
+
+}  // namespace
+
 int tide_command(Args& args, Streams& io) {
     auto m2 = args.quantity("m2", units::Kind::length);
     double s2 = args.quantity("s2", units::Kind::length).value_or(0);
@@ -279,6 +295,8 @@ int tide_command(Args& args, Streams& io) {
     auto need = args.quantity("need", units::Kind::volume);
     double days = args.number("days").value_or(29.53);
     auto climate_path = args.option("climate");
+    auto day = args.whole("day", 1, 3660);
+    auto drawing = args.option("svg");
     bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(0, 1);
     tide::Tide t;
@@ -342,6 +360,36 @@ int tide_command(Args& args, Streams& io) {
                                         text::fixed(*gate, 2) + " m2, " +
                                         text::fixed(r.volume_least, 0) + " on the least day");
         short_of = need && r.volume_least < *need;
+        if (day) {
+            json::Value spells = json::Value::array();
+            std::string told;
+            for (const tide::Window& s : tide::windows(t, *sill, held, *gate, *day - 1)) {
+                json::Value one = json::Value::object();
+                one.put("opens_h", s.opens).put("closes_h", s.closes).put("volume_m3", s.volume);
+                spells.add(one);
+                told += (told.empty() ? "" : ", ") + clock(s.opens) + " to " + clock(s.closes);
+            }
+            v.put("day", *day).put("open", spells);
+            rows.emplace_back("on day " + std::to_string(*day),
+                              told.empty() ? std::string("shut all day") : "open " + told);
+        }
+        if (drawing) {
+            svg::Chart chart;
+            chart.title = "the tide at the intake gate";
+            chart.x_label = "hours";
+            chart.y_label = "m above the datum";
+            svg::Series sea{"the sea", {}, {}, svg::colour(0)};
+            for (int m = 0; m <= 72 * 4; ++m) {
+                sea.x.push_back(m / 4.0);
+                sea.y.push_back(t.at(m / 4.0));
+            }
+            chart.series = {sea};
+            chart.levels = {{*sill, "the sill"}};
+            if (held > *sill) {
+                chart.levels.push_back({held, "the intake"});
+            }
+            save(*drawing, chart.str());
+        }
     }
     if (need) {
         double area = tide::gate_for(t, *sill, held, *need, days);

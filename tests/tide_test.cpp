@@ -57,6 +57,28 @@ TEST_CASE("a high sill lets the sea in only at springs") {
     CHECK_THROWS_AS(td::of(0, std::nan(""), 0), bl::DesignError);
 }
 
+TEST_CASE("the spells a gate stands open in a day") {
+    td::Tide t = td::of(0, 1.0, 0);
+    // a sill at the mean opens on two half day tides, the first already open at midnight
+    auto w = td::windows(t, 0, -2, 1.0, 0);
+    REQUIRE(w.size() == 3);
+    CHECK(w[0].opens == 0);
+    CHECK(w[0].closes == Approx(12.4206 / 4).margin(1.0 / 60));
+    CHECK(w[1].opens == Approx(3 * 12.4206 / 4).margin(1.0 / 60));
+    CHECK(w[1].closes - w[1].opens == Approx(12.4206 / 2).margin(1.0 / 60));
+    CHECK(w[2].closes == Approx(24));
+    // the spells hold the day's seawater, and day two starts where day one ends
+    double sum = 0;
+    for (const td::Window& one : w) {
+        sum += one.volume;
+    }
+    CHECK(sum == Approx(td::intake(t, 0, -2, 1.0, 1).volume_mean).epsilon(1e-9));
+    CHECK(td::windows(t, 0, -2, 1.0, 1).front().opens >= 24);
+    CHECK(td::windows(t, 2, -2, 1.0, 0).empty());
+    CHECK_THROWS_AS(td::windows(t, 0, 0, 0, 0), bl::DesignError);
+    CHECK_THROWS_AS(td::windows(t, 0, 0, 1, -1), bl::DesignError);
+}
+
 TEST_CASE("a gate sized for the least day lets that day's water in") {
     td::Tide t = td::of(0, 0.8, 0.3, 0.1, 0.05);
     double area = td::gate_for(t, -0.2, -0.4, 20000);
@@ -79,4 +101,11 @@ TEST_CASE("tide tells the hours and water a gate lets in") {
     CHECK(short_of.code == bl::cli::findings);
     CHECK_THAT(short_of.out, ContainsSubstring("short"));
     CHECK(testing::run({"tide", "--sill", "0"}).code == bl::cli::usage);
+    testing::Ran spells = testing::run(
+        {"tide", "--m2", "1", "--sill", "0", "--pond", "-2", "--gate", "1m2", "--day", "1"});
+    CHECK_THAT(spells.out, ContainsSubstring("on day 1    open 00:00 to 03:06, 09:19 to 15:32, "));
+    CHECK_THAT(spells.out, ContainsSubstring(" to 24:00\n"));
+    testing::Ran shut = testing::run({"tide", "--m2", "1", "--sill", "2", "--pond", "-2", "--gate",
+                                      "1m2", "--day", "3", "--json"});
+    CHECK_THAT(shut.out, ContainsSubstring("\"open\": []"));
 }

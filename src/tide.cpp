@@ -92,6 +92,35 @@ Intake intake(const Tide& t, double sill, double pond, double gate_area, double 
     return r;
 }
 
+std::vector<Window> windows(const Tide& t, double sill, double pond, double gate_area, int day,
+                            double discharge) {
+    if (!(gate_area > 0 && std::isfinite(gate_area))) {
+        throw DesignError("a gate's opening is more than nothing");
+    }
+    if (day < 0 || day > 3660) {
+        throw DesignError("a day is counted from 0 to ten years on");
+    }
+    const double step = 60;
+    double floor_level = std::max(sill, pond);
+    std::vector<Window> out;
+    bool open = false;
+    for (int i = 0; i < 1440; ++i) {
+        double hours = (day * 86400 + (i + 0.5) * step) / 3600;
+        double sea = t.at(hours);
+        if (sea > floor_level) {
+            if (!open) {
+                out.push_back({day * 24 + i * step / 3600, 0, 0});
+                open = true;
+            }
+            out.back().volume += sluice::gate(gate_area, sea - floor_level, discharge) * step;
+            out.back().closes = day * 24 + (i + 1) * step / 3600;
+        } else {
+            open = false;
+        }
+    }
+    return out;
+}
+
 double gate_for(const Tide& t, double sill, double pond, double volume, double days,
                 double discharge) {
     if (!(volume > 0)) {

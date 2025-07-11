@@ -58,6 +58,20 @@ struct Intake {
 Intake intake(const Tide& t, double sill, double pond, double gate_area, double days = 29.53,
               double discharge = 0.6);
 
+/// A spell the gate stands open.
+struct Window {
+    /// When it opens and closes, hours from the start of the run.
+    double opens;
+    double closes;
+    /// The seawater it lets in, m3.
+    double volume;
+};
+
+/// The spells a gate stands open on day `day`, counting from 0, a minute at a time, each cut at
+/// the day's ends. Throws DesignError for an opening of no more than nothing or a day below 0.
+std::vector<Window> windows(const Tide& t, double sill, double pond, double gate_area, int day,
+                            double discharge = 0.6);
+
 /// The least opening, m2, that lets in `volume` m3 of seawater on the day the tide gives least.
 /// Throws DesignError when the sea never stands above the sill and the pond.
 double gate_for(const Tide& t, double sill, double pond, double volume, double days = 29.53,

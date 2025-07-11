@@ -215,7 +215,7 @@ jobs:
           $bin tide --m2 0.8 --s2 0.3 --k1 0.1 --sill -0.2 --pond -0.3 --gate 2m2
           $bin tide --m2 0.8 --s2 0.3 --sill -0.2 --need 20000 --json > out/tide.json
           expect 3 $bin tide --m2 0.8 --sill -0.2 --gate 0.1m2 --need 1000000
-          $bin tide examples/delta-flats.ini
+          $bin tide examples/delta-flats.ini --day 1 --svg out/tide.svg
           $bin winter examples/south-lagoon.csv
           $bin winter examples/south-lagoon.csv --csv > out/winter.csv
           $bin winter examples/south-lagoon.csv --from 5 --to 8 --json > out/winter.json
