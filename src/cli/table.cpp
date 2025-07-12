@@ -656,8 +656,8 @@ constexpr std::array<Command, 59> commands{{
      "before and after and the salt lost a tonne.",
      wash_command},
     {"winter", "brine stored deep through the wet months, and the strength it is drawn at",
-     "CLIMATE [--strength BE] [--depth M] [--from MONTH --to MONTH] [--least BE] [--area AREA] "
-     "[--svg FILE] [--csv] [--json]",
+     "CLIMATE [--strength BE] [--depth M] [--from MONTH --to MONTH] [--least BE] [--area AREA | "
+     "--works WORKS] [--svg FILE] [--csv] [--json]",
      "Stores brine of --strength, 28 Be unless given, --depth deep (1.5 m) from the start of "
      "--from\n"
      "to the end of --to, or through the months after the site's longest drying season for a\n"
@@ -665,7 +665,8 @@ constexpr std::array<Command, 59> commands{{
      "strength, the brine drawn at the end and the depth that keeps it at --least, 3 Be under the\n"
      "strength stored unless given, or stronger, and reports a store that comes out weaker. With\n"
      "--area, the brine stored and drawn, cubic metres.\n"
-     "--svg draws the strength month by month against the least.",
+     "--svg draws the strength month by month against the least.\n"
+     "--works sizes the store to fill that works' crystallizers once with the brine drawn.",
      winter_command},
 }};
 

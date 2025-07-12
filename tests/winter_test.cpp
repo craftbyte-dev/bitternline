@@ -97,6 +97,19 @@ TEST_CASE("winter gives the store month by month and reports one that weakens") 
     CHECK_THAT(svg, ContainsSubstring("<svg"));
     CHECK_THAT(svg, ContainsSubstring("the least to draw it at"));
     CHECK_THAT(svg, ContainsSubstring(">Jul<"));
+    // the example's three crystallizers of 9 ha worked 0.25 m deep take 67500 m3 to fill
+    testing::Ran sized = testing::run({"winter", testing::example("south-lagoon.csv"), "--works",
+                                       testing::example("south-lagoon.ini")});
+    CHECK(sized.code == bl::cli::ok);
+    CHECK_THAT(sized.out, ContainsSubstring("ha fills its crystallizers once, 67500 m3"));
+    CHECK_THAT(sized.out, ContainsSubstring("m3 drawn"));
+    testing::Ran sized_json =
+        testing::run({"winter", testing::example("south-lagoon.csv"), "--works",
+                      testing::example("south-lagoon.ini"), "--json"});
+    CHECK_THAT(sized_json.out, ContainsSubstring("\"fill_m3\": 67500.0"));
+    CHECK(testing::run({"winter", testing::example("south-lagoon.csv"), "--works",
+                        testing::example("south-lagoon.ini"), "--area", "2ha"})
+              .code == bl::cli::usage);
     testing::Ran table = testing::run({"winter", testing::example("south-lagoon.csv"), "--csv"});
     CHECK(table.code == bl::cli::ok);
     CHECK_THAT(table.out, StartsWith("month,rain mm,evaporation mm,depth m,Be\nNov,70,17,1.552,"));

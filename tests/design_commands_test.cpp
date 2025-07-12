@@ -83,17 +83,23 @@ TEST_CASE("compare three sites for making salt") {
                  example("delta-flats.csv")});
     CHECK(r.code == bl::cli::ok);
     CHECK_THAT(r.out, StartsWith("sites for 10000 t of salt a year; the brine net is for a "
-                                 "crystallizer at 27 Be\n\n"));
+                                 "crystallizer at 27 Be, and store m\nis the depth that keeps "
+                                 "28 Be brine at 25 Be through the wet months\n\n"));
     CHECK_THAT(r.out, ContainsSubstring("south lagoon       438      1795           627  Feb-Nov  "
-                                        "53.8                   5.2   186.0\n"));
-    // the monsoon's rain outweighs what the sun takes from a crystallizer over the year
+                                        "1.06     53.8                   5.2   186.0\n"));
+    // the monsoon's rain outweighs what the sun takes from a crystallizer over the year, but a
+    // deep store still carries brine through its wet months
     CHECK_THAT(r.out, ContainsSubstring("monsoon flats     1466      2291           -67  Oct-May  "
-                                        "none\n"));
+                                        "6.62     none\n"));
+    // a site dry the year round needs no store
+    CHECK_THAT(r.out, ContainsSubstring("delta flats         33      2902          2024  Jan-Dec  "
+                                        "none     23.3"));
     CHECK_THAT(r.out, ContainsSubstring("delta flats         33      2902          2024  Jan-Dec"));
     Ran j = run({"compare", example("south-lagoon.csv"), example("delta-flats.csv"), "--production",
                  "60kt", "--json"});
     CHECK_THAT(j.out, ContainsSubstring("\"production_t\": 60000.0"));
     CHECK_THAT(j.out, ContainsSubstring("\"site\": \"delta flats\""));
+    CHECK_THAT(j.out, ContainsSubstring("\"store_m\": 1.06"));
     CHECK(run({"compare", example("south-lagoon.csv")}).code == bl::cli::usage);
 }
 

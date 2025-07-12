@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0
+
+- The ponds to enlarge, a step at a time, to make the salt asked for, and the salt each leaking
+  pond would give once lined.
+- A tidal intake: the hours and seawater a gate lets in through springs and neaps, the times it
+  stands open, the opening the works needs, and a works file that gives its gate for `check`.
+- The salt moved off the works by truck, by belt conveyor and by ship, with the diesel, the
+  drive's power, the laytime and the demurrage.
+- Strong brine stored deep through the wet months, the depth that keeps it strong, and a column
+  for it when sites are compared.
+- The report adds the tidal gate, the ponds to grow or line, and the store over the wet months.
+- Every command with a document is read back as JSON, and figures that are not numbers are
+  refused rather than carried through.
+
 ## 0.5.0
 
 - A works drawn as boxes and arrows, and as a tree of what feeds what, with notes on its ponds.

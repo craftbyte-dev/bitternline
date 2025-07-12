@@ -11,6 +11,7 @@
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/units.hpp"
+#include "bitternline/winter.hpp"
 #include "commands.hpp"
 
 namespace bl::cli {
@@ -200,7 +201,7 @@ int compare_command(Args& args, Streams& io) {
     svg::Series per_ha{"t a hectare", {}, {}, svg::colour(0), false, true};
     std::vector<std::string> words = args.finish(2, 12);
     double aw = activity::water_activity(path::brine_at(brine::from_baume(27), {25, o.intake}));
-    text::Table t({"site", "rain mm", "fresh mm", "brine net mm", "season", "ponds ha",
+    text::Table t({"site", "rain mm", "fresh mm", "brine net mm", "season", "store m", "ponds ha",
                    "crystallizers ha", "t a ha"});
     json::Value list = json::Value::array();
     for (const std::string& path : words) {
@@ -212,7 +213,18 @@ int compare_command(Args& args, Streams& io) {
         std::string months = s.months == 0 ? "none"
                                            : std::string(climate::month_name(s.first)) + "-" +
                                                  std::string(climate::month_name(s.last));
+        // the depth to store 28 Be brine through the wet months and draw it at 25
+        std::string store = "none";
         json::Value r = json::Value::object();
+        try {
+            winter::Store wet = winter::over(c, 28, 1.5);
+            double d =
+                winter::depth_for(c, 28, 25, wet.months.front().month, wet.months.back().month);
+            store = text::fixed(d, 2);
+            r.put("store_m", d);
+        } catch (const DesignError&) {
+            store = s.months == 12 ? "none" : "over 10";
+        }
         r.put("site", site)
             .put("rain_mm", 1000 * c.annual_rain())
             .put("fresh_mm", 1000 * fresh)
@@ -221,7 +233,7 @@ int compare_command(Args& args, Streams& io) {
         try {
             design::Plan p = design::plan(c, production, o);
             t.row({site, text::fixed(1000 * c.annual_rain(), 0), text::fixed(1000 * fresh, 0),
-                   text::fixed(1000 * net, 0), months, text::fixed(p.total_area() / 1e4, 1),
+                   text::fixed(1000 * net, 0), months, store, text::fixed(p.total_area() / 1e4, 1),
                    text::fixed(p.crystallizer_area() / 1e4, 1),
                    text::fixed(production / 1000 / (p.total_area() / 1e4), 1)});
             chart.x_names.push_back(site);
@@ -232,7 +244,7 @@ int compare_command(Args& args, Streams& io) {
         } catch (const DesignError&) {
             // a site whose rain outweighs its sun cannot be laid out at all
             t.row({site, text::fixed(1000 * c.annual_rain(), 0), text::fixed(1000 * fresh, 0),
-                   text::fixed(1000 * net, 0), months, "none", "", ""});
+                   text::fixed(1000 * net, 0), months, store, "none", "", ""});
         }
         list.add(r);
     }
@@ -250,7 +262,8 @@ int compare_command(Args& args, Streams& io) {
         return ok;
     }
     io.out << "sites for " << text::fixed(production / 1000, 0)
-           << " t of salt a year; the brine net is for a crystallizer at 27 Be\n\n"
+           << " t of salt a year; the brine net is for a crystallizer at 27 Be, and store m\n"
+           << "is the depth that keeps 28 Be brine at 25 Be through the wet months\n\n"
            << t.str();
     return ok;
 }

@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <optional>
 #include <string>
 
 #include "bitternline/activity.hpp"
@@ -14,6 +15,7 @@
 #include "bitternline/svg.hpp"
 #include "bitternline/text.hpp"
 #include "bitternline/winter.hpp"
+#include "bitternline/works.hpp"
 #include "commands.hpp"
 
 namespace bl::cli {
@@ -284,6 +286,7 @@ int winter_command(Args& args, Streams& io) {
     auto to = args.whole("to", 1, 12);
     auto least = args.number("least");
     auto area = args.quantity("area", units::Kind::area);
+    auto works_path = args.option("works");
     auto drawing = args.option("svg");
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");
@@ -292,6 +295,24 @@ int winter_command(Args& args, Streams& io) {
         throw UsageError("give the months the store runs --from and --to together");
     }
     climate::Climate c = climate::load(words[0]);
+    // the brine to fill a works' crystallizers once, cubic metres
+    std::optional<double> fill;
+    if (works_path) {
+        if (area) {
+            throw UsageError("give the store's --area or a --works to size it for, not both");
+        }
+        works::Works w = works::load(*works_path);
+        double v = 0;
+        for (const works::Pond& p : w.ponds) {
+            if (p.stage == works::Stage::crystallizer) {
+                v += p.area * p.depth;
+            }
+        }
+        if (!(v > 0)) {
+            throw InputError(*works_path + " has no crystallizers to fill from a store");
+        }
+        fill = v;
+    }
     winter::Store s =
         from ? winter::over(c, strength, depth, *from, *to) : winter::over(c, strength, depth);
     int first = s.months.front().month;
@@ -304,6 +325,10 @@ int winter_command(Args& args, Streams& io) {
         needed.reset();
     }
     bool weak = s.baume_to < keep - 1e-9;
+    if (fill) {
+        // the store shrinks or swells to what is drawn, so it is sized on the brine drawn
+        area = *fill / s.depth_to;
+    }
     if (drawing) {
         svg::Chart chart;
         chart.title = "brine stored at " + (c.site.empty() ? words[0] : c.site);
@@ -344,7 +369,12 @@ int winter_command(Args& args, Streams& io) {
             v.put("depth_needed_m", *needed);
         }
         if (area) {
-            v.put("stored_m3", *area * s.depth_from).put("drawn_m3", *area * s.depth_to);
+            v.put("area_ha", *area / 1e4)
+                .put("stored_m3", *area * s.depth_from)
+                .put("drawn_m3", *area * s.depth_to);
+        }
+        if (fill) {
+            v.put("fill_m3", *fill);
         }
         io.out << v.str();
         return weak ? findings : ok;
@@ -371,6 +401,11 @@ int winter_command(Args& args, Streams& io) {
     rows.emplace_back("to keep " + text::fixed(keep, 1) + " Be",
                       needed ? "store it " + text::fixed(*needed, 2) + " m deep"
                              : std::string("no store ten metres deep does"));
+    if (fill) {
+        rows.emplace_back("for the works", "a store of " + text::fixed(*area / 1e4, 2) +
+                                               " ha fills its crystallizers once, " +
+                                               text::fixed(*fill, 0) + " m3");
+    }
     if (area) {
         rows.emplace_back("brine", text::fixed(*area * s.depth_from, 0) + " m3 stored, " +
                                        text::fixed(*area * s.depth_to, 0) + " m3 drawn");
