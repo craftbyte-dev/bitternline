@@ -149,6 +149,15 @@ bittern        30.0 Be (1.2609 sg, 326.8 g/kg)
 mixed into     145 parts of seawater by weight, 178 m3 a m3
 comes to       37.17 g/kg, 2.0 over the sea
 still heavier  1.43 kg/m3, so it sinks to the bed
+
+$ bitternline tide examples/delta-flats.ini --day 1
+tide        M2 0.60 m, S2 0.20 m, K1 0.10 m, O1 0.05 m about 0.00 m
+gate        sill at -0.40 m, intake held at -0.40 m
+sea         from -0.81 to 0.95 m over 29 days
+hours open  18.1 a day, 15.8 at neaps, 22.1 at springs
+let in      62293 m3 a day through 0.50 m2, 60080 on the least day
+on day 1    open 00:00 to 04:18, 08:26 to 16:12, 20:18 to 24:00
+to let in   16416 m3 every day, an opening of 0.14 m2
 ```
 
 ## Files

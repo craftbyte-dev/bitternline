@@ -71,6 +71,13 @@ Brine brine_at(double salinity, double celsius);
 /// file names. A UsageError when neither gives one.
 climate::Climate works_climate(const works::Works& w, const std::optional<std::string>& path);
 
+/// The salt a year a command moves, kilograms: the --mass given, or what the works file named in
+/// `words` makes on its climate, whose name it then sets. A UsageError for both or neither, the
+/// message naming what the salt is `moved` as.
+double salt_a_year(const std::vector<std::string>& words, std::optional<double> mass,
+                   const std::optional<std::string>& climate_path, std::string& name,
+                   const std::string& moved);
+
 /// A crystallizer's window written as two strengths, as 25.7-29.
 std::pair<double, double> window(const std::string& word);
 

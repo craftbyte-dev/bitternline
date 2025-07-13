@@ -287,13 +287,14 @@ constexpr std::array<Command, 59> commands{{
      harvest_command},
     {"haul", "the trucks to carry a year's salt from the stockpile, and their diesel",
      "[WORKS] [--mass MASS] --distance LENGTH [--payload MASS] [--speed SPEED] [--empty SPEED] "
-     "[--load TIME] [--unload TIME] [--hours N] [--days N] [--climate FILE] [--json]",
+     "[--load TIME] [--unload TIME] [--hours N] [--days N] [--trucks N] [--climate FILE] [--json]",
      "Carries --mass of salt a year, tonnes unless given, or what a works makes on its climate, a\n"
      "--distance each way in trucks of --payload (25 t) that run at --speed loaded (40 km/h) and\n"
      "--empty (50 km/h), take --load (10 min) to fill and --unload (8 min) to tip, and are worked\n"
      "--hours a day (10) for --days a year (250). Gives a round trip's time, the trips a truck\n"
      "makes a day, the loads, the trucks needed, the kilometres, the diesel and its carbon "
-     "dioxide.",
+     "dioxide.\n"
+     "With --trucks, the working days that fleet takes to carry the year's salt.",
      haul_command},
     {"iodize", "the iodate or iodide to add, and the dosing to add it",
      "--iodine PPM [--form KIO3|KI] [--solution PCT] [--rate T/H] [--hours H] [--loss PCT] "

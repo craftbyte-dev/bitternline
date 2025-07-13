@@ -79,6 +79,17 @@ TEST_CASE("haul gives the trucks for a works or a mass") {
     CHECK_THAT(w.out, ContainsSubstring("\"trucks\": "));
     CHECK_THAT(w.out, ContainsSubstring("\"carbon_kg_per_t\": "));
     CHECK(testing::run({"haul", "--mass", "30000"}).code == bl::cli::usage);
+    // 1200 loads, 8 trips a truck a day: two trucks clear it in 75 days
+    testing::Ran fleet =
+        testing::run({"haul", "--mass", "30000", "--distance", "20km", "--trucks", "2"});
+    CHECK_THAT(fleet.out, ContainsSubstring("with 2 trucks  75 working days to clear"));
+    testing::Ran fleet_json =
+        testing::run({"haul", "--mass", "30000", "--distance", "20km", "--trucks", "3", "--json"});
+    CHECK_THAT(fleet_json.out, ContainsSubstring("\"days_to_clear\": 50.0"));
+    CHECK(testing::run({"haul", "--mass", "30000", "--distance", "20km", "--trucks", "0"}).code ==
+          bl::cli::usage);
+    CHECK_THAT(testing::run({"haul", "--distance", "20km"}).err,
+               ContainsSubstring("the --mass of salt carried a year"));
     CHECK(testing::run(
               {"haul", testing::example("south-lagoon.ini"), "--mass", "1000", "--distance", "1km"})
               .code == bl::cli::usage);

@@ -75,6 +75,12 @@ TEST_CASE("ship gives the year's ships for a works or a mass") {
     CHECK_THAT(w.out, ContainsSubstring("\"laytime_d\": 1.0"));
     CHECK_THAT(w.out, ContainsSubstring("\"demurrage\": -"));
     CHECK(testing::run({"ship", "--mass", "30000", "--cargo", "5000t"}).code == bl::cli::usage);
+    CHECK_THAT(testing::run({"ship", "--cargo", "5000t", "--rate", "500"}).err,
+               ContainsSubstring("the --mass of salt shipped a year"));
+    CHECK_THAT(testing::run({"ship", testing::example("south-lagoon.ini"), "--mass", "1", "--cargo",
+                             "5000t", "--rate", "500"})
+                   .err,
+               ContainsSubstring("not both"));
     CHECK(testing::run({"ship", "--mass", "30000", "--cargo", "5000t", "--rate", "500",
                         "--demurrage", "9000"})
               .code == bl::cli::usage);

@@ -48,6 +48,23 @@ climate::Climate works_climate(const works::Works& w, const std::optional<std::s
     return climate::load(w.climate);
 }
 
+double salt_a_year(const std::vector<std::string>& words, std::optional<double> mass,
+                   const std::optional<std::string>& climate_path, std::string& name,
+                   const std::string& moved) {
+    if (words.empty()) {
+        if (!mass) {
+            throw UsageError("give a works or the --mass of salt " + moved + " a year");
+        }
+        return *mass;
+    }
+    if (mass) {
+        throw UsageError("give a works or a --mass of salt, not both");
+    }
+    works::Works w = works::load(words[0]);
+    name = w.name.empty() ? words[0] : w.name;
+    return capacity::of(w, works_climate(w, climate_path)).salt;
+}
+
 int ponds_command(Args& args, Streams& io) {
     bool as_json = args.flag("json");
     bool csv = args.flag("csv");

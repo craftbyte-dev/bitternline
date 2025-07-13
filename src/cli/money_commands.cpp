@@ -123,6 +123,7 @@ int haul_command(Args& args, Streams& io) {
     f.unload = args.quantity("unload", units::Kind::time).value_or(f.unload);
     f.hours = args.number("hours").value_or(f.hours);
     f.days = args.number("days").value_or(f.days);
+    auto trucks = args.whole("trucks", 1, 10000);
     auto climate_path = args.option("climate");
     bool as_json = args.flag("json");
     std::vector<std::string> words = args.finish(0, 1);
@@ -130,17 +131,13 @@ int haul_command(Args& args, Streams& io) {
         throw UsageError("give the --distance the salt is carried, one way");
     }
     std::string name;
-    if (!words.empty()) {
-        if (mass) {
-            throw UsageError("give a works or a --mass of salt, not both");
-        }
-        works::Works w = works::load(words[0]);
-        mass = capacity::of(w, works_climate(w, climate_path)).salt;
-        name = w.name.empty() ? words[0] : w.name;
-    } else if (!mass) {
-        throw UsageError("give a works or the --mass of salt carried a year");
-    }
+    mass = salt_a_year(words, mass, climate_path, name, "carried");
     haul::Haul h = haul::of(*mass, *distance, f);
+    // with a fleet given, the days it takes to carry the year's loads
+    std::optional<double> clear;
+    if (trucks) {
+        clear = std::ceil(h.loads / (static_cast<double>(*trucks) * h.trips_a_day));
+    }
     if (as_json) {
         json::Value v = document("haul");
         if (!name.empty()) {
@@ -158,6 +155,9 @@ int haul_command(Args& args, Streams& io) {
             .put("diesel_l", h.litres)
             .put("carbon_kg", h.carbon)
             .put("carbon_kg_per_t", h.carbon_a_tonne);
+        if (clear) {
+            v.put("fleet", *trucks).put("days_to_clear", *clear);
+        }
         io.out << v.str();
         return ok;
     }
@@ -174,6 +174,10 @@ int haul_command(Args& args, Streams& io) {
           text::fixed(h.kilometres, 0) + " km, " + text::fixed(h.litres, 0) + " L of diesel"},
          {"carbon", text::fixed(h.carbon / 1000, 1) + " t of carbon dioxide, " +
                         text::fixed(h.carbon_a_tonne, 2) + " kg a tonne of salt"}});
+    if (clear) {
+        facts(io.out, {{"with " + std::to_string(*trucks) + " trucks",
+                        text::fixed(*clear, 0) + " working days to clear the year's salt"}});
+    }
     return ok;
 }
 
@@ -269,16 +273,7 @@ int ship_command(Args& args, Streams& io) {
         throw UsageError("give the charter's --terms and its --demurrage together");
     }
     std::string name;
-    if (!words.empty()) {
-        if (mass) {
-            throw UsageError("give a works or a --mass of salt, not both");
-        }
-        works::Works w = works::load(words[0]);
-        mass = capacity::of(w, works_climate(w, climate_path)).salt;
-        name = w.name.empty() ? words[0] : w.name;
-    } else if (!mass) {
-        throw UsageError("give a works or the --mass of salt shipped a year");
-    }
+    mass = salt_a_year(words, mass, climate_path, name, "shipped");
     b.cargo = *cargo;
     b.rate = *rate / 3.6;
     if (terms) {
